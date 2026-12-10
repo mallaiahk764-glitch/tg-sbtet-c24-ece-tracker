@@ -1,7 +1,7 @@
 {
-  "name": "TG SBTET C-24 ECE Study Hub",
-  "short_name": "SBTET ECE Hub",
-  "description": "Free Telangana SBTET C-24 ECE Diploma study tracker & visual textbook for Sem I\u2013VI (32 courses, 192 units, 440 topics, simulators & syllabus AI tutor).",
+  "name": "TG SBTET C-24 / C-26 Diploma Study Hub",
+  "short_name": "SBTET Hub",
+  "description": "Free Telangana SBTET study platform — 18 branches with authored curricula plus the EC/CS/EE/ME/CE/AI core, 480+ units and 2,172 topics. Every topic gets an 8-section textbook lesson, a circuit schematic or concept map, and a virtual simulation; every unit gets a brief and a video explanation.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
