@@ -56,6 +56,14 @@ test('slim index.html uses lazy branch loading and a11y landmarks', () => {
   assert.equal(html.includes('data:image/jpeg;base64,'), false, 'base64 JPEG blobs must not be inlined in index.html');
   assert.match(html, /class="skip-link"/);
   assert.match(html, /id="mainContent"/);
+  // Raw crawler-visible HTML text must carry zero legacy SBTET/C-24/diploma branding
+  const htmlTextOnly = html
+    .replace(/https?:\/\/[^\s"'<>]+/g, '')
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/\b(?:id|for|name|data-[a-z-]+)="[^"]*"/gi, '');
+  assert.equal(/\b(TG\s*SBTET|SBTET|C-24|Telangana|diploma|polytechnic|EC-501|EC-510|EC-601)\b/i.test(htmlTextOnly), false, 'index.html still contains legacy branding');
+  assert.match(html, /<noscript>[\s\S]*Topic Studio[\s\S]*<\/noscript>/);
+  assert.match(html, /id="bookLegacyWrap"[^>]*\bhidden\b[^>]*aria-hidden="true"/);
 });
 
 test('all extracted data scripts and app.js execute without errors and enforce fixes', async () => {
