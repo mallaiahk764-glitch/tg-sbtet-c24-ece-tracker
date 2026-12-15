@@ -269,10 +269,15 @@
     const clean = String(raw || '').toLowerCase().replace(/[^a-z0-9.+\-\s]/g, ' ').trim();
     const parts = clean.split(/\s+/).filter(Boolean);
     const meaningful = parts.filter(function (w) { return w.length >= 2 && !STOP_WORDS.has(w); });
+    const tokens = meaningful.length ? meaningful : parts.filter(function (w) { return w.length >= 2; });
     return {
       raw: clean,
       all: parts,
-      tokens: meaningful.length ? meaningful : parts.filter(function (w) { return w.length >= 2; })
+      tokens: tokens,
+      phrase: tokens.join(' '),
+      tokenRes: tokens.map(function (t) {
+        return new RegExp('\\b' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b');
+      })
     };
   }
 
@@ -307,18 +312,19 @@
     if (!hay) return 0;
     const low = String(hay).toLowerCase();
     let score = 0;
-    const phrase = qObj.tokens.join(' ');
+    const phrase = qObj.phrase || qObj.tokens.join(' ');
     if (phrase.length >= 3 && low.includes(phrase)) score += weights.phrase;
     if (qObj.raw.length >= 3 && qObj.raw !== phrase && low.includes(qObj.raw)) score += weights.phrase;
     let hits = 0;
-    qObj.tokens.forEach(function (t) {
+    for (let i = 0; i < qObj.tokens.length; i++) {
+      const t = qObj.tokens[i];
       if (low.includes(t)) {
         hits++;
-        const escT = t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        if (new RegExp('\\b' + escT + '\\b').test(low)) score += weights.word;
+        const re = qObj.tokenRes && qObj.tokenRes[i];
+        if (re ? re.test(low) : new RegExp('\\b' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b').test(low)) score += weights.word;
         else score += weights.sub;
       }
-    });
+    }
     if (qObj.tokens.length > 1 && hits === qObj.tokens.length) score += weights.allMatch;
     return score;
   }
@@ -327,10 +333,10 @@
     if (!qObj.tokens.length) return 0;
     const low = String(text || '').toLowerCase();
     let hits = 0;
-    qObj.tokens.forEach(function (t) {
-      const escT = t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      if (new RegExp('\\b' + escT + '\\b').test(low)) hits++;
-    });
+    for (let i = 0; i < qObj.tokens.length; i++) {
+      const re = qObj.tokenRes && qObj.tokenRes[i];
+      if (re ? re.test(low) : new RegExp('\\b' + qObj.tokens[i].replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b').test(low)) hits++;
+    }
     return hits / qObj.tokens.length;
   }
 
@@ -1716,5 +1722,6 @@
     W.addEventListener('beforeunload', flushDwell);
   }
 
+  W.__tsSanitizeProse = sanitizeProse;
   try { mountHomeStudioBar(); } catch (_) {}
 })();

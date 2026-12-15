@@ -371,6 +371,10 @@ test('Topic Studio Pro features: fuzzy typeahead, vs compare, calculators, live 
 
   // Comparison parser
   assert.deepEqual({ ...sandbox.__tsProParseComparison('BJT vs MOSFET') }, { left: 'BJT', right: 'MOSFET' });
+  assert.equal(sandbox.__tsProParseComparison('   vs   '), null);
+  assert.equal(sandbox.__tsProParseComparison('Voltage and Current'), null);
+  assert.equal(typeof sandbox.__tsSanitizeProse, 'function');
+  assert.equal(/\b(TG\s*SBTET|SBTET|C-24|diploma|polytechnic)\b/i.test(sandbox.__tsSanitizeProse('TG SBTET C-24 college diploma lab polytechnic')), false);
   assert.deepEqual({ ...sandbox.__tsProParseComparison('Compare AM versus FM') }, { left: 'AM', right: 'FM' });
   assert.equal(sandbox.__tsProParseComparison('PN Junction Diode'), null);
 

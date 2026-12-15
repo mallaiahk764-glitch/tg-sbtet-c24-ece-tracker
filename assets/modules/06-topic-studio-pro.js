@@ -319,9 +319,15 @@
     const b = (rB && rB.topics && rB.topics[0]) || null;
     if (!a && !b) return '';
 
+    const cleanProse = function (s) {
+      const raw = String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+      return typeof W.__tsSanitizeProse === 'function'
+        ? W.__tsSanitizeProse(raw)
+        : raw.replace(/\b(?:TG\s*SBTET|SBTET|C-?24|diploma|polytechnic)\b/gi, 'engineering');
+    };
     const cleanSnippet = function (t) {
       if (!t || !t.sec) return 'No exact local entry found — click below to search with Live AI.';
-      const txt = String(t.sec.why || t.sec.body || '').replace(/\s+/g, ' ').trim();
+      const txt = cleanProse(t.sec.why || t.sec.body || '');
       return txt.slice(0, 220) + (txt.length > 220 ? '…' : '');
     };
     const row = function (label, va, vb) {
@@ -331,13 +337,13 @@
     return '<section class="ts-step ts-compare-card">' +
       '<div class="ts-step-hd"><span class="ts-step-num">⇄</span><h3>Side-by-Side Comparison: ' + esc(pair.left) + ' vs ' + esc(pair.right) + '</h3></div>' +
       '<div class="ts-table-wrap"><table class="ts-table ts-compare-table">' +
-        '<thead><tr><th>Aspect</th><th>' + esc(a ? cleanTitle(a.sec.title) : pair.left) + '</th><th>' + esc(b ? cleanTitle(b.sec.title) : pair.right) + '</th></tr></thead>' +
+        '<thead><tr><th>Aspect</th><th>' + esc(a ? cleanTitle(cleanProse(a.sec.title)) : pair.left) + '</th><th>' + esc(b ? cleanTitle(cleanProse(b.sec.title)) : pair.right) + '</th></tr></thead>' +
         '<tbody>' +
           row('Overview', esc(cleanSnippet(a)), esc(cleanSnippet(b))) +
-          row('Key Formula', a && a.sec.formula ? '<code>' + esc(a.sec.formula) + '</code>' : '—', b && b.sec.formula ? '<code>' + esc(b.sec.formula) + '</code>' : '—') +
+          row('Key Formula', a && a.sec.formula ? '<code>' + esc(cleanProse(a.sec.formula)) + '</code>' : '—', b && b.sec.formula ? '<code>' + esc(cleanProse(b.sec.formula)) + '</code>' : '—') +
           row('Diagrams', (a && (a.sec.svgRaw || a.sec.svg)) ? '✓ 2D Diagram' : 'Text / Concept', (b && (b.sec.svgRaw || b.sec.svg)) ? '✓ 2D Diagram' : 'Text / Concept') +
           row('3D Model', (rA && rA.models && rA.models.length) ? '✓ ' + esc(rA.models[0].model.name) : '—', (rB && rB.models && rB.models.length) ? '✓ ' + esc(rB.models[0].model.name) : '—') +
-          row('Quick Tip', esc((a && (a.sec.mistake || a.sec.tip)) || '—'), esc((b && (b.sec.mistake || b.sec.tip)) || '—')) +
+          row('Quick Tip', esc((a && (a.sec.mistake || a.sec.tip)) ? cleanProse(a.sec.mistake || a.sec.tip) : '—'), esc((b && (b.sec.mistake || b.sec.tip)) ? cleanProse(b.sec.mistake || b.sec.tip) : '—')) +
         '</tbody>' +
       '</table></div>' +
       '<div class="ts-compare-actions">' +
