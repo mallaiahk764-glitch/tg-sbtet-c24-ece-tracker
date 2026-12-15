@@ -892,17 +892,16 @@
     'construction', 'working', 'structure', 'effect', 'law', 'rule', 'mode', 'modes',
     'case', 'cases', 'control', 'process', 'device', 'devices', 'element', 'elements',
     'component', 'components', 'formula', 'equation', 'example', 'problem', 'definition',
-    'classification', 'comparison', 'difference', 'between', 'vs', 'versus', 'machine',
+    'classification', 'comparison', 'difference', 'between', 'vs', 'versus',
     'equipment', 'tool', 'module', 'section', 'part', 'parts', 'study', 'guide',
-    'network', 'networks', 'sensor', 'controller', 'interface', 'efficiency', 'protocol',
-    'tv', 'engine', 'cell', 'tube', 'motor', 'press', 'reactor', 'turbine', 'oven'
+    'architecture', 'architectures'
   ]);
 
   function passesSpecificityGate(titleText, bodyText, qObj) {
     if (!qObj || !qObj.tokens || !qObj.tokens.length) return false;
     const specific = qObj.tokens.filter(function (t) { return !GENERIC_WORDS.has(t); });
     const tLow = normHay(titleText);
-    const bLow = normHay(bodyText);
+    const bLow = normHay(bodyText).replace(/[*_`"'()[\]]+/g, ' ');
     // All-generic query (e.g. "control system"): require full phrase or every token in title
     if (!specific.length) {
       return tokenMatchRatio(tLow, qObj) >= 0.99 || (qObj.phrase.length >= 4 && bLow.includes(qObj.phrase));
@@ -918,27 +917,37 @@
         bodyStrongHits++;
         continue;
       }
-      // In body: ignore single passing analogies like "works like an optical radar"
-      const analogyRe = new RegExp('\\b(?:like|similar\\s+to|just\\s+like|acts\\s+as|works\\s+like|compared\\s+to)\\s+(?:an?|the)?\\s*(?:\\w+\\s+){0,2}' + tok.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'gi');
+      // In body: ignore passing analogies like "works like an *optical radar*"
+      const analogyRe = new RegExp('\\b(?:like|similar\\s+to|just\\s+like|acts\\s+as|works\\s+like|compared\\s+to|think\\s+of)\\s+(?:an?|the)?\\s*(?:[a-z0-9-]+\\s+){0,2}' + tok.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'gi');
       const cleanedBody = bLow.replace(analogyRe, ' ');
       const gRe = new RegExp(re.source, 'g');
       const matches = cleanedBody.match(gRe);
       if (matches && matches.length >= 2) {
         bodyStrongHits++;
-      } else if (matches && matches.length === 1 && qObj.tokens.length === 1) {
-        // Single-word query may still match if explicitly bolded/listed or repeated, NOT as analogy
-        bodyStrongHits++;
       }
     }
     const need = specific.length === 1 ? 1 : Math.ceil(specific.length * 0.66);
     if (titleSpecHits >= need) return true;
-    if (qObj.phrase.length >= 4 && (tLow.includes(qObj.phrase) || bLow.includes(qObj.phrase))) return true;
+    if (qObj.tokens.length >= 2 && qObj.phrase.length >= 4 && (tLow.includes(qObj.phrase) || bLow.includes(qObj.phrase))) return true;
     return bodyStrongHits >= need;
+  }
+
+  function getEffectiveObj(qObj) {
+    if (!qObj || !qObj.tokens || !qObj.tokens.length) return qObj;
+    const specific = qObj.tokens.filter(function (t) { return !GENERIC_WORDS.has(t); });
+    if (!specific.length || specific.length === qObj.tokens.length) return qObj;
+    return {
+      raw: qObj.raw,
+      phrase: specific.join(' '),
+      tokens: specific,
+      tokenRes: specific.map(makeTokenRegex)
+    };
   }
 
   function searchAll(query) {
     const safeQuery = String(query == null ? '' : query).replace(/\0/g, '').trim().slice(0, MAX_QUERY_LEN);
     const qObj = tokenize(safeQuery);
+    const effObj = getEffectiveObj(qObj);
     if (!qObj.tokens.length) {
       return { query: safeQuery, qObj: qObj, topics: [], extras: [], slos: [], models: [], branches: [], totalHits: 0 };
     }
@@ -964,10 +973,10 @@
           const titleHay = cm.name + ' ' + uTitle + ' ' + sec.title;
           const bodyHay = (sec.formula || '') + ' ' + (sec.body || '');
           const allHay = cm.code + ' ' + titleHay + ' ' + bodyHay;
-          const ratio = tokenMatchRatio(allHay, qObj);
-          const titleRatio = tokenMatchRatio(titleHay, qObj);
-          if (qObj.tokens.length === 2 && ratio < 0.99 && titleRatio < 0.99) return;
-          if (qObj.tokens.length >= 3 && ratio < 0.66 && titleRatio < 0.66) return;
+          const ratio = tokenMatchRatio(allHay, effObj);
+          const titleRatio = tokenMatchRatio(titleHay, effObj);
+          if (effObj.tokens.length === 2 && ratio < 0.99 && titleRatio < 0.99) return;
+          if (effObj.tokens.length >= 3 && ratio < 0.66 && titleRatio < 0.66) return;
           if (!passesSpecificityGate(titleHay, bodyHay, qObj)) return;
 
           let s = 0;
@@ -1019,10 +1028,10 @@
       const titleHay = sec.title + ' ' + ct.unitTitle;
       const bodyHay = (sec.formula || '') + ' ' + (sec.body || '');
       const allHay = ct.code + ' ' + ct.courseName + ' ' + titleHay + ' ' + bodyHay;
-      const ratio = tokenMatchRatio(allHay, qObj);
-      const titleRatio = tokenMatchRatio(titleHay, qObj);
-      if (qObj.tokens.length === 2 && ratio < 0.99 && titleRatio < 0.99) return;
-      if (qObj.tokens.length >= 3 && ratio < 0.66 && titleRatio < 0.66) return;
+      const ratio = tokenMatchRatio(allHay, effObj);
+      const titleRatio = tokenMatchRatio(titleHay, effObj);
+      if (effObj.tokens.length === 2 && ratio < 0.99 && titleRatio < 0.99) return;
+      if (effObj.tokens.length >= 3 && ratio < 0.66 && titleRatio < 0.66) return;
       if (!passesSpecificityGate(titleHay, bodyHay, qObj)) return;
       let s = 0;
       s += scoreText(sec.title, qObj, { phrase: 160, word: 42, sub: 10, allMatch: 95 });
@@ -1062,8 +1071,8 @@
           const exTitle = cm.code + ' ' + cm.name + ' ' + (tp.t || '');
           const exBody = (tp.d || '') + ' ' + (tp.f || '');
           const exHay = exTitle + ' ' + exBody;
-          const exRatio = tokenMatchRatio(exHay, qObj);
-          if (qObj.tokens.length >= 2 && exRatio < 0.99) return;
+          const exRatio = tokenMatchRatio(exHay, effObj);
+          if (effObj.tokens.length >= 2 && exRatio < 0.99) return;
           if (!passesSpecificityGate(exTitle, exBody, qObj)) return;
           let s = 0;
           s += scoreText(tp.t || '', qObj, { phrase: 100, word: 28, sub: 8, allMatch: 40 });
@@ -1102,8 +1111,8 @@
           const text = typeof sl === 'string' ? sl : (sl.text || sl.t || sl.title || '');
           const code = typeof sl === 'string' ? '' : (sl.code || sl.id || '');
           const slHay = text + ' ' + code;
-          const slRatio = tokenMatchRatio(slHay, qObj);
-          if (qObj.tokens.length >= 2 && slRatio < 0.99) return;
+          const slRatio = tokenMatchRatio(slHay, effObj);
+          if (effObj.tokens.length >= 2 && slRatio < 0.99) return;
           if (!passesSpecificityGate(slHay, '', qObj)) return;
           const s = scoreText(text + ' ' + code, qObj, { phrase: 80, word: 22, sub: 6, allMatch: 30 });
           if (s >= 28 && slRatio > 0) {
@@ -1562,7 +1571,33 @@
     [/\b(?:fourier series|odd harmonics)\b/i, 'v13', 'ckt_fourier_sq', 'Fourier Series Synthesis of Square Wave'],
     [/\b(?:pmmc|moving[- ]?coil|d.arsonval)\b/i, 'v11', 'pmmc_meter', 'PMMC Moving-Coil Meter Construction'],
     [/\b(?:cellular|frequency reuse)\b/i, 'v13', 'ckt_cellular_cluster', 'Cellular 7-Cell Frequency Reuse Cluster'],
-    [/\b(?:energy band|band gap)\b/i, 'v13', 'ckt_energy_bands', 'Energy Band Diagrams — Conductor / Semiconductor / Insulator']
+    [/\b(?:energy band|band gap)\b/i, 'v13', 'ckt_energy_bands', 'Energy Band Diagrams — Conductor / Semiconductor / Insulator'],
+    [/\b(?:radar|duplexer|pulsed radar)\b/i, 'v12', 'ckt_radar_block', 'Pulsed Radar System & Duplexer T/R Architecture'],
+    [/\b(?:am detector|envelope detector|am demodulat)\b/i, 'v12', 'ckt_am_detector', 'AM Diode Envelope Detector (Linear Demodulator)'],
+    [/\b(?:fm discriminator|if channel|superhet(?:erodyne)? mixer)\b/i, 'v12', 'ckt_superhet_mixer', 'FM Discriminator & Superheterodyne IF Channel Strip'],
+    [/\b(?:radio wave propagation|sky wave|ground wave|space wave|ionospher)\b/i, 'v12', 'ckt_wave_prop', 'Radio Wave Propagation — Ground, Sky & Space Waves'],
+    [/\b(?:rc phase[- ]?shift|phase[- ]?shift oscillator|barkhausen)\b/i, 'v12', 'ckt_rc_oscillator', 'RC Phase-Shift Oscillator (Barkhausen Criterion)'],
+    [/\b(?:inverting amplifier|non[- ]?inverting amplifier)\b/i, 'v12', 'ckt_opamp_configs', 'IC 741 Op-Amp: Inverting & Non-Inverting Amplifiers'],
+    [/\b(?:negative feedback topolog|voltage[- ]series|current[- ]shunt|feedback amplifier)\b/i, 'v12', 'ckt_feedback_4', 'Four Negative Feedback Amplifier Topologies'],
+    [/\b(?:ce amplifier|common[- ]?emitter amplifier|single[- ]stage bjt)\b/i, 'v12', 'ckt_ce_amplifier', 'Single-Stage BJT Common-Emitter (CE) Amplifier'],
+    [/\b(?:universal nand|nand gate realization|universal gate)\b/i, 'v12', 'ckt_nand_universal', 'Universal NAND Gate Realization (NOT, AND, OR, XOR)'],
+    [/\b(?:fpga|clb|4[- ]?input lut|look[- ]?up table)\b/i, 'v12', 'ckt_vlsi_fpga_lut', 'FPGA Configurable Logic Block (CLB) & 4-Input LUT'],
+    [/\b(?:verilog|asic flow|fpga design flow|hdl)\b/i, 'v12', 'ckt_verilog_flow', 'VLSI Digital ASIC / FPGA Design Flow using Verilog HDL'],
+    [/\b(?:closed[- ]?loop control|control system block|feedback control)\b/i, 'v12', 'ckt_control_loop', 'Closed-Loop Negative Feedback Control System Block Diagram'],
+    [/\b(?:convolution|lti system|elementary signal)\b/i, 'v12', 'ckt_signals_conv', 'LTI System Convolution & Standard Elementary Signals'],
+    [/\b(?:8255.*interfac|port a led)\b/i, 'v12', 'ckt_8255_interface', '8255A PPI Interfacing — Port A LEDs & Port B Switches'],
+    [/\b(?:8051.*(?:lcd|stepper)|hd44780|uln2003)\b/i, 'v12', 'ckt_8051_lcd_stepper', '8051 Interfacing — 16×2 LCD & ULN2003 Stepper Motor'],
+    [/\b(?:hc[- ]?sr04|ultrasonic|relay iot)\b/i, 'v12', 'ckt_iot_hcsr04', 'ESP32 / MCU + HC-SR04 Ultrasonic & Relay IoT Driver'],
+    [/\b(?:iot architecture|5[- ]?layer iot|internet of things)\b/i, 'v12', 'ckt_iot_5layer', '5-Layer Internet of Things (IoT) Architecture Stack'],
+    [/\b(?:trigonometric curve|unit circle)\b/i, 'v12', 'ckt_math_trig', 'Standard Trigonometric Curves — sin(θ), cos(θ) & Unit Circle'],
+    [/\b(?:conic section|ellipse|parabola|hyperbola|eccentricity)\b/i, 'v12', 'ckt_math_conics', 'Conic Sections — Circle, Ellipse, Parabola & Hyperbola'],
+    [/\b(?:definite integral|tangent slope)\b/i, 'v12', 'ckt_diff_integral', 'Calculus Visual — Derivative (Tangent Slope) vs Definite Integral'],
+    [/\b(?:control[- ]?flow|if[- ]?else|while loop|do[- ]?while|for loop)\b/i, 'v12', 'ckt_c_loop_flow', 'C Programming Control-Flow Diagrams (if-else, while, for, do-while)'],
+    [/\b(?:break[- ]?even)\b/i, 'v12', 'ckt_mgmt_breakeven', 'Break-Even Analysis Chart (Fixed Cost, Variable Cost & Revenue)'],
+    [/\b(?:parallelogram law|vector addition|dot product|cross product)\b/i, 'v12', 'ckt_physics_vectors', 'Parallelogram Law of Vector Addition & Dot/Cross Products'],
+    [/\b(?:faraday.*lenz|electromagnetic induction|fleming)\b/i, 'v12', 'ckt_physics_ohm_wheat', 'Faraday & Lenz Electromagnetic Induction + Fleming Rules'],
+    [/\b(?:series rlc|rlc ac circuit|impedance triangle)\b/i, 'v12', 'ckt_rlc_series', 'Series RLC AC Circuit & Impedance / Phase Triangle'],
+    [/\b(?:wheatstone.*maxwell|maxwell.*bridge)\b/i, 'v12', 'ckt_wheatstone_maxwell', 'Wheatstone DC Bridge & Maxwell AC Inductance Bridge']
   ];
 
   function findLibrarySchematic(query, primaryTopic) {
@@ -1573,7 +1608,10 @@
       const rule = LIBRARY_SCHEMATICS[i];
       if (!rule[0].test(hay)) continue;
       if (rule[2] === 'ckt_rc_charging' && /\b(low[- ]?pass|high[- ]?pass|band[- ]?pass)\b/i.test(q)) continue;
-      const src = rule[1] === 'v11' ? W.V11_SVGS : W.V13_CIRCUITS;
+      if (rule[2] === 'ckt_thyristor_family' && /\bscr\b/i.test(q) && !/\b(?:thyristor family|diac|triac|sus|sbs|scs|lascr)\b/i.test(q)) continue;
+      const src = rule[1] === 'v11'
+        ? W.V11_SVGS
+        : ((W.V13_CIRCUITS && W.V13_CIRCUITS[rule[2]]) ? W.V13_CIRCUITS : W.V12_CIRCUITS);
       if (!src || !src[rule[2]]) continue;
       const entry = src[rule[2]];
       const raw = typeof entry === 'string' ? entry : (entry.svg || '');
@@ -1772,14 +1810,17 @@
       '</button>';
     }).join('');
 
+    const step1Body = (primary && primary.sec.why)
+      ? '<div class="ts-callout"><strong>Why it matters:</strong> ' + fmtInline(primary.sec.why) + '</div>'
+      : (know && know.analogy
+          ? '<div class="ts-callout"><strong>Everyday intuition:</strong> ' + esc(know.analogy) + '</div>'
+          : (primary && primary.sec && primary.sec.body
+              ? '<p class="ts-p">' + fmtInline(String(primary.sec.body).split(/\n+/)[0].slice(0, 260)) + '</p>'
+              : '<p class="ts-p ts-muted">No quick overview stored locally for “' + esc(sanitizeProse(res.query)) + '” — review the learning objectives below or click <b>Expand with Live AI</b>.</p>'));
     const step1Html =
       '<div class="ts-step">' +
         '<div class="ts-step-hd"><span class="ts-step-num">1</span><h3>What It Is &amp; Everyday Intuition</h3></div>' +
-        (primary && primary.sec.why
-          ? '<div class="ts-callout"><strong>Why it matters:</strong> ' + fmtInline(primary.sec.why) + '</div>'
-          : (know && know.analogy
-              ? '<div class="ts-callout"><strong>Everyday intuition:</strong> ' + esc(know.analogy) + '</div>'
-              : '')) +
+        step1Body +
         (primary && Array.isArray(primary.sec.slos) && primary.sec.slos.length
           ? '<div class="ts-badges"><span class="ts-badge">' + esc(areaName(primary.branch)) + '</span></div>'
           : '') +
