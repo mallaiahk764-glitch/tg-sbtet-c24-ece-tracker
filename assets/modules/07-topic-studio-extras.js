@@ -322,13 +322,13 @@
     { q: 'Full-Wave Rectifier', f: 'V_dc = 2V_m / π, η_max = 81.2%', a: 'Uses both halves of the AC cycle for double the DC output and lower ripple (0.482).' },
     { q: 'RC Low-Pass Filter', f: 'τ = RC, f_c = 1 / (2πRC)', a: 'Passes low frequencies and attenuates signals above the −3 dB cutoff frequency.' },
     { q: 'Op-Amp Inverting Amplifier', f: 'A_v = −R_f / R_in', a: 'Virtual ground at the inverting terminal fixes input current to V_in / R_in, producing an inverted scaled output.' },
-    { q: 'Ohms Law', f: 'V = I × R, P = V² / R', a: 'Linear relation between voltage, current, and resistance in ohmic conductors.' },
+    { q: "Ohm's Law", f: 'V = I × R, P = V² / R', a: 'Linear relation between voltage, current, and resistance in ohmic conductors.' },
     { q: 'Voltage Divider', f: 'V_out = V_in × R₂ / (R₁ + R₂)', a: 'Splits input voltage proportionally across series resistors when load current is negligible.' },
     { q: 'Carnot Cycle', f: 'η_max = 1 − T_C / T_H', a: 'Upper theoretical efficiency limit for any heat engine working between Kelvin temperatures T_H and T_C.' },
     { q: 'Mohr Circle', f: 'R = √(((σ_x − σ_y)/2)² + τ_xy²)', a: 'Graphical tool giving principal stresses σ₁, σ₂ and maximum shear stress τ_max on any rotated plane.' },
     { q: 'Shannon Capacity', f: 'C = B log₂(1 + SNR)', a: 'Maximum error-free data rate (bps) achievable over a channel of bandwidth B and signal-to-noise ratio SNR.' },
     { q: 'AVL Tree', f: '|BF| = |h_L − h_R| ≤ 1', a: 'Self-balancing binary search tree guaranteeing O(log n) lookup, insert, and delete via rotations.' },
-    { q: 'Self-Attention', f: 'softmax(QKᵀ / √d_k) V', a: 'Weights each token against every other token in a sequence so models capture long-range context.' }
+    { q: 'Attention Mechanism', f: 'softmax(QKᵀ / √d_k) V', a: 'Weights each token against every other token in a sequence so models capture long-range context.' }
   ];
 
   let _deck = [];

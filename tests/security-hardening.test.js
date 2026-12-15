@@ -399,10 +399,21 @@ test('Topic Studio Pro features: fuzzy typeahead, vs compare, calculators, live 
   }
 
   // Zero SBTET/C-24/EC-xxx leaks on previously leaking tables/code/SLO topics
-  for (const q of ['Ohms Law', 'Security vs Privacy']) {
+  for (const q of ["Ohm's Law", 'Security vs Privacy']) {
     sandbox.topicStudioSearch(q, 'tsInlineResults');
     const txt = makeEl('tsInlineResults').innerHTML.replace(/<[^>]+>/g, ' ');
     assert.equal(/\b(?:SBTET|TG\s*SBTET|C-24|C24|EC-\d{3})\b/i.test(txt), false, `Brand leak found for query "${q}"`);
+  }
+
+  // Search precision: partial single-word collisions must NOT return unrelated topics
+  for (const [q, badTitleRe] of [
+    ['Carnot Cycle', /Instruction Cycle/i],
+    ['Neural Network', /Network Topology/i],
+    ["Ohm's Law", /Moore.s Law/i]
+  ]) {
+    sandbox.topicStudioSearch(q, 'tsInlineResults');
+    const titleMatch = /class="ts-res-title"[^>]*>([^<]+)/.exec(makeEl('tsInlineResults').innerHTML);
+    if (titleMatch) assert.equal(badTitleRe.test(titleMatch[1]), false, `"${q}" falsely matched "${titleMatch[1]}"`);
   }
 
   // Bookmarks, levels, shareable link, and spaced-repetition schedule

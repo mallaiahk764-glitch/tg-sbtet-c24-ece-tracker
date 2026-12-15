@@ -76,9 +76,12 @@
 
   /* ---------------- 1. Precomputed Index & Fuzzy Typo-Tolerant Typeahead ---------------- */
   let INDEX = null;
+  let INDEX_COURSE_COUNT = 0;
   let ACTIVE_SUGG_IDX = -1;
 
   function buildIndex() {
+    const bdCheck = typeof W.__v13BookData === 'function' ? W.__v13BookData() : (W.BOOK_DATA || {});
+    INDEX_COURSE_COUNT = Object.keys(bdCheck || {}).length;
     const items = [];
     const seen = new Set();
     const push = function (title, kind, badge) {
@@ -115,9 +118,9 @@
       ['Cache Mapping', 'Computer Architecture'],
       ['Shannon Capacity', 'Networking'],
       ['Neural Network', 'AI & Data'],
-      ['Self-Attention', 'AI & Data'],
-      ['A* Heuristic', 'AI & Data'],
-      ['Ohms Law', 'Circuits'],
+      ['Attention Mechanism', 'AI & Data'],
+      ['A* Search Algorithm', 'AI & Data'],
+      ["Ohm's Law", 'Circuits'],
       ['Voltage Divider', 'Circuits'],
       ['Resistor Color Code', 'Circuits'],
       ['Simple Harmonic Motion', 'Physics'],
@@ -172,7 +175,9 @@
   function getSuggestions(rawQuery, limit) {
     const q = String(rawQuery || '').toLowerCase().trim();
     if (q.length < 2) return [];
-    const idx = INDEX || buildIndex();
+    const bdNow = typeof W.__v13BookData === 'function' ? W.__v13BookData() : (W.BOOK_DATA || {});
+    const nowCount = Object.keys(bdNow || {}).length;
+    const idx = (!INDEX || nowCount !== INDEX_COURSE_COUNT) ? buildIndex() : INDEX;
     const qTokens = q.split(/[^a-z0-9]+/).filter(Boolean);
     const maxN = limit || 6;
     const scored = [];
@@ -670,10 +675,10 @@
     ['PN Junction Diode', 'Half-Wave Rectifier', 'Full-Wave Rectifier', 'Bridge Rectifier', 'Zener Diode Voltage Regulator'],
     ['PN Junction Diode', 'BJT CE Amplifier', 'Op-Amp Inverting Amplifier', 'RC Low-Pass Filter'],
     ['MOSFET Characteristics', 'CMOS Fabrication', 'K-Map', '8051 Microcontroller'],
-    ['Ohms Law', 'Voltage Divider', 'Resistor Color Code', 'Transformer'],
+    ["Ohm's Law", 'Voltage Divider', 'Resistor Color Code', 'Transformer'],
     ['Vector Cross Product', 'Mohr Circle', 'Limit State Method'],
     ['AVL Tree', 'Cache Mapping', 'Shannon Capacity'],
-    ['A* Heuristic', 'Neural Network', 'Self-Attention']
+    ['A* Search Algorithm', 'Neural Network', 'Attention Mechanism']
   ];
 
   function buildConceptPathHtml(title, targetId) {

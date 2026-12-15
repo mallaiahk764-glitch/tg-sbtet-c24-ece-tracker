@@ -388,7 +388,8 @@
           const allHay = cm.code + ' ' + cm.name + ' ' + uTitle + ' ' + sec.title + ' ' + (sec.formula || '') + ' ' + (sec.body || '');
           const ratio = tokenMatchRatio(allHay, qObj);
           const titleRatio = tokenMatchRatio(cm.name + ' ' + uTitle + ' ' + sec.title, qObj);
-          if (qObj.tokens.length >= 2 && ratio < 0.5 && titleRatio < 0.5) return;
+          if (qObj.tokens.length === 2 && ratio < 0.99 && titleRatio < 0.99) return;
+          if (qObj.tokens.length >= 3 && ratio < 0.67 && titleRatio < 0.67) return;
 
           let s = 0;
           s += scoreText(sec.title, qObj, { phrase: 140, word: 38, sub: 8, allMatch: 80 });
