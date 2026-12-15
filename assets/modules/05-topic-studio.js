@@ -885,43 +885,53 @@
     if (modalEl) modalEl.classList.remove('open');
   };
 
-  /* ---------------- Mount Universal Search Bar at top of Home Dashboard ---------------- */
+  /* ---------------- Mount Universal Search Bar at top of default landing (#tab-book) ---------------- */
   function mountHomeStudioBar() {
-    const dash = document.getElementById('v14HomeDash');
-    if (!dash || document.getElementById('tsHomeWidget')) return;
-    const widget = document.createElement('section');
-    widget.id = 'tsHomeWidget';
-    widget.className = 'ts-home-widget';
-    widget.innerHTML =
-      '<div class="ts-home-head">' +
-        '<div>' +
-          '<div class="ts-eyebrow">⚡ Instant Search-First Learning · All Branches + Circuits + 3D</div>' +
-          '<h2 class="ts-home-title">Search any topic — get a full step-by-step explanation, circuit &amp; 3D simulation</h2>' +
+    // 1. Always-visible search-first bar on the default landing tab (#tab-book)
+    const bookTab = document.getElementById('tab-book');
+    if (bookTab && !document.getElementById('tsHomeWidget')) {
+      const widget = document.createElement('section');
+      widget.id = 'tsHomeWidget';
+      widget.className = 'ts-home-widget';
+      widget.innerHTML =
+        '<div class="ts-home-head">' +
+          '<div>' +
+            '<div class="ts-eyebrow">⚡ Instant Search-First Learning · All Branches + Circuits + 3D</div>' +
+            '<h2 class="ts-home-title">Search any topic — get a full step-by-step explanation, circuit &amp; 3D simulation</h2>' +
+          '</div>' +
         '</div>' +
-      '</div>' +
-      '<div class="ts-search-bar">' +
-        '<span class="ts-search-ic">🔎</span>' +
-        '<input id="tsHomeInput" type="search" autocomplete="off" placeholder="Try: Half-Wave Rectifier, CMOS Fabrication, BJT CE Amplifier, Transformer, Optical Fiber, Carnot Cycle…" data-on-enter="topicStudioRunFromInput(\'tsHomeInput\',\'tsInlineResults\')">' +
-        '<button type="button" class="btn btn-primary" data-on-click="topicStudioRunFromInput(\'tsHomeInput\',\'tsInlineResults\')">Search &amp; Explain →</button>' +
-      '</div>' +
-      '<div class="ts-quick-row">' +
-        '<span class="ts-quick-lbl">Popular:</span>' +
-        QUICK_TOPICS.map(function (tp) {
-          return '<button type="button" class="ts-chip" data-on-click="topicStudioQuick(\'' + esc(tp) + '\',\'tsInlineResults\')">' + esc(tp) + '</button>';
-        }).join('') +
-      '</div>' +
-      '<div id="tsInlineResults" class="ts-inline-results"></div>';
+        '<div class="ts-search-bar">' +
+          '<span class="ts-search-ic">🔎</span>' +
+          '<input id="tsHomeInput" type="search" autocomplete="off" placeholder="Try: Half-Wave Rectifier, CMOS Fabrication, BJT CE Amplifier, Transformer, Optical Fiber, Carnot Cycle…" data-on-enter="topicStudioRunFromInput(\'tsHomeInput\',\'tsInlineResults\')">' +
+          '<button type="button" class="btn btn-primary" data-on-click="topicStudioRunFromInput(\'tsHomeInput\',\'tsInlineResults\')">Search &amp; Explain →</button>' +
+        '</div>' +
+        '<div class="ts-quick-row">' +
+          '<span class="ts-quick-lbl">Popular:</span>' +
+          QUICK_TOPICS.map(function (tp) {
+            return '<button type="button" class="ts-chip" data-on-click="topicStudioQuick(\'' + esc(tp) + '\',\'tsInlineResults\')">' + esc(tp) + '</button>';
+          }).join('') +
+        '</div>' +
+        '<div id="tsInlineResults" class="ts-inline-results"></div>';
 
-    const hero = dash.querySelector('.v14d-hero');
-    if (hero && hero.nextSibling) {
-      dash.insertBefore(widget, hero.nextSibling);
-    } else {
-      dash.appendChild(widget);
+      bookTab.insertBefore(widget, bookTab.firstChild);
+      if (STATE.results && STATE.query) {
+        const inp = document.getElementById('tsHomeInput');
+        if (inp) inp.value = STATE.query;
+        renderStudioBody('tsInlineResults');
+      }
     }
-    if (STATE.results && STATE.query) {
-      const inp = document.getElementById('tsHomeInput');
-      if (inp) inp.value = STATE.query;
-      renderStudioBody('tsInlineResults');
+
+    // 2. Also ensure a quick launcher sits in the topbar so Topic Studio is 1 click from every tab
+    const tbActions = document.querySelector('.topbar-actions');
+    if (tbActions && !document.getElementById('btnOpenTopicStudio')) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'btnOpenTopicStudio';
+      btn.className = 'btn btn-primary btn-sm';
+      btn.setAttribute('data-on-click', "openTopicStudio('')");
+      btn.title = 'Search ANY topic for step-by-step explanation, circuit diagram & 3D simulation';
+      btn.textContent = '⚡ Topic Studio';
+      tbActions.insertBefore(btn, tbActions.firstChild);
     }
   }
 
