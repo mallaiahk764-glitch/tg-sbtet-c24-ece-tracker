@@ -225,15 +225,15 @@
   const MODEL_ALIASES = {
     m3d_resistor: ['resistor', 'resistance', 'color code', 'colour code', 'carbon film', 'ohm', 'ohms law', 'axial'],
     m3d_capacitor: ['capacitor', 'capacitance', 'dielectric', 'parallel plate', 'rc transient', 'rc filter', 'low-pass', 'low pass', 'high-pass', 'high pass', 'band-pass', 'cutoff frequency', 'esr', 'farad'],
-    m3d_inductor: ['inductor', 'inductance', 'solenoid', 'coil', 'ferrite', 'choke', 'henry', 'flux', 'lenz'],
-    m3d_transformer: ['transformer', 'step down', 'step up', 'turns ratio', 'mutual inductance', 'eddy current', 'hysteresis', 'laminated core', 'faraday', 'rectifier'],
+    m3d_inductor: ['inductor', 'inductance', 'solenoid', 'coil', 'ferrite', 'choke', 'henry', 'flux', 'lenz', 'magnetic flux', 'electromagnet', 'self inductance', 'back emf', 'boost inductor'],
+    m3d_transformer: ['transformer', 'step down', 'step up', 'turns ratio', 'mutual inductance', 'eddy current', 'hysteresis', 'laminated core', 'faraday', 'rectifier', 'core flux', 'isolation transformer', 'autotransformer', 'center tap', 'flyback transformer'],
     m3d_toroid: ['toroid', 'toroidal', 'ring core', 'choke', 'stray flux'],
     m3d_relay: ['relay', 'spdt', 'electromagnetic relay', 'armature', 'flyback diode', 'contactor'],
-    m3d_si_lattice: ['silicon', 'crystal lattice', 'intrinsic', 'extrinsic', 'doping', 'pentavalent', 'trivalent', 'semiconductor', 'covalent bond', 'n-type', 'p-type'],
-    m3d_pn_junction: ['pn junction', 'diode', 'depletion', 'rectifier', 'half wave', 'full wave', 'bridge rectifier', 'zener', 'forward bias', 'reverse bias', 'barrier potential', 'clipper', 'clamper'],
-    m3d_bjt_npn: ['bjt', 'npn', 'pnp', 'bipolar junction', 'common emitter', 'ce amplifier', 'q-point', 'biasing', 'base current', 'collector current', 'thermal runaway'],
-    m3d_jfet: ['jfet', 'pinch off', 'pinch-off', 'field effect transistor', 'drain characteristics', 'transconductance'],
-    m3d_mosfet: ['mosfet', 'nmos', 'pmos', 'mos transistor', 'enhancement', 'depletion mosfet', 'insulated gate', 'gate oxide', 'threshold voltage', 'channel inversion', 'vlsi', 'wafer', 'photolithography'],
+    m3d_si_lattice: ['silicon', 'crystal lattice', 'intrinsic', 'extrinsic', 'doping', 'pentavalent', 'trivalent', 'semiconductor', 'covalent bond', 'n-type', 'p-type', 'hole drift', 'electron drift', 'donor', 'acceptor', 'boron', 'phosphorus', 'arsenic', 'drift velocity', 'recombination'],
+    m3d_pn_junction: ['pn junction', 'diode', 'depletion', 'rectifier', 'half wave', 'full wave', 'bridge rectifier', 'zener', 'forward bias', 'reverse bias', 'barrier potential', 'clipper', 'clamper', 'schottky', 'varactor', 'tunnel diode', 'pin diode', 'photodiode', 'led', 'avalanche', 'breakdown', 'reverse breakdown', 'zener breakdown', 'zero bias', 'knee voltage', 'shockley'],
+    m3d_bjt_npn: ['bjt', 'npn', 'pnp', 'bipolar junction', 'common emitter', 'common base', 'common collector', 'emitter follower', 'darlington', 'ce amplifier', 'q-point', 'biasing', 'base current', 'collector current', 'thermal runaway', 'early effect', 'active region', 'reverse active', 'reverse-active', 'cutoff', 'cut-off', 'saturation region', 'switch mode'],
+    m3d_jfet: ['jfet', 'pinch off', 'pinch-off', 'field effect transistor', 'drain characteristics', 'transconductance', 'n-channel', 'p-channel', 'ohmic region', 'idss', 'depletion wedge'],
+    m3d_mosfet: ['mosfet', 'nmos', 'pmos', 'igbt', 'vmos', 'dmos', 'power mosfet', 'mos transistor', 'enhancement', 'depletion mosfet', 'insulated gate', 'gate oxide', 'threshold voltage', 'channel inversion', 'triode', 'triode region', 'linear region', 'pinch off', 'pinch-off', 'inversion layer', 'finfet', 'body effect', 'buck', 'boost', 'buck-boost', 'chopper', 'vlsi', 'wafer', 'photolithography'],
     m3d_heatsink: ['heatsink', 'heat sink', 'to-220', 'power transistor', 'thermal resistance', 'power dissipation', 'cooling fin'],
     m3d_kmap_cube: ['k-map', 'kmap', 'karnaugh', 'boolean', 'gray code', 'logic simplification', 'minterm', 'maxterm', 'hypercube', 'digital logic'],
     m3d_em_wave: ['em wave', 'electromagnetic wave', 'maxwell', 'poynting', 'polarization', 'transverse wave', 'propagation'],
@@ -243,11 +243,11 @@
     m3d_coax: ['coax', 'coaxial', 'transmission line', 'characteristic impedance', 'vswr', 'smith chart', 'reflection coefficient'],
     m3d_dipole: ['dipole', 'antenna', 'half wave dipole', 'radiation pattern', 'gain', 'directivity', 'friis', 'yagi'],
     m3d_waveguide: ['waveguide', 'te10', 'microwave', 'cutoff frequency', 'hollow guide', 's-parameter', 'cavity'],
-    m3d_cmos_inv: ['cmos', 'inverter', 'p-well', 'n-well', 'twin-tub', 'twin tub', 'latch-up', 'latchup', 'vlsi fabrication', 'cmos fabrication', 'stick diagram', 'static power'],
+    m3d_cmos_inv: ['cmos', 'inverter', 'p-well', 'n-well', 'twin-tub', 'twin tub', 'latch-up', 'latchup', 'vlsi fabrication', 'cmos fabrication', 'stick diagram', 'static power', 'pmos pull-up', 'nmos pull-down', 'noise margin', 'cmos gate', 'cmos nand', 'cmos nor', 'transmission gate'],
     m3d_satellite: ['satellite', 'geo', 'meo', 'leo', 'orbit', 'transponder', 'uplink', 'downlink', 'footprint', 'link budget'],
     m3d_fiber: ['optical fiber', 'optical fibre', 'fiber optic', 'total internal reflection', 'numerical aperture', 'snell', 'single mode', 'multimode', 'dispersion', 'dwm', 'dwdm'],
     m3d_fpga: ['fpga', 'clb', 'lookup table', 'lut', 'verilog', 'hdl', 'cpld', 'asic', 'synthesis'],
-    m3d_scr: ['scr', 'thyristor', 'triac', 'diac', 'snubber', 'power electronics', 'latching current', 'holding current', 'firing angle', 'controlled rectifier'],
+    m3d_scr: ['scr', 'thyristor', 'triac', 'diac', 'gto', 'lascr', 'scs', 'sus', 'sbs', 'silicon controlled rectifier', 'snubber', 'power electronics', 'latching current', 'holding current', 'firing angle', 'controlled rectifier', 'forward blocking', 'reverse blocking', 'forward conduction', 'forward breakover', 'breakover', 'phase control', 'half controlled', 'full controlled', 'regenerative', 'latching'],
     m3d_laplace: ['laplace', 'pole zero', 'pole-zero', 'transfer function', 's-plane', 'bibo stability', 'heaviside'],
     m3d_arduino: ['arduino', 'uno', 'atmega328', 'iot', 'esp32', 'pwm', 'gpio', 'adc'],
     m3d_neural: ['neural network', 'mlp', 'perceptron', 'deep learning', 'backpropagation', 'activation function', 'softmax', 'self-attention', 'transformer architecture', 'ai model'],
@@ -808,8 +808,17 @@
       if (exactAliasHits.length) {
         s += 60 + exactAliasHits.length * 30;
       }
-      if (m.model_id === 'm3d_bjt_npn' && /\b(mosfet|cmos|nmos|pmos|jfet)\b/.test(qObj.raw) && !/\bbjt\b|\bnpn\b|\bpnp\b/.test(qObj.raw)) {
+      if (m.model_id === 'm3d_bjt_npn' && /\b(mosfet|cmos|nmos|pmos|jfet|igbt|triode)\b/.test(qObj.raw) && !/\bbjt\b|\bnpn\b|\bpnp\b/.test(qObj.raw)) {
         s = 0;
+      }
+      if (m.model_id === 'm3d_mosfet' && /\bjfet\b/.test(qObj.raw) && !/\b(mosfet|nmos|pmos|igbt)\b/.test(qObj.raw)) {
+        s = 0;
+      }
+      if (m.model_id === 'm3d_pn_junction' && /\b(scr|thyristor|triac|diac|gto|lascr|forward blocking|reverse blocking|forward breakover|breakover)\b/.test(qObj.raw) && !/\b(pn junction|diode|zener|schottky|varactor)\b/.test(qObj.raw)) {
+        s = 0;
+      }
+      if (m.model_id === 'm3d_scr' && /\b(scr|thyristor|triac|diac|gto|lascr|forward blocking|reverse blocking|forward conduction|breakover)\b/.test(qObj.raw)) {
+        s += 45;
       }
       if (m.model_id === 'm3d_neural' && /\btransformer\b/.test(qObj.raw) && !/\b(ai|neural|deep|attention|llm|gpt|nlp)\b/.test(qObj.raw)) {
         s = 0;
@@ -818,6 +827,43 @@
     });
     out.sort(function (a, b) { return b.score - a.score; });
     return out.slice(0, 4);
+  }
+
+  function detectModeIdxForQuery(modelId, rawQuery) {
+    const q = String(rawQuery || '').toLowerCase();
+    if (!q || !modelId) return null;
+    if (modelId === 'm3d_scr') {
+      if (/\breverse\s*block/.test(q)) return 0;
+      if (/\bforward\s*block/.test(q)) return 1;
+      if (/\bbreakover|\bv_?bo\b/.test(q)) return 3;
+      if (/\bforward\s*conduct|\blatch|\bgate\s*(on|trigger|pulse)|\bconduction\b/.test(q)) return 2;
+    } else if (modelId === 'm3d_pn_junction') {
+      if (/\bzero\s*bias|\bequilibrium\b/.test(q)) return 0;
+      if (/\bbreakdown|\bavalanche|\bzener\b/.test(q)) return 3;
+      if (/\breverse\s*bias|\breverse\s*block/.test(q)) return 2;
+      if (/\bforward\s*bias|\bforward\s*conduct/.test(q)) return 1;
+    } else if (modelId === 'm3d_bjt_npn') {
+      if (/\bcut[- ]?off\b/.test(q)) return 0;
+      if (/\breverse[- ]?active\b/.test(q)) return 3;
+      if (/\bsaturation|\bsaturated\b/.test(q)) return 2;
+      if (/\bactive\b/.test(q)) return 1;
+    } else if (modelId === 'm3d_mosfet') {
+      if (/\bcut[- ]?off\b/.test(q)) return 0;
+      if (/\blinear|\btriode|\bohmic\b/.test(q)) return 1;
+      if (/\bsaturation|\bpinch[- ]?off\b/.test(q)) return 2;
+    } else if (modelId === 'm3d_jfet') {
+      if (/\bpinch[- ]?off|\bcut[- ]?off\b/.test(q)) return 2;
+      if (/\bohmic|\bv_?gs\s*=\s*0\b/.test(q)) return 0;
+      if (/\bactive|\bnarrow|\bsqueeze/.test(q)) return 1;
+    } else if (modelId === 'm3d_cmos_inv') {
+      if (/\binput\s*high|\bhigh\b|\bnmos\s*on|\bvin\s*=\s*1\b/.test(q)) return 1;
+      if (/\binput\s*low|\blow\b|\bpmos\s*on|\bvin\s*=\s*0\b/.test(q)) return 0;
+    } else if (modelId === 'm3d_si_lattice') {
+      if (/\bp[- ]?type|\bboron|\bacceptor\b/.test(q)) return 2;
+      if (/\bn[- ]?type|\bphosphorus|\bdonor\b/.test(q)) return 1;
+      if (/\bintrinsic|\bpure\b/.test(q)) return 0;
+    }
+    return null;
   }
 
   function searchAll(query) {
@@ -1850,12 +1896,13 @@
     try { if (typeof W.__tsProAfterRender === 'function') W.__tsProAfterRender(res.query, targetId); } catch (_) {}
 
     if (activeModel && W.EDU_3D_ENGINE && typeof W.EDU_3D_ENGINE.mount === 'function') {
+      const initialModeIdx = detectModeIdxForQuery(activeModel.model_id, res.query);
       setTimeout(function () {
         const el = document.getElementById(stageId);
         if (!el) return;
         try {
           if (typeof W.document.createElement('canvas').getContext === 'function') {
-            W.EDU_3D_ENGINE.mount(stageId, activeModel.model_id);
+            W.EDU_3D_ENGINE.mount(stageId, activeModel.model_id, initialModeIdx !== null ? { initialModeIdx: initialModeIdx } : undefined);
           }
         } catch (_) {}
       }, 30);
@@ -2069,14 +2116,22 @@
     const primary = res && res.topics && res.topics[STATE.activeTopicIdx];
     recordEvent('ask_ai', { q: q, sid: primary ? primary.sid + ':' + primary.uk : '', branch: primary ? primary.branch : '' });
 
+    const matchedModel = res && res.models && res.models[0] ? res.models[0].model : null;
+    const modeCtx = matchedModel && W.EDU_3D_ENGINE && W.EDU_3D_ENGINE.MODEL_MODES && W.EDU_3D_ENGINE.MODEL_MODES[matchedModel.model_id]
+      ? 'Required operating modes to cover accurately:\n' + W.EDU_3D_ENGINE.MODEL_MODES[matchedModel.model_id].map(function (md) {
+          return '- ' + md.label + ' (' + md.cond + ' | ' + md.junctions + '): ' + md.path;
+        }).join('\n')
+      : '';
     const sys = [
       'You are an expert engineering and science tutor.',
-      'Explain the user topic step-by-step like a clear textbook: (1) Definition & everyday intuition, (2) Construction / block diagram explanation, (3) Working principle step-by-step, (4) Key equations with SI units, (5) One solved numerical example, (6) Common mistakes & 2 quick review questions.',
+      'Explain the user topic step-by-step like a clear textbook: (1) Definition & everyday intuition, (2) Construction / block diagram explanation, (3) Working principle & exact carrier/current flow paths step-by-step, (4) ALL possible operating modes / cases in a structured table (condition, junction/barrier states, carrier direction, current/switch state), (5) Key equations with SI units, (6) One solved numerical example, (7) Common mistakes & 2 quick review questions.',
+      'CRITICAL PHYSICS ACCURACY RULE: Never invert or randomize electron/hole flow directions. Electrons (e⁻) always move opposite to conventional current (I); holes (h⁺) move in the same direction as I. Explicitly state exact terminal-to-terminal paths (e.g., PN diode: e⁻ N→P, h⁺/I_D P→N; BJT NPN: e⁻ E→B→C + small I_B; MOSFET/JFET: e⁻ S→D; SCR: e⁻ K→A & I_A/h⁺ A→K; CMOS: PMOS h⁺ V_DD→OUT, NMOS e⁻ GND→OUT) and never skip blocking, cutoff, breakdown/breakover, reverse-active, triode/linear, or pinch-off cases.',
+      modeCtx,
       primary ? ('Reference context: ' + cleanCourseTitle(primary.courseName) + ' — ' + cleanTopicTitle(primary.sec.title) + '\n' + String(primary.sec.body || '').slice(0, 900)) : ''
     ].filter(Boolean).join('\n');
 
     if (typeof W.v13CallFreeOnlineAi !== 'function') {
-      if (typeof W.openAiDrawer === 'function') W.openAiDrawer('Explain "' + q + '" step by step with diagram notes, equations & worked example.', primary ? primary.sid : undefined);
+      if (typeof W.openAiDrawer === 'function') W.openAiDrawer('Explain "' + q + '" step by step with exact carrier flow paths, all operating modes/cases, equations & worked example.', primary ? primary.sid : undefined);
       return;
     }
     STATE.aiLoading = true;
@@ -2084,7 +2139,7 @@
     renderStudioBody(tid);
     let fullText = '';
     try {
-      const reply = await W.v13CallFreeOnlineAi(sys, 'Explain "' + q + '" step by step with full details.', []);
+      const reply = await W.v13CallFreeOnlineAi(sys, 'Explain "' + q + '" step by step including exact electron/hole flow paths and ALL operating modes/cases (blocking, conduction, breakdown/breakover, cutoff, active, saturation, triode/pinch-off as applicable).', []);
       STATE.aiLoading = false;
       fullText = (reply && reply.text) ? String(reply.text) : 'No response returned. Open the Study AI Drawer to configure a provider.';
       STATE.aiSource = (reply && reply.provider) ? reply.provider : 'Live AI';

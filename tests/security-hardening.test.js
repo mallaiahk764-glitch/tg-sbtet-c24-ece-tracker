@@ -353,7 +353,7 @@ test('api/ai caches repeated prompts with X-Cache MISS -> HIT', async () => {
   }
 });
 
-test('Topic Studio Pro features: fuzzy typeahead, vs compare, calculators, live SVG waves, bookmarks, depth levels, telemetry default OFF', () => {
+test('Topic Studio Pro features: fuzzy typeahead, vs compare, calculators, live SVG waves, bookmarks, depth levels, telemetry default OFF', async () => {
   const { sandbox, makeEl } = bootTopicStudioSandbox();
   assert.equal(sandbox.__tsProPrefs().optInTelemetry, false);
 
@@ -613,4 +613,53 @@ test('Topic Studio Pro features: fuzzy typeahead, vs compare, calculators, live 
   for (const label of ['Cutoff (OFF)', 'Linear / Triode', 'Saturation (Pinch-Off)']) {
     assert.ok(mosHtml.includes(label), `Missing MOSFET mode: ${label}`);
   }
+
+  // Online search bar circuit routing, auto-mode selection & Live AI physics prompt
+  const onlineCases = [
+    ['SCR reverse blocking', 'm3d_scr', 'Reverse Blocking'],
+    ['SCR forward blocking', 'm3d_scr', 'Forward Blocking'],
+    ['DIAC breakover', 'm3d_scr', 'Forward Breakover'],
+    ['GTO thyristor', 'm3d_scr', null],
+    ['IGBT switching', 'm3d_mosfet', null],
+    ['MOSFET triode linear', 'm3d_mosfet', 'Linear / Triode'],
+    ['MOSFET pinch-off', 'm3d_mosfet', 'Saturation (Pinch-Off)'],
+    ['BJT reverse active', 'm3d_bjt_npn', 'Reverse-Active'],
+    ['Schottky reverse breakdown', 'm3d_pn_junction', 'Reverse Breakdown'],
+    ['JFET pinch-off', 'm3d_jfet', 'Pinch-Off / Cutoff']
+  ];
+  const prevTimer = sandbox.setTimeout;
+  const prevCreateEl = sandbox.document.createElement;
+  sandbox.setTimeout = (cb) => { if (typeof cb === 'function') cb(); return 1; };
+  sandbox.document.createElement = (tag) => { const el = prevCreateEl(tag); if (tag === 'canvas') el.getContext = () => null; return el; };
+  try {
+    for (const [q, expModel, expMode] of onlineCases) {
+      makeEl('ts3dStage_tsInlineResults').innerHTML = '';
+      sandbox.topicStudioSearch(q, 'tsInlineResults');
+      const stHtml = makeEl('ts3dStage_tsInlineResults').innerHTML;
+      assert.ok(stHtml.includes(`data-model-id="${expModel}"`), `Query "${q}" expected ${expModel}`);
+      if (expMode) {
+        assert.ok(
+          new RegExp(`class="v13-mode-btn active"[^>]*>${expMode.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}<`).test(stHtml),
+          `Query "${q}" expected active mode "${expMode}"`
+        );
+      }
+    }
+  } finally {
+    sandbox.setTimeout = prevTimer;
+    sandbox.document.createElement = prevCreateEl;
+  }
+  let capturedSys = '', capturedQ = '';
+  const origAi = sandbox.v13CallFreeOnlineAi;
+  sandbox.v13CallFreeOnlineAi = async (sys, q) => { capturedSys = sys; capturedQ = q; return { text: 'ok', provider: 'mock' }; };
+  sandbox.topicStudioSearch('SCR forward conduction', 'tsInlineResults');
+  await sandbox.topicStudioAskAi('tsInlineResults');
+  sandbox.v13CallFreeOnlineAi = origAi;
+  assert.ok(capturedSys.includes('CRITICAL PHYSICS ACCURACY RULE'));
+  assert.ok(capturedSys.includes('Reverse Blocking') && capturedSys.includes('Forward Breakover'));
+  assert.ok(capturedQ.includes('ALL operating modes/cases'));
+
+  const apiAiSrc = fs.readFileSync(path.join(ROOT, 'api/ai.js'), 'utf8');
+  assert.ok(apiAiSrc.includes('Forward Blocking') && apiAiSrc.includes('Reverse Blocking'));
+  const coreSrc = fs.readFileSync(path.join(ROOT, 'assets/modules/01-core.js'), 'utf8');
+  assert.ok(coreSrc.includes('PHYSICS & OPERATING-MODE ACCURACY RULE'));
 });

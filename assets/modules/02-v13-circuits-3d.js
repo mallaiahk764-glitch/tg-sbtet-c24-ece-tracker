@@ -3307,7 +3307,7 @@
   }
 
   // Lazy-mount a 3D model INSIDE a specific DOM container (with progress bar & full cleanup)
-  function mount(containerId, modelId){
+  function mount(containerId, modelId, opts){
     const m = BY_ID[modelId];
     const host = document.getElementById(containerId);
     if (!m || !host) return { ok:false, error:'Model or mount container unavailable' };
@@ -3324,19 +3324,25 @@
     </div>`;
 
     const modes = MODEL_MODES[modelId] || null;
-    const defaultModeIdx = modes
-      ? (() => {
-          const defVal = m.ctrl ? m.ctrl.val : 0;
-          let best = 0, bestD = Infinity;
-          modes.forEach((md, idx) => { const d = Math.abs(md.ctrlVal - defVal); if (d < bestD) { bestD = d; best = idx; } });
-          return best;
-        })()
+    const requestedIdx = opts && typeof opts.initialModeIdx === 'number' && modes && modes[opts.initialModeIdx]
+      ? opts.initialModeIdx
       : null;
+    const defaultModeIdx = modes
+      ? (requestedIdx !== null
+          ? requestedIdx
+          : (() => {
+              const defVal = m.ctrl ? m.ctrl.val : 0;
+              let best = 0, bestD = Infinity;
+              modes.forEach((md, idx) => { const d = Math.abs(md.ctrlVal - defVal); if (d < bestD) { bestD = d; best = idx; } });
+              return best;
+            })())
+      : null;
+    const startCtrlVal = (requestedIdx !== null && modes) ? modes[requestedIdx].ctrlVal : (m.ctrl ? m.ctrl.val : 0);
     const st = {
       containerId, modelId, model: m,
       yaw: 0.55, pitch: 0.36, zoom: 1.0, panX: 0, panY: 0,
       explode: 0, cutaway: false, wireframe: false, autoRot: true, labels: true, panMode: false,
-      selectedPart: null, ctrlVal: m.ctrl ? m.ctrl.val : 0, modeIdx: defaultModeIdx,
+      selectedPart: null, ctrlVal: startCtrlVal, modeIdx: defaultModeIdx,
       raf: 0, disposed: false, t0: Date.now(), hotspots2d: [], listeners: [],
     };
     ACTIVE.set(containerId, st);
