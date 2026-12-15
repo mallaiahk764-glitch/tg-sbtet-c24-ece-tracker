@@ -2,8 +2,50 @@
 
 const { test, expect } = require('@playwright/test');
 
-test.describe('Topic Studio E2E Smoke Suite', () => {
-  test('loads simple SBTET-free Topic Studio cleanly with zero errors or CSP violations', async ({ page }) => {
+test.describe('Topic Studio Hard E2E & Protection Suite', () => {
+  test('serves full security headers and blocks malformed, dotfile, traversal, and removed routes', async ({ request }) => {
+    const home = await request.get('/');
+    expect(home.status()).toBe(200);
+    const h = home.headers();
+    expect(h['x-content-type-options']).toBe('nosniff');
+    expect(h['referrer-policy']).toBe('strict-origin-when-cross-origin');
+    expect(h['x-frame-options']).toBe('SAMEORIGIN');
+    expect(h['cross-origin-opener-policy']).toBe('same-origin');
+    expect(h['cross-origin-resource-policy']).toBe('same-origin');
+    expect(h['x-dns-prefetch-control']).toBe('off');
+    expect(h['x-permitted-cross-domain-policies']).toBe('none');
+    expect(h['permissions-policy']).toContain('camera=()');
+    expect(h['content-security-policy']).toContain("frame-ancestors 'self'");
+    expect(h['content-security-policy']).not.toContain('unsafe-eval');
+    expect(h['content-security-policy']).not.toContain('wikimedia');
+
+    const malformed = await request.get('/%E0%A4%A');
+    expect(malformed.status()).toBe(400);
+
+    const nullByte = await request.get('/index.html%00.png');
+    expect(nullByte.status()).toBe(400);
+
+    const dotEnv = await request.get('/.env');
+    expect(dotEnv.status()).toBe(403);
+
+    const traversal = await request.get('/..%2fpackage.json');
+    expect([400, 403, 404]).toContain(traversal.status());
+
+    const wrongMethod = await request.post('/index.html');
+    expect(wrongMethod.status()).toBe(405);
+
+    const mediaResp = await request.get('/api/media?q=diode');
+    expect(mediaResp.status()).toBe(404);
+
+    const newsResp = await request.get('/api/news');
+    expect(newsResp.status()).toBe(200);
+    const newsJson = await newsResp.json();
+    expect(Array.isArray(newsJson.items)).toBe(true);
+    expect(newsJson.items.length).toBeGreaterThan(0);
+    expect(newsResp.headers()['x-content-type-options']).toBe('nosniff');
+  });
+
+  test('loads simple SBTET-free Topic Studio with all legacy chrome hidden', async ({ page }) => {
     const errors = [];
     page.on('pageerror', (err) => errors.push(err.message));
     await page.addInitScript(() => {
@@ -20,7 +62,6 @@ test.describe('Topic Studio E2E Smoke Suite', () => {
     await expect(page.locator('#pageTitle')).toHaveText('Topic Studio');
     await expect(page.locator('#btnTheme')).toBeVisible();
 
-    // All legacy SBTET/tracker chrome stays hidden on the simple landing page
     for (const sel of [
       '.sidebar',
       '#t4CtxBar',
@@ -39,34 +80,23 @@ test.describe('Topic Studio E2E Smoke Suite', () => {
       await expect(page.locator(sel)).toBeHidden();
     }
 
-    // Zero visible SBTET / C-24 / Telangana / Diploma / course-code chrome
     const visibleText = await page.evaluate(() => document.body.innerText);
     expect(visibleText).not.toMatch(/\b(TG SBTET|SBTET|C-24|Telangana|Diploma|Circulars|CGPA|EC-406|EC-106)\b/i);
+
+    await page.keyboard.press('Control+k');
+    await expect(page.locator('#tsHomeInput')).toBeFocused();
+    await expect(page.locator('#v14SearchInput')).toBeHidden();
 
     expect(errors).toEqual([]);
     expect(await page.evaluate(() => window.__cspViolations)).toEqual([]);
   });
 
-  test('Ctrl+K focuses the clean Topic Studio search bar instead of opening legacy modals', async ({ page }) => {
-    await page.goto('/');
-    await page.keyboard.press('Control+k');
-    await expect(page.locator('#tsHomeInput')).toBeFocused();
-    await expect(page.locator('#v14SearchInput')).toBeHidden();
-  });
-
-  test('toggles light and dark themes', async ({ page }) => {
-    await page.goto('/');
-    const before = await page.locator('html').getAttribute('data-theme');
-    await page.locator('#btnTheme').click();
-    const after = await page.locator('html').getAttribute('data-theme');
-    expect(after).not.toBe(before);
-  });
-
-  test('searches topics with step-by-step explainer, SVG, 3D, recommendations, patterns & silent feedback', async ({ page }) => {
+  test('clicks every button, verifies download/reset, and survives XSS + 10k paste + rapid search stress test', async ({ page }) => {
     const errors = [];
     page.on('pageerror', (err) => errors.push(err.message));
     await page.addInitScript(() => {
       window.__cspViolations = [];
+      window.__xss = false;
       document.addEventListener('securitypolicyviolation', (e) => {
         window.__cspViolations.push(`${e.violatedDirective}: ${e.blockedURI}`);
       });
@@ -74,49 +104,107 @@ test.describe('Topic Studio E2E Smoke Suite', () => {
 
     await page.goto('/');
     await expect(page.locator('#tsHomeWidget')).toBeVisible();
-    await expect(page.locator('#bookLegacyWrap')).toBeHidden();
     await expect(page.locator('#tsIntelHost')).toContainText('Recommended For You');
     await expect(page.locator('#tsIntelHost')).toContainText('Your Search Patterns');
     await expect(page.locator('#tsIntelHost')).toContainText('Auto-Feedback & Future Update Queue');
     await expect(page.locator('#tsHomeWidget')).not.toContainText('Popular:');
 
-    await page.locator('#tsHomeInput').fill('half wave rectifier');
-    await page.locator('#tsHomeInput').press('Enter');
+    // 1. Theme toggle round-trip
+    const themeBefore = await page.locator('html').getAttribute('data-theme');
+    await page.locator('#btnTheme').click();
+    expect(await page.locator('html').getAttribute('data-theme')).not.toBe(themeBefore);
+    await page.locator('#btnTheme').click();
+    expect(await page.locator('html').getAttribute('data-theme')).toBe(themeBefore);
+
+    // 2. Empty search button click stays safe
+    await page.getByRole('button', { name: 'Search →' }).click();
+    await expect(page.locator('#tsInlineResults')).toBeEmpty();
+
+    // 3. Click first starter recommendation card
+    await page.locator('.ts-rec-card').first().click();
     await expect(page.locator('#tsInlineResults .ts-res-title')).toBeVisible();
+
+    // 4. Search button click with half wave rectifier -> check SVG, 3D, no SBTET text
+    await page.locator('#tsHomeInput').fill('half wave rectifier');
+    await page.getByRole('button', { name: 'Search →' }).click();
     await expect(page.locator('#tsInlineResults')).toContainText('Complete Step-by-Step Explanation');
     await expect(page.locator('#tsInlineResults svg').first()).toBeVisible();
     await expect(page.locator('#tsInlineResults')).toContainText('3D Available');
     await expect(page.locator('#tsInlineResults')).not.toContainText('Open Full Unit in Book');
     await expect(page.locator('#tsInlineResults')).not.toContainText(/\b(TG SBTET|SBTET|C-24|SLO\s+\d)\b/i);
 
-    await expect(page.locator('#tsInlineResults .ts-pulse')).toBeVisible();
-    await page.locator('#tsInlineResults .ts-pulse-btn').first().click();
-    await expect(page.locator('#tsInlineResults')).toContainText('future recommendations will prioritize');
+    // 5. Click topic switcher pill, related topic card, and QA accordion
+    const pills = page.locator('#tsInlineResults .ts-pill-row .ts-pill');
+    if ((await pills.count()) > 1) {
+      await pills.nth(1).click();
+      await expect(page.locator('#tsInlineResults .ts-res-title')).toBeVisible();
+    }
+    const qas = page.locator('#tsInlineResults details.ts-qa summary');
+    if ((await qas.count()) > 0) {
+      await qas.first().click();
+      await qas.first().click();
+    }
 
+    // 6. Click feedback pulse "Needs more" + all 4 reason tags
+    await page.getByRole('button', { name: '👎 Needs more' }).click();
+    for (const tag of ['Needs 3D', 'More detail', 'Needs circuit', 'Wrong match']) {
+      await page.getByRole('button', { name: tag }).click();
+      await expect(page.locator('#tsInlineResults .ts-chip.active')).toHaveText(tag);
+    }
+
+    // 7. Search CMOS Fabrication -> verify clean label + "Helpful" pulse
     await page.locator('#tsHomeInput').fill('CMOS Fabrication');
     await page.locator('#tsHomeInput').press('Enter');
     await expect(page.locator('#tsInlineResults')).toContainText('Electronics');
     await expect(page.locator('#tsInlineResults')).not.toContainText('EC-406');
-    await expect(page.locator('#tsInlineResults')).not.toContainText(/\b(TG SBTET|SBTET|C-24)\b/i);
     await expect(page.locator('#tsInlineResults')).toContainText('3D Available');
+    await page.getByRole('button', { name: '👍 Helpful' }).click();
+    await expect(page.locator('#tsInlineResults')).toContainText('future recommendations will prioritize');
     await expect(page.locator('#tsIntelHost')).toContainText('Adapted from your');
 
-    // Clicking the Topic Studio hero brand clears results back to the calm landing view
+    // 8. Click learning objective row if present
+    const sloRows = page.locator('#tsInlineResults .ts-slo-row');
+    if ((await sloRows.count()) > 0) {
+      await sloRows.first().click();
+      await expect(page.locator('#tsInlineResults')).toBeVisible();
+    }
+
+    // 9. Click Export Update Log (JSON) and confirm real download
+    const downloadPromise = page.waitForEvent('download');
+    await page.getByRole('button', { name: /Export Update Log/i }).click();
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toMatch(/^topic-studio-feedback-\d{4}-\d{2}-\d{2}\.json$/);
+
+    // 10. Click Clear button and brand button
+    await page.locator('#tsHomeInput').fill('Transformer');
+    await page.locator('#tsHomeInput').press('Enter');
+    await expect(page.locator('#tsInlineResults .ts-res-title')).toBeVisible();
+    await page.getByRole('button', { name: '✕ Clear' }).click();
+    await expect(page.locator('#tsInlineResults')).toBeEmpty();
+    await page.locator('.ts-rec-card').first().click();
+    await expect(page.locator('#tsInlineResults .ts-res-title')).toBeVisible();
     await page.locator('.ts-simple-brand').click();
     await expect(page.locator('#tsInlineResults')).toBeEmpty();
 
+    // 11. XSS + 10k paste + rapid multi-query stress test
+    await page.locator('#tsHomeInput').fill('<img src=x onerror="window.__xss=true">');
+    await page.locator('#tsHomeInput').press('Enter');
+    expect(await page.evaluate(() => window.__xss)).toBe(false);
+
+    await page.locator('#tsHomeInput').fill('X'.repeat(10000));
+    expect((await page.locator('#tsHomeInput').inputValue()).length).toBeLessThanOrEqual(200);
+
+    for (const q of ['PN Junction Diode', 'Optical Fiber', '8051 Microcontroller', 'Mohr Circle', 'Carnot Cycle', 'Neural Network', 'K-Map', 'AVL Tree']) {
+      await page.locator('#tsHomeInput').fill(q);
+      await page.locator('#tsHomeInput').press('Enter');
+      await expect(page.locator('#tsInlineResults')).not.toBeEmpty();
+    }
+
+    // 12. Click Reset Local Data and confirm counters return to 0
+    await page.getByRole('button', { name: /Reset Local Data/i }).click();
+    await expect(page.locator('#tsIntelHost .ts-stat-strip')).toContainText('0');
+
     expect(errors).toEqual([]);
     expect(await page.evaluate(() => window.__cspViolations)).toEqual([]);
-  });
-
-  test('serves /api/news with valid bulletin JSON and removes /api/media', async ({ request }) => {
-    const resp = await request.get('/api/news');
-    expect(resp.status()).toBe(200);
-    const data = await resp.json();
-    expect(Array.isArray(data.items)).toBe(true);
-    expect(data.items.length).toBeGreaterThan(0);
-
-    const mediaResp = await request.get('/api/media?q=diode');
-    expect(mediaResp.status()).toBe(404);
   });
 });

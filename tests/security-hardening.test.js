@@ -1,0 +1,315 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const aiHandler = require('../api/ai');
+const newsHandler = require('../api/news');
+
+const ROOT = path.resolve(__dirname, '..');
+
+function createMockRes() {
+  const headers = {};
+  return {
+    statusCode: 200,
+    body: undefined,
+    ended: false,
+    headers,
+    setHeader(k, v) { headers[String(k).toLowerCase()] = v; },
+    getHeader(k) { return headers[String(k).toLowerCase()]; },
+    status(code) { this.statusCode = code; return this; },
+    json(payload) { this.body = payload; this.ended = true; return this; },
+    end() { this.ended = true; return this; }
+  };
+}
+
+function makeStorage() {
+  const m = new Map();
+  return {
+    getItem(k) { return m.has(k) ? m.get(k) : null; },
+    setItem(k, v) { m.set(k, String(v)); },
+    removeItem(k) { m.delete(k); },
+    clear() { m.clear(); }
+  };
+}
+
+function bootTopicStudioSandbox(seedLocalStorage) {
+  const localStorage = seedLocalStorage || makeStorage();
+  const sessionStorage = makeStorage();
+  const elMap = new Map();
+  const makeEl = (id) => {
+    if (elMap.has(id)) return elMap.get(id);
+    const el = {
+      id,
+      innerHTML: '',
+      textContent: '',
+      value: '',
+      className: '',
+      style: { setProperty() {} },
+      dataset: {},
+      firstChild: null,
+      classList: { add() {}, remove() {}, toggle() {}, contains(c) { return c === 'ts-simple-mode'; } },
+      appendChild() {},
+      insertBefore() {},
+      remove() {},
+      setAttribute() {},
+      getAttribute() { return ''; },
+      addEventListener() {},
+      querySelector() { return null; },
+      querySelectorAll() { return []; },
+      focus() {},
+      click() {}
+    };
+    elMap.set(id, el);
+    return el;
+  };
+
+  const sandbox = {
+    console: { log() {}, warn() {}, error() {} },
+    localStorage,
+    sessionStorage,
+    URL,
+    Blob: class { constructor(parts) { this.parts = parts; } },
+    Date,
+    Math,
+    JSON,
+    Object,
+    Array,
+    String,
+    Number,
+    Boolean,
+    RegExp,
+    Set,
+    Map,
+    Promise,
+    Error,
+    encodeURIComponent,
+    decodeURIComponent,
+    parseInt,
+    parseFloat,
+    isNaN,
+    isFinite,
+    setTimeout: () => 0,
+    clearTimeout() {},
+    setInterval: () => 0,
+    clearInterval() {},
+    requestAnimationFrame: () => 0,
+    matchMedia: () => ({ matches: false, addEventListener() {} }),
+    location: { href: 'http://localhost:4173/', protocol: 'http:', hostname: 'localhost', pathname: '/', origin: 'http://localhost:4173' },
+    navigator: { userAgent: 'hard-test' },
+    history: { replaceState() {}, pushState() {} },
+    fetch: async (url) => {
+      if (String(url).startsWith('/assets/data/v19/')) {
+        return { ok: true, json: async () => JSON.parse(fs.readFileSync(path.join(ROOT, String(url).replace(/^\//, '')), 'utf8')) };
+      }
+      return { ok: false, json: async () => ({}) };
+    },
+    document: {
+      body: makeEl('__body__'),
+      head: makeEl('__head__'),
+      documentElement: makeEl('__html__'),
+      readyState: 'complete',
+      getElementById: (id) => makeEl(id),
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      createElement: (tag) => makeEl('__tmp_' + tag + '_' + Math.random()),
+      addEventListener() {}
+    },
+    addEventListener() {}
+  };
+  sandbox.window = sandbox;
+  sandbox.self = sandbox;
+  sandbox.globalThis = sandbox;
+
+  const files = [
+    'assets/data/core-data.js',
+    'assets/data/v6-data.js',
+    'assets/data/v11-official-syllabus.js',
+    'assets/data/v11-v12-svgs.js',
+    'assets/data/v19-meta.js',
+    'assets/data/v19-ec.js',
+    'assets/data/v20-data.js',
+    'assets/modules/00-events.js',
+    'assets/modules/01-core.js',
+    'assets/modules/02-v13-circuits-3d.js',
+    'assets/modules/03-v13-v14-ui.js',
+    'assets/modules/04-v16-v21-engines.js',
+    'assets/modules/05-topic-studio.js'
+  ];
+  for (const f of files) {
+    vm.runInNewContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), sandbox, { filename: f });
+  }
+  const bd = sandbox.__v13BookData();
+  for (const b of ['ai', 'ce', 'cs', 'ee', 'me']) {
+    Object.assign(bd, JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/data/v19/' + b + '.json'), 'utf8')));
+  }
+  return { sandbox, makeEl, localStorage };
+}
+
+test('api/ai rejects oversized payloads, sets security headers, Retry-After, and strips SBTET default prompt', async () => {
+  aiHandler._internal.resetRateLimits();
+  const huge = JSON.stringify({ question: 'A'.repeat(40000) });
+  const rHuge = createMockRes();
+  await aiHandler({ method: 'POST', headers: { 'x-real-ip': '10.9.0.1' }, body: huge }, rHuge);
+  assert.equal(rHuge.statusCode, 413);
+  assert.equal(rHuge.getHeader('x-content-type-options'), 'nosniff');
+  assert.equal(rHuge.getHeader('cross-origin-resource-policy'), 'same-origin');
+
+  const norm = aiHandler._internal.normalizeRequestPayload({ question: 'Ohm law' });
+  assert.equal(/\b(TG SBTET|SBTET|C-24)\b/i.test(norm.systemPrompt), false);
+
+  for (let i = 0; i < 20; i++) {
+    const r = createMockRes();
+    await aiHandler({ method: 'POST', headers: { 'x-real-ip': '10.9.0.2' }, body: { question: '' } }, r);
+    assert.equal(r.statusCode, 400);
+  }
+  const rLimited = createMockRes();
+  await aiHandler({ method: 'POST', headers: { 'x-real-ip': '10.9.0.2' }, body: { question: 'hi' } }, rLimited);
+  assert.equal(rLimited.statusCode, 429);
+  assert.equal(rLimited.getHeader('retry-after'), '60');
+});
+
+test('api/news enforces rate limit, sets security headers, and caps huge upstream HTML', async () => {
+  newsHandler._internal.resetRateLimits();
+  const origFetch = global.fetch;
+  global.fetch = async () => ({
+    ok: true,
+    text: async () => '<html><body>' + 'x'.repeat(600000) + '<a href="javascript:alert(1)">Exam notice circular test link</a></body></html>'
+  });
+  try {
+    for (let i = 0; i < 30; i++) {
+      const r = createMockRes();
+      await newsHandler({ method: 'GET', headers: { 'x-real-ip': '10.8.0.1' } }, r);
+      assert.equal(r.statusCode, 200);
+      assert.equal(r.getHeader('x-content-type-options'), 'nosniff');
+      assert.equal(r.getHeader('cross-origin-resource-policy'), 'same-origin');
+      assert.ok(r.body.items.every((it) => !/^javascript:/i.test(it.link)));
+    }
+    const rLim = createMockRes();
+    await newsHandler({ method: 'GET', headers: { 'x-real-ip': '10.8.0.1' } }, rLim);
+    assert.equal(rLim.statusCode, 429);
+    assert.equal(rLim.getHeader('retry-after'), '60');
+  } finally {
+    global.fetch = origFetch;
+  }
+});
+
+test('vercel.json carries full production security headers and zero Wikimedia origins', () => {
+  const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8'));
+  const rootRule = cfg.headers.find((h) => h.source === '/(.*)');
+  assert.ok(rootRule);
+  const map = Object.fromEntries(rootRule.headers.map((x) => [x.key.toLowerCase(), x.value]));
+  assert.match(map['strict-transport-security'], /max-age=\d+.*includeSubDomains/i);
+  assert.equal(map['x-content-type-options'], 'nosniff');
+  assert.equal(map['x-frame-options'], 'SAMEORIGIN');
+  assert.equal(map['cross-origin-opener-policy'], 'same-origin');
+  assert.equal(map['cross-origin-resource-policy'], 'same-origin');
+  assert.equal(map['x-dns-prefetch-control'], 'off');
+  assert.equal(map['x-permitted-cross-domain-policies'], 'none');
+  assert.match(map['permissions-policy'], /camera=\(\)/);
+  assert.match(map['permissions-policy'], /payment=\(\)/);
+  assert.match(map['content-security-policy'], /frame-ancestors 'self'/);
+  assert.equal(map['content-security-policy'].includes('unsafe-eval'), false);
+  assert.equal(map['content-security-policy'].includes('wikimedia'), false);
+});
+
+test('delegated event dispatcher blocks prototype pollution and arbitrary code execution', () => {
+  const { sandbox } = bootTopicStudioSandbox();
+  for (const expr of [
+    "__proto__.polluted('x')",
+    "constructor.constructor('return 1')()",
+    "window.eval('1+1')",
+    "Object.assign({}, {__proto__: {hacked: true}})",
+    "topicStudioSearch('unterminated",
+    "alert(1)"
+  ]) {
+    try { sandbox.__dispatchEventExpr(expr, { value: '' }, { stopPropagation() {}, preventDefault() {} }); } catch (_) {}
+  }
+  assert.equal(({}).polluted, undefined);
+  assert.equal(({}).hacked, undefined);
+});
+
+test('hard stress test: clicks every Topic Studio button action, fuzzes 25+ queries, verifies XSS/SVG/prototype defense', async () => {
+  const poisoned = makeStorage();
+  poisoned.setItem('topic_studio_intel_v1', '{"__proto__":{"pwned":true},"searches":[],"events":[],"keywordScore":{"__proto__":99,"constructor":50,"diode":2},"branchScore":{"__proto__":7}}');
+  const { sandbox, makeEl } = bootTopicStudioSandbox(poisoned);
+
+  assert.equal(({}).pwned, undefined);
+  const intel = sandbox.__topicStudioIntel();
+  assert.equal(intel.keywordScore.constructor, undefined);
+  assert.equal(intel.keywordScore.diode, 2);
+
+  // SVG sanitizer strips dangerous tags, inline handlers, and javascript: URIs
+  const dirtySvg = '<svg onload="alert(1)"><script>alert(2)</script><foreignObject><b>x</b></foreignObject><a xlink:href="javascript:alert(3)"><circle r="5"/></a></svg>';
+  const cleanSvg = sandbox.__topicStudioSanitizeSvg(dirtySvg);
+  assert.equal(/<script/i.test(cleanSvg), false);
+  assert.equal(/foreignObject/i.test(cleanSvg), false);
+  assert.equal(/onload=/i.test(cleanSvg), false);
+  assert.equal(/javascript:/i.test(cleanSvg), false);
+
+  // Click every single interactive Topic Studio action
+  sandbox.topicStudioPickRec('PN Junction Diode', 'tsInlineResults');
+  sandbox.topicStudioPickTopic(999, 'tsInlineResults');   // out-of-bounds clamp
+  sandbox.topicStudioPickTopic(-5, 'tsInlineResults');    // negative clamp
+  sandbox.topicStudioPickModel('m3d_pn_junction', 'tsInlineResults');
+  sandbox.topicStudioPulse(1, 'tsInlineResults');
+  sandbox.topicStudioPulse(-1, 'tsInlineResults');
+  sandbox.topicStudioPulseTag('Needs 3D', 'tsInlineResults');
+  sandbox.topicStudioPulseTag('INJECTED_INVALID_TAG', 'tsInlineResults');
+  const fb = sandbox.__topicStudioFeedback();
+  assert.equal(fb.entries[0].tag, 'Needs 3D', 'Non-whitelisted pulse tag must be rejected');
+
+  // Test modal open/search/close + export + reset + clear + Ask AI offline fallback
+  sandbox.openTopicStudio('half wave rectifier');
+  sandbox.topicStudioCloseModal();
+  const exported = sandbox.topicStudioExportFeedback();
+  assert.ok(exported && exported.summary && exported.intel && exported.feedback);
+  await sandbox.topicStudioAskAi('tsInlineResults');
+  sandbox.topicStudioResetIntel();
+  assert.equal(sandbox.__topicStudioIntel().searches.length, 0);
+  sandbox.topicStudioClear('tsInlineResults');
+  assert.equal(makeEl('tsInlineResults').innerHTML, '');
+
+  // Fuzz 25+ tricky queries (XSS, SQLi, traversal, prototype keys, 50 KB paste, Unicode, core topics)
+  const queries = [
+    '',
+    '   ',
+    'A'.repeat(50000),
+    '<script>alert(1)</script>',
+    '"><img src=x onerror=alert(1)>',
+    "'; DROP TABLE users;--",
+    '../../etc/passwd',
+    '__proto__',
+    'constructor',
+    'prototype',
+    '⚡ 🔬 డయోడ్',
+    'half wave rectifier',
+    'CMOS Fabrication',
+    'Transformer',
+    'PN Junction Diode',
+    'BJT CE Amplifier',
+    '8051 Microcontroller',
+    'Optical Fiber',
+    'Mohr Circle',
+    'Carnot Cycle',
+    'K-Map',
+    'AVL Tree',
+    'Neural Network',
+    'Self-Attention',
+    'Shannon Capacity',
+    'Vector Cross Product'
+  ];
+  const leakedRe = /\b(TG SBTET|SBTET|C-24|Telangana|Diploma|Circulars|CGPA|EC-406|EC-106|SLO\s+\d)\b/i;
+  for (const q of queries) {
+    sandbox.topicStudioSearch(q, 'tsInlineResults');
+    const html = makeEl('tsInlineResults').innerHTML;
+    assert.equal(/<(?:script|img|iframe|object|embed)\b/i.test(html), false, `Unsafe HTML tag leaked for query: ${q.slice(0, 30)}`);
+    assert.equal(/<[^>]*\bon(?:error|load|click|mouseover|focus)\s*=/i.test(html), false, `Inline event attribute leaked for query: ${q.slice(0, 30)}`);
+    const txt = html.replace(/<svg[\s\S]*?<\/svg>/gi, '').replace(/<[^>]+>/g, ' ');
+    assert.equal(leakedRe.test(txt), false, `SBTET text leaked for query: ${q.slice(0, 30)} -> ${(txt.match(leakedRe) || [])[0]}`);
+  }
+  assert.equal(sandbox.__topicStudioIntel().searches[0].q.length <= 200, true);
+  assert.equal(({}).pwned, undefined);
+});

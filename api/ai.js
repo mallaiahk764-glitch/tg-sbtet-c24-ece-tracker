@@ -5,8 +5,9 @@
 
 const { createRateLimiter } = require('./_rate-limit');
 
-const DEFAULT_SYSTEM_PROMPT = 'You are a TG SBTET C-24 ECE syllabus tutor.';
+const DEFAULT_SYSTEM_PROMPT = 'You are an expert engineering and science tutor.';
 const ALLOWED_ROLES = new Set(['system', 'user', 'assistant']);
+const MAX_BODY_BYTES = 32 * 1024;
 const MAX_QUESTION_LEN = 1500;
 const MAX_SYSTEM_LEN = 8000;
 const MAX_MESSAGE_LEN = 2000;
@@ -41,14 +42,22 @@ function parseBody(req) {
   const raw = req && req.body;
   if (!raw) return {};
   if (typeof raw === 'string') {
+    if (Buffer.byteLength(raw, 'utf8') > MAX_BODY_BYTES) return { __oversized: true };
     try {
       const parsed = JSON.parse(raw);
-      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null;
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+      delete parsed.__proto__;
+      delete parsed.constructor;
+      delete parsed.prototype;
+      return parsed;
     } catch (_) {
       return null;
     }
   }
-  return typeof raw === 'object' && !Array.isArray(raw) ? raw : null;
+  if (typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const serializedLen = Buffer.byteLength(JSON.stringify(raw), 'utf8');
+  if (serializedLen > MAX_BODY_BYTES) return { __oversized: true };
+  return raw;
 }
 
 function sanitizeMessages(rawMessages) {
@@ -120,6 +129,8 @@ async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   res.setHeader('Allow', 'POST, OPTIONS');
   res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
 
   if (req.method === 'OPTIONS') return res.status(204).end();
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
@@ -131,10 +142,14 @@ async function handler(req, res) {
 
   const ip = limiter.getClientIp(req);
   if (!(await limiter.check(ip))) {
+    res.setHeader('Retry-After', '60');
     return res.status(429).json({ error: 'Rate limit exceeded. Try again in 1 minute.' });
   }
 
   const body = parseBody(req);
+  if (body && body.__oversized) {
+    return res.status(413).json({ error: 'Request payload too large' });
+  }
   if (body === null) {
     return res.status(400).json({ error: 'Invalid JSON request body' });
   }

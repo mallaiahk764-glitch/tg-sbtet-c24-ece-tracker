@@ -16,6 +16,35 @@
   const MAX_SEARCH_LOG = 200;
   const MAX_EVENTS_LOG = 300;
   const MAX_FEEDBACK_LOG = 200;
+  const MAX_QUERY_LEN = 200;
+  const FORBIDDEN_KEYS = { __proto__: 1, prototype: 1, constructor: 1 };
+  const ALLOWED_PULSE_TAGS = new Set(['Needs 3D', 'More detail', 'Needs circuit', 'Wrong match']);
+
+  function isSafeKey(k) {
+    return typeof k === 'string' && k.length > 0 && !FORBIDDEN_KEYS[k];
+  }
+
+  function safeDict(obj) {
+    const out = Object.create(null);
+    if (!obj || typeof obj !== 'object') return out;
+    Object.keys(obj).forEach(function (k) {
+      if (isSafeKey(k)) out[k] = obj[k];
+    });
+    return out;
+  }
+
+  function safeAttrArg(raw) {
+    return esc(String(raw == null ? '' : raw).replace(/[\\'"`\r\n\0]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, MAX_QUERY_LEN));
+  }
+
+  function sanitizeSvg(html) {
+    if (!html) return '';
+    return String(html)
+      .replace(/<script\b[\s\S]*?<\/script>/gi, '')
+      .replace(/<foreignObject\b[\s\S]*?<\/foreignObject>/gi, '')
+      .replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+      .replace(/(href|xlink:href)\s*=\s*(["'])\s*javascript:[\s\S]*?\2/gi, '$1=$2#$2');
+  }
 
   const SUBJECT_AREA = {
     EC: 'Electronics',
@@ -132,14 +161,20 @@
 
   function getIntel() {
     const base = readJson(INTEL_KEY, null);
-    if (base && Array.isArray(base.searches)) return base;
+    if (base && Array.isArray(base.searches)) {
+      base.events = Array.isArray(base.events) ? base.events : [];
+      base.topicBoost = safeDict(base.topicBoost);
+      base.branchScore = safeDict(base.branchScore);
+      base.keywordScore = safeDict(base.keywordScore);
+      return base;
+    }
     return {
       v: 1,
       searches: [],     // { q, tokens, ts, hour, hits, branches, topSid, topUk, topTitle, hasSvg, has3d, reformulatedFrom }
       events: [],       // { type, q, sid, branch, val, ts }  type: view_topic|open_book|open_3d|expand_qa|ask_ai|rec_click|dwell
-      topicBoost: {},   // { 'ec406:u1': number }
-      branchScore: {},  // { EC: number }
-      keywordScore: {}  // { diode: number }
+      topicBoost: Object.create(null),   // { 'ec406:u1': number }
+      branchScore: Object.create(null),  // { EC: number }
+      keywordScore: Object.create(null)  // { diode: number }
     };
   }
 
@@ -151,11 +186,14 @@
 
   function getFeedback() {
     const base = readJson(FEEDBACK_KEY, null);
-    if (base && Array.isArray(base.entries)) return base;
+    if (base && Array.isArray(base.entries)) {
+      base.gaps = safeDict(base.gaps);
+      return base;
+    }
     return {
       v: 1,
       entries: [],      // { q, sid, uk, title, rating: 1|-1, tag, implicit, ts }
-      gaps: {}          // { key: { type, q, label, count, lastTs, reason } }
+      gaps: Object.create(null)          // { key: { type, q, label, count, lastTs, reason } }
     };
   }
 
@@ -321,9 +359,10 @@
   }
 
   function searchAll(query) {
-    const qObj = tokenize(query);
+    const safeQuery = String(query == null ? '' : query).replace(/\0/g, '').trim().slice(0, MAX_QUERY_LEN);
+    const qObj = tokenize(safeQuery);
     if (!qObj.tokens.length) {
-      return { query: String(query || '').trim(), qObj: qObj, topics: [], extras: [], slos: [], models: [], branches: [], totalHits: 0 };
+      return { query: safeQuery, qObj: qObj, topics: [], extras: [], slos: [], models: [], branches: [], totalHits: 0 };
     }
 
     const intel = getIntel();
@@ -541,10 +580,10 @@
     });
 
     res.qObj.tokens.forEach(function (t) {
-      intel.keywordScore[t] = (intel.keywordScore[t] || 0) + 1;
+      if (isSafeKey(t)) intel.keywordScore[t] = (Number(intel.keywordScore[t]) || 0) + 1;
     });
     res.branches.forEach(function (br) {
-      intel.branchScore[br] = (intel.branchScore[br] || 0) + 1;
+      if (isSafeKey(br)) intel.branchScore[br] = (Number(intel.branchScore[br]) || 0) + 1;
     });
     saveIntel(intel);
 
@@ -867,10 +906,10 @@
     let primarySvg = '';
     if (primaryTopic && primaryTopic.sec) {
       if (primaryTopic.sec.svgRaw) {
-        primarySvg = '<figure class="ts-fig">' + primaryTopic.sec.svgRaw +
+        primarySvg = '<figure class="ts-fig">' + sanitizeSvg(primaryTopic.sec.svgRaw) +
           '<figcaption>' + esc(cleanTopicTitle(primaryTopic.sec.title)) + ' · ' + esc(cleanCourseTitle(primaryTopic.courseName)) + '</figcaption></figure>';
       } else if (primaryTopic.sec.svg && W.V11_SVGS && W.V11_SVGS[primaryTopic.sec.svg]) {
-        primarySvg = '<figure class="ts-fig">' + W.V11_SVGS[primaryTopic.sec.svg] +
+        primarySvg = '<figure class="ts-fig">' + sanitizeSvg(W.V11_SVGS[primaryTopic.sec.svg]) +
           '<figcaption>' + esc(cleanTopicTitle(primaryTopic.sec.title)) + ' · ' + esc(cleanCourseTitle(primaryTopic.courseName)) + '</figcaption></figure>';
       }
     }
@@ -919,7 +958,7 @@
     const pat = analyzePatterns();
 
     const recCardsHtml = recs.items.map(function (it) {
-      const safeQ = esc(String(it.query || '').replace(/[\\'"\r\n]/g, ' ').trim());
+      const safeQ = safeAttrArg(it.query);
       return '<button type="button" class="ts-rec-card" data-on-click="topicStudioPickRec(\'' + safeQ + '\',\'tsInlineResults\')">' +
         '<span class="ts-rec-badge">' + esc(it.badge) + '</span>' +
         '<b class="ts-rec-title">' + esc(it.title) + '</b>' +
@@ -1192,7 +1231,7 @@
     const slosHtml = res.slos.length
       ? '<div class="ts-subhd">🎯 Key Learning Objectives (' + res.slos.length + ')</div>' +
         '<div class="ts-slo-list">' + res.slos.slice(0, 8).map(function (sl) {
-          return '<button type="button" class="ts-slo-row" data-on-click="topicStudioSearch(\'' + esc(sl.text.slice(0, 48).replace(/'/g, '')) + '\',\'' + esc(targetId) + '\')">' +
+          return '<button type="button" class="ts-slo-row" data-on-click="topicStudioSearch(\'' + safeAttrArg(sl.text.slice(0, 48)) + '\',\'' + safeAttrArg(targetId) + '\')">' +
             '<span class="ts-badge">' + esc(areaName(sl.branch)) + '</span>' +
             '<span>' + esc(sl.text) + '</span>' +
           '</button>';
@@ -1302,7 +1341,7 @@
   }
 
   W.topicStudioSearch = function (query, targetId) {
-    const q = String(query || '').trim();
+    const q = String(query == null ? '' : query).replace(/\0/g, '').trim().slice(0, MAX_QUERY_LEN);
     const tid = targetId || 'tsInlineResults';
     if (!q) { W.topicStudioClear(tid); return; }
     flushDwell();
@@ -1344,9 +1383,11 @@
   };
 
   W.topicStudioPickTopic = function (idx, targetId) {
-    STATE.activeTopicIdx = Number(idx) || 0;
+    const list = (STATE.results && STATE.results.topics) || [];
+    const n = Number(idx);
+    STATE.activeTopicIdx = Number.isFinite(n) && n >= 0 && n < list.length ? Math.floor(n) : 0;
+    const t = list[STATE.activeTopicIdx];
     STATE.activeModelId = '';
-    const t = STATE.results && STATE.results.topics[STATE.activeTopicIdx];
     if (t) recordEvent('view_topic', { q: STATE.query, sid: t.sid + ':' + t.uk, branch: t.branch });
     renderStudioBody(targetId || 'tsInlineResults');
   };
@@ -1382,17 +1423,19 @@
   W.topicStudioPulseTag = function (tag, targetId) {
     const res = STATE.results;
     if (!res || !res.query) return;
+    const cleanTag = ALLOWED_PULSE_TAGS.has(tag) ? tag : '';
+    if (!cleanTag) return;
     const primary = res.topics[STATE.activeTopicIdx] || res.topics[0] || null;
     const sid = primary ? (primary.sid + ':' + primary.uk) : '';
     const fbKey = res.query.toLowerCase() + '|' + sid;
-    STATE.fbGiven[fbKey] = { rating: -1, tag: tag };
+    STATE.fbGiven[fbKey] = { rating: -1, tag: cleanTag };
 
     const mapType = { 'Needs 3D': 'needs_3d', 'More detail': 'needs_depth', 'Needs circuit': 'needs_circuit', 'Wrong match': 'wrong_match' };
-    addGap(mapType[tag] || 'user_flag', res.query, primary ? primary.sec.title : res.query, 'User feedback: ' + tag);
+    addGap(mapType[cleanTag] || 'user_flag', res.query, primary ? primary.sec.title : res.query, 'User feedback: ' + cleanTag);
 
     const fb = getFeedback();
     if (fb.entries[0] && fb.entries[0].q === res.query) {
-      fb.entries[0].tag = tag;
+      fb.entries[0].tag = cleanTag;
       saveFeedback(fb);
     }
     renderStudioBody(targetId || 'tsInlineResults');
@@ -1513,7 +1556,7 @@
         '</div>' +
         '<div class="ts-search-bar">' +
           '<span class="ts-search-ic">🔎</span>' +
-          '<input id="tsModalInput" type="search" autocomplete="off" placeholder="Search ANY topic — step-by-step explanation, circuit &amp; 3D simulation…" data-on-enter="topicStudioRunFromInput(\'tsModalInput\',\'tsModalResults\')">' +
+          '<input id="tsModalInput" type="search" maxlength="200" autocomplete="off" placeholder="Search ANY topic — step-by-step explanation, circuit &amp; 3D simulation…" data-on-enter="topicStudioRunFromInput(\'tsModalInput\',\'tsModalResults\')">' +
           '<button type="button" class="btn btn-primary" data-on-click="topicStudioRunFromInput(\'tsModalInput\',\'tsModalResults\')">Explain →</button>' +
         '</div>' +
         '<div id="tsModalResults" class="ts-modal-results"></div>' +
@@ -1556,7 +1599,7 @@
           '<p class="ts-hero-sub">Search any engineering or science topic — explanation, circuit diagram &amp; 3D simulation.</p>' +
           '<div class="ts-search-bar ts-search-bar-lg">' +
             '<span class="ts-search-ic">🔎</span>' +
-            '<input id="tsHomeInput" type="search" autocomplete="off" placeholder="Search any topic…" data-on-enter="topicStudioRunFromInput(\'tsHomeInput\',\'tsInlineResults\')">' +
+            '<input id="tsHomeInput" type="search" maxlength="200" autocomplete="off" placeholder="Search any topic…" data-on-enter="topicStudioRunFromInput(\'tsHomeInput\',\'tsInlineResults\')">' +
             '<button type="button" class="btn btn-primary" data-on-click="topicStudioRunFromInput(\'tsHomeInput\',\'tsInlineResults\')">Search →</button>' +
           '</div>' +
         '</div>' +
@@ -1603,6 +1646,7 @@
   W.__topicStudioPatterns = analyzePatterns;
   W.__topicStudioIntel = getIntel;
   W.__topicStudioFeedback = getFeedback;
+  W.__topicStudioSanitizeSvg = sanitizeSvg;
 
   // Hook Home renderer cleanly
   const origRenderHome = W.v14RenderHome;

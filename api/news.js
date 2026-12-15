@@ -9,8 +9,12 @@
  */
 'use strict';
 
+const { createRateLimiter } = require('./_rate-limit');
+
 const SBTET_HOME = 'https://sbtet.telangana.gov.in';
 const UPSTREAM_TIMEOUT_MS = 5000;
+const MAX_UPSTREAM_HTML_BYTES = 512 * 1024;
+const limiter = createRateLimiter({ namespace: 'news', windowMs: 60 * 1000, max: 30, maxKeys: 2000 });
 const NOTICE_RX = /\b(?:notice|exam|result|fee|timetable|circular|admission|semester|notification|schedule)\b/i;
 const NAV_NOISE_RX = /^(?:home|login|results|exams?|fees?|contact|about|downloads?|click here|read more|view all)$/i;
 
@@ -138,10 +142,18 @@ async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   res.setHeader('Allow', 'GET, OPTIONS');
   res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
 
   if (req.method === 'OPTIONS') return res.status(204).end();
   if (req.method !== 'GET') {
     return res.status(405).json({ error: 'Method not allowed. Use GET.' });
+  }
+
+  const ip = limiter.getClientIp(req);
+  if (!(await limiter.check(ip))) {
+    res.setHeader('Retry-After', '60');
+    return res.status(429).json({ error: 'Rate limit exceeded. Try again in 1 minute.' });
   }
 
   const today = getIstDateISO();
@@ -153,10 +165,10 @@ async function handler(req, res) {
   try {
     const r = await fetch(SBTET_HOME, {
       signal: ctrl.signal,
-      headers: { 'User-Agent': 'TGSBTETStudyHub/21.0 (https://tg-sbtet-c24-ece-tracker.vercel.app; educational)' }
+      headers: { 'User-Agent': 'TopicStudio/21.2 (educational)' }
     });
     if (r && r.ok) {
-      const html = await r.text();
+      const html = String(await r.text()).slice(0, MAX_UPSTREAM_HTML_BYTES);
       const liveNotices = extractLiveNotices(html, 4);
       liveCount = liveNotices.length;
       for (let i = liveNotices.length - 1; i >= 0; i--) {
@@ -191,6 +203,7 @@ handler._internal = {
   decodeHtmlEntities,
   resolveNoticeUrl,
   extractLiveNotices,
+  resetRateLimits: () => limiter.reset(),
   CURRICULUM_BULLETIN
 };
 
