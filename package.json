@@ -1,0 +1,22 @@
+{
+  "name": "tg-sbtet-c24-ece-tracker",
+  "version": "21.2.0",
+  "private": true,
+  "description": "TG SBTET C-24 / C-26 Diploma Study Hub & Circuit Lab — modularized static site with esbuild bundling, offline PWA support, and Vercel serverless API routes.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node scripts/build.js",
+    "preview": "node scripts/preview.js",
+    "check": "node scripts/check.js",
+    "test": "node --test tests/*.test.js",
+    "test:e2e": "playwright test",
+    "verify": "npm run check && npm test && npm run build"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "esbuild": "^0.28.2"
+  }
+}

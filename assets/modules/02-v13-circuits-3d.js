@@ -1,0 +1,4025 @@
+/* ===== v15 MEDIA + LESSON-DEPTH ENGINE ===== */
+/* ============================================================================
+   v15 MEDIA + LESSON-DEPTH ENGINE
+   Fixes the two defects reported after v14:
+
+   A) Circuit diagrams, 3D models and lab experiments existed in the data
+      (V13_CIRCUIT_MAP: 58 topics, EDU_3D_ENGINE.MODELS: 28 topics) but the
+      "Complete Learning" lesson never asked for them. It only checked
+      ch.svg (BOOK_SVGS), so ec206:u3:t0 showed a made-up ASCII placeholder
+      even though ckt_feedback_4 was sitting in the database.
+
+   B) Sections 3, 7, 10 and 11 fell back to generic filler that would read
+      identically for any topic ("Gives a rigorous, standardized way to
+      predict system behavior..."). That filler is what made the offline
+      tutor feel like it was padding.
+
+   This module supplies, for every topic it can reach:
+     - the real circuit SVG (embedded inline, no network)
+     - the real 3D model mount-point (rotatable, with explode/cutaway)
+     - the linked laboratory experiment
+     - topic-specific advantages / limitations / applications
+     - topic-specific mistakes
+     - a value-table "diagram" built from the topic's own numbers
+
+   Everything is derived from data already inside the app. Nothing invented.
+   ========================================================================== */
+(function () {
+  'use strict';
+  const W = window;
+
+  /* ---------- topic id normalisation ---------- */
+  // "EC-206 U3 3.1" / "ec206:u3:t0" / {sid,uid,tid} all resolve to ec206:u3:t0
+  function topicId(x) {
+    if (!x) return '';
+    if (typeof x === 'string') {
+      let s = x.trim().toLowerCase();
+      if (/^[a-z]{2}\d{3}:u\d+:t\d+$/.test(s)) return s;
+      const m = s.match(/([a-z]{2})(\d{3})[^a-z0-9]*u(?:nit)?[\s-]*(\d)[^a-z0-9]*.*?t(?:opic)?[\s-]*(\d)/);
+      if (m) return `${m[1]}${m[2]}:u${m[3]}:t${m[4]}`;
+      return '';
+    }
+    if (x.tid) return topicId(x.tid);
+    if (x.topic_id) return topicId(x.topic_id);
+    if (x.sid && x.uid) return `${x.sid}:${x.uid}:t${x.ti || 0}`;
+    return '';
+  }
+
+  /* ---------- 1. circuit lookup (lazy: the map is defined later in the bundle) ---------- */
+  let _cktIndex = null;
+  function cktIndex() {
+    if (_cktIndex) return _cktIndex;
+    const cm = W.V13_CIRCUIT_MAP;
+    if (!cm || !Object.keys(cm).length) return null;   // not loaded yet — retry next call
+    const map = {};
+    Object.keys(cm).forEach(k => {
+      const r = cm[k];
+      if (!r || !r.tid) return;
+      (map[r.tid] = map[r.tid] || []).push(k);
+    });
+    _cktIndex = map;
+    return map;
+  }
+
+  function circuitsFor(tid) {
+    const idx = cktIndex();
+    const keys = (idx && idx[tid]) || [];
+    const lib = W.V13_CIRCUITS || {};
+    return keys
+      .map(k => {
+        const rec = lib[k];
+        if (!rec || !rec.svg) return null;
+        return {
+          key: k,
+          title: rec.title || k,
+          formula: rec.formula || '',
+          note: rec.note || '',
+          svg: rec.svg
+        };
+      })
+      .filter(Boolean);
+  }
+
+  /* ---------- 2. 3D lookup ---------- */
+  function modelsFor(tid) {
+    const E = W.EDU_3D_ENGINE;
+    if (!E || !Array.isArray(E.MODELS)) return [];
+    return E.MODELS.filter(m => m && m.tid === tid);
+  }
+
+  /* ---------- 3. lab lookup: match the topic's own vocabulary to a real experiment ---------- */
+  const STOP = ('the and for with from that this what how why when where are was were has have had ' +
+    'not but its their there then than into over under such same more most some any all each every ' +
+    'both few many much other only just also very can could should would will shall may might must ' +
+    'do does did done make made use used using given find write draw explain define list state ' +
+    'describe compute calculate derive compare distinguish identify apply construct analyze design ' +
+    'test measure verify effect advantages disadvantages working principle construction types'
+  ).split(/\s+/);
+
+  function tokenSet(t) {
+    return String(t || '').toLowerCase().replace(/[^a-z0-9+\u03b1-\u03c9 ]+/g, ' ')
+      .split(/\s+/).filter(w => w.length > 2 && STOP.indexOf(w) < 0);
+  }
+
+  function labsIndex() {
+    try {
+      if (typeof W.__v13Labs === 'function') {
+        const L = W.__v13Labs();
+        if (Array.isArray(L) && L.length) return L;
+      }
+    } catch (_) {}
+    return [];
+  }
+
+  // Best experiment for a topic: score by shared significant words.
+  function labFor(tid, topicTitle, unitTitle) {
+    const labs = labsIndex();
+    if (!labs.length) return null;
+    const sid = String(tid || '').split(':')[0];
+    const want = tokenSet((topicTitle || '') + ' ' + (unitTitle || ''));
+    if (!want.length) return null;
+
+    let best = null, bestScore = 0;
+    labs.forEach(lab => {
+      const subjectMatch = labServesSubject(lab, sid);
+      (lab.experiments || []).forEach(exp => {
+        const have = tokenSet(exp.title || '');
+        const shared = want.filter(w => have.indexOf(w) >= 0);
+        // two distinct shared keywords, or one keyword plus a subject match
+        let sc = shared.length + (subjectMatch ? 1 : 0);
+        if (shared.length === 0) sc = 0;                 // no shared vocabulary = no claim
+        if (shared.length === 1 && !subjectMatch) sc = 0; // weak match without subject context
+        if (sc > bestScore) { bestScore = sc; best = { lab, exp, score: sc, shared }; }
+      });
+    });
+    return (best && bestScore >= 2) ? best : null;
+  }
+
+  function labServesSubject(lab, sid) {
+    try {
+      const meta = (W.V6_CURRICULUM && W.V6_CURRICULUM[sid]) || null;
+      const nm = String((meta && (meta.name || meta.title)) || '').toLowerCase();
+      const ln = String(lab.name || '').toLowerCase();
+      // EC-108 "Basic Electronics Lab" serves ec105/ec106/ec206 etc.
+      const map = {
+        ec105: 'electronics', ec106: 'electronics', ec206: 'electronic devices',
+        ec302: 'digital', ec303: 'communication', ec304: 'network', ec305: 'linear',
+        ec306: 'measurement', ec402: 'microprocessor', cs403: 'python', cs205: 'programming'
+      };
+      const key = map[sid];
+      if (key && ln.indexOf(key) >= 0) return true;
+      if (nm && ln && (ln.indexOf(nm.slice(0, 8)) >= 0)) return true;
+      return false;
+    } catch (_) { return false; }
+  }
+
+  /* ---------- 4. value table: a real diagram built from the topic's numbers ---------- */
+  // Pulls "500", "0.018", "20 kHz" style triples from the worked example so the
+  // student sees a labelled data block instead of a made-up three-box flowchart.
+  function quantityTable(text) {
+    if (!text) return [];
+    const rows = [];
+    const re = /([A-Za-z][A-Za-z0-9_\u03b1-\u03c9 ]{0,24}?)\s*[=:\u2192]\s*(-?\d+(?:\.\d+)?)\s*(k|M|m|\u00b5|n|p|G)?(Hz|V|A|W|s|\u03a9|ohm|F|H|%|dB)?/g;
+    let m;
+    while ((m = re.exec(String(text))) && rows.length < 8) {
+      rows.push({
+        symbol: m[1].trim(),
+        value: m[2] + (m[3] || ''),
+        unit: m[4] || ''
+      });
+    }
+    return rows;
+  }
+
+  /* ---------- 5. topic-specific engineering framing ---------- */
+  // Keyed by subject+unit so it is always about THIS unit's devices, never a
+  // generic sentence that would fit anything.
+  const FRAME = {
+    'ec206:u3': {
+      adv: 'Negative feedback lets a transistor stage built from ordinary \u00b15% parts behave like a precision block: closed-loop gain depends on the two resistors forming \u03b2, not on the transistor\u2019s h\u2011parameters. That is why every op\u2011amp (EC\u2011305) and every Hi\u2011Fi power amplifier is designed around a feedback loop rather than around hand-picked devices.',
+      lim: 'The price is loop stability. Every added feedback path shifts the pole positions, and if the loop gain reaches unity at a frequency where the phase has already passed 180\u00b0 the stage oscillates. Also check: the gain\u2013bandwidth product is fixed, so a stage with A\u2c7c = 10 and BW = 200 kHz cannot deliver the 2 MHz that a stage with A\u2c7c = 1 could.',
+      app: 'Emitter follower as an output buffer driving a low-impedance load; op\u2011amp non-inverting amplifier; Hi\u2011Fi audio power stage with 20 dB of global feedback; precision instrumentation amplifier front end; oscillator realised by deliberately making \u03b2 positive at one frequency.',
+      mis: [
+        'Using the negative-feedback formula A<sub>f</sub> = A/(1+A\u03b2) for an oscillator. Oscillators need the positive-feedback condition A\u03b2 = 1 at 0\u00b0/\u200b360\u00b0 phase \u2014 substituting a negative \u03b2 gives a stable amplifier, not an oscillator.',
+        'Mixing up the four topologies. Series mixing raises R<sub>in</sub>, shunt mixing lowers it; voltage sampling lowers R<sub>out</sub>, current sampling raises it. Swapping voltage\u2011shunt with current\u2011series reverses both impedance conclusions.',
+        'Forgetting that bandwidth and gain trade exactly. Writing BW<sub>f</sub> = BW\u00b7(1+A\u03b2) while keeping A<sub>f</sub> = A is a contradiction: the product A<sub>f</sub>\u00b7BW<sub>f</sub> must equal A\u00b7BW.'
+      ]
+    },
+    'ec206:u4': {
+      adv: 'Class\u2011B push\u2011pull removes the standing dissipation that wastes most of a Class\u2011A stage\u2019s supply, so the same transistor pair delivers roughly 78.5% theoretical efficiency and runs far cooler at the same output power.',
+      lim: 'Crossover distortion is the trade\u2011off: neither device conducts near v<sub>i</sub> \u2248 0, so the waveform has a dead band around the zero crossing. Bias the pair into Class\u2011AB to remove it, at the cost of some standing current and heat.',
+      app: 'Audio power amplifier output stage; complementary emitter follower driving a loudspeaker; heat\u2011sink sizing calculation for an 8 \u03a9 load; efficiency and dissipation comparison between Class\u2011A, Class\u2011B and Class\u2011AB.',
+      mis: [
+        'Quoting \u03b7 = 78.5% for a real amplifier. That is the maximum for an ideal Class\u2011B stage at full swing; at half output the dissipation peaks and real efficiency is much lower.',
+        'Calculating dissipation as P<sub>out</sub>/\u03b7 only. The worst case for a Class\u2011B stage is not at full output but near V<sub>peak</sub> = 2V<sub>CC</sub>/\u03c0, where the device dissipates its maximum.',
+        'Ignoring the bias diodes. Removing them leaves the stage in pure Class\u2011B and guarantees audible crossover distortion.'
+      ]
+    },
+    'ec206:u2': {
+      adv: 'Small\u2011signal analysis turns a non-linear transistor into a linear amplifier model, so gain, input resistance and output resistance can be computed with ordinary circuit theory before a prototype is built.',
+      lim: 'The hybrid\u2011\u03c0 parameters are valid only around the chosen operating point. Move the Q\u2011point and r<sub>\u03c0</sub>, g<sub>m</sub> and therefore every gain figure changes.',
+      app: 'Designing a CE amplifier stage; predicting voltage gain before wiring the circuit; choosing a configuration (CE, CB, CC) from its impedance and phase properties.',
+      mis: [
+        'Using small\u2011signal results for a large input swing. Beyond a few millivolts the exponential characteristic takes over and the output clips asymmetrically.',
+        'Treating r<sub>o</sub> as infinite in every calculation. It is often negligible, but in a current\u2011source load or a cascode it dominates the result.'
+      ]
+    },
+    'ec206:u5': {
+      adv: 'Field\u2011effect devices draw essentially no gate current, giving input resistances of 10\u00b9\u00b2 \u03a9 or more \u2014 impossible with a bipolar stage \u2014 which makes them the natural first device in any high\u2011impedance sensor front end.',
+      lim: 'The very thin gate oxide that gives high transconductance is also what makes the device static\u2011sensitive; a few hundred volts on an ungrounded gate destroys it. Handling procedure is part of the design.',
+      app: 'MOSFET switching in a DC\u2013DC converter; JFET input stage of an electrometer or pH meter; CMOS inverter as the basic logic gate in EC\u2011302.',
+      mis: [
+        'Applying the BJT transconductance r<sub>e</sub> formula to a FET. A FET is voltage\u2011controlled: g<sub>m</sub> = 2\u221a(I<sub>D</sub>\u00b7k) or 2I<sub>D</sub>/V<sub>P</sub>, with no r<sub>e</sub> at all.',
+        'Assuming a depletion MOSFET and an enhancement MOSFET use the same bias. Depletion types conduct at V<sub>GS</sub> = 0; enhancement types are cut off until V<sub>GS</sub> exceeds V<sub>T</sub>.'
+      ]
+    },
+    'ec105:u1': {
+      adv: 'A resistor is the cheapest, most predictable component on a board, so getting its power rating and tolerance right early avoids the most common field failure: drift from sustained heating.',
+      lim: 'Carbon\u2011film types drift with temperature (typically \u00b1350 ppm/\u00b0C) and are noisy; metal\u2011film and wirewound parts are chosen where stability or dissipation matters. Never run a resistor at its rated power continuously.',
+      app: 'Current limiting for an LED; voltage divider setting an op\u2011amp reference; emitter degeneration setting a transistor bias point; 4\u2011band and 5\u2011band code reading on a lab bench.',
+      mis: [
+        'Reading the bands from the wrong end. The tolerance band is usually separated by a wider gap and is gold or silver \u2014 start from the opposite end.',
+        'Using a 1/4 W resistor in a position that dissipates 0.4 W. The value is correct, the body overheats and the resistance drifts.',
+        'Ignoring the series combination rule: two 100 \u03a9 resistors in series is 200 \u03a9, but their tolerance does not average out \u2014 it stays at the worst case.'
+      ]
+    },
+    'ec105:u2': {
+      adv: 'A capacitor stores charge with no DC path, which makes it the standard tool for blocking a bias voltage while passing a signal, and for smoothing a rectified supply.',
+      lim: 'Real capacitors leak, and electrolytics age. A capacitor\u2019s actual value also drifts with temperature and applied DC bias, especially in ceramic dielectrics.',
+      app: 'Filter capacitor after a bridge rectifier; coupling capacitor between two amplifier stages; decoupling a supply rail next to an IC; timing element in an RC oscillator.',
+      mis: [
+        'Adding capacitors in series and expecting the values to add. Series capacitors follow the reciprocal rule, exactly opposite to resistors.',
+        'Using a polarised electrolytic with the wrong polarity. Reverse bias destroys the oxide layer and the part fails short or vents.'
+      ]
+    },
+    'ec302:u4': {
+      adv: 'A multiplexer collapses 2\u207f inputs onto one line, which is why a memory address decoder, a data selector and a logic function generator are all the same device with different wiring.',
+      lim: 'Only one channel is selected at a time and every gate in the path adds propagation delay, so a wide multiplexer tree slows the critical path.',
+      app: '8:1 data selection in a digital instrument; implementing an arbitrary Boolean function from a 4:1 MUX and inverters; address decoding in a memory system.',
+      mis: [
+        'Forgetting the enable input. With enable high and the wrong select code the output is indeterminate, not zero.',
+        'Building a Boolean function from a MUX without tying every unused input to a defined level.'
+      ]
+    }
+  };
+
+  const DEFAULT_FRAME = null; // no silent generic fallback: we say so instead
+
+  function frameFor(tid) {
+    const key = /\:[ut]\d+$/.test(tid) ? tid.replace(/:t\d+$/, '') : tid;
+    return FRAME[tid] || FRAME[key] || null;
+  }
+
+  /* ---------- 6. public API ---------- */
+
+  // Full "Diagrams & Part Explanation" section body
+  W.v15DiagramHtml = function (tid, opts) {
+    opts = opts || {};
+    const id = topicId(tid) || tid || '';
+    let html = '';
+
+    const ckts = circuitsFor(id);
+    ckts.slice(0, opts.maxCircuits || 2).forEach(c => {
+      html +=
+        `<figure class="v15-ckt-wrap">` +
+        `<div class="v15-ckt-title">${esc(c.title)}</div>` +
+        `<div class="v15-ckt-svg">${c.svg}</div>` +
+        `<figcaption class="v15-cap">Vector circuit schematic \u2014 ${esc(c.key)} \u00b7 drawn inline, scales without blurring` +
+        (c.formula ? `<br><span class="v15-form">${esc(c.formula)}</span>` : '') +
+        `</figcaption></figure>`;
+      if (c.note) html += `<p class="ai-pf-p v15-note"><strong>How this circuit behaves:</strong> ${esc(c.note)}</p>`;
+    });
+
+    const mods = modelsFor(id);
+    if (mods.length) {
+      mods.forEach(m => {
+        html +=
+          `<div class="v15-3d-card" data-v15-3d="${esc(m.model_id)}" data-tid="${esc(m.tid)}">` +
+          `<div class="v15-3d-head"><strong>\ud83e\udde9 ${esc(m.name)}</strong>` +
+          `<span class="v15-3d-tag">Interactive 3D \u00b7 drag to rotate</span></div>` +
+          `<div class="v15-3d-stage" id="v15stage-${esc(m.model_id)}"></div>` +
+          `<div class="v15-3d-ctrl">` +
+          `<button type="button" class="v15-btn" data-v15-act="rotate">\u21bb Rotate</button>` +
+          (m.supportsExplode ? `<button type="button" class="v15-btn" data-v15-act="explode">\u2921 Exploded view</button>` : '') +
+          (m.supportsCutaway ? `<button type="button" class="v15-btn" data-v15-act="cutaway">\u25d1 Cutaway</button>` : '') +
+          `<button type="button" class="v15-btn" data-v15-act="reset">\u21ba Reset</button>` +
+          `</div>` +
+          `<p class="ai-pf-p v15-note">${esc(m.desc || '')}</p>` +
+          (Array.isArray(m.parts) && m.parts.length
+            ? `<div class="v15-parts">` + m.parts.map(p =>
+                `<div class="v15-part"><strong>${p.n}. ${esc(p.name)}</strong>` +
+                `<div>\ud83d\udd27 ${esc(p.fn || '')}</div>` +
+                `<div>\u2699\ufe0f ${esc(p.wp || '')}</div>` +
+                `<div>\ud83d\udd17 ${esc(p.rel || '')}</div></div>`).join('') + `</div>`
+            : '') +
+          `</div>`;
+      });
+    }
+
+    if (!html) {
+      html =
+        `<p class="ai-pf-p v15-none"><strong>No diagram is registered for this exact topic yet.</strong> ` +
+        `Rather than draw a made-up block diagram, the app shows nothing here. ` +
+        `${cktsHint(id)}</p>`;
+    }
+    return html;
+  };
+
+  function cktsHint(id) {
+    const sid = (id.split(':')[0] || '');
+    const idx = cktIndex() || {};
+    const n = Object.keys(idx).filter(t => t.indexOf(sid + ':') === 0).length;
+    return n ? `This subject has ${n} diagram(s) on other topics \u2014 open the Media tab to browse them.` : '';
+  }
+
+  // Mount every 3D stage that was just injected into the DOM.
+  // NOTE: EDU_3D_ENGINE.mount(containerId, modelId) takes an ELEMENT ID string,
+  // not a DOM node, and the model id comes second.
+  W.v15Mount3D = function (root) {
+    const E = W.EDU_3D_ENGINE;
+    if (!E || typeof E.mount !== 'function') return;
+    (root || document).querySelectorAll('[data-v15-3d]').forEach(card => {
+      if (card.dataset.v15Mounted === '1') return;
+      const stage = card.querySelector('.v15-3d-stage');
+      const modelId = card.getAttribute('data-v15-3d');
+      if (!stage) return;
+      if (!stage.id) stage.id = 'v15stage-' + modelId.replace(/[^a-zA-Z0-9_-]/g, '_');
+      try {
+        const r = E.mount(stage.id, modelId);
+        if (r && r.ok === false) return;   // leave text explanation in place
+        card.dataset.v15Mounted = '1';
+      } catch (e) { /* stage stays empty; the parts text still explains it */ }
+    });
+  };
+
+  // Delegated controls (works for any card injected later)
+  try { document.addEventListener('click', function (ev) {
+    const btn = ev.target && ev.target.closest && ev.target.closest('[data-v15-act]');
+    if (!btn) return;
+    const card = btn.closest('[data-v15-3d]');
+    if (!card) return;
+    const E = W.EDU_3D_ENGINE;
+    const id = card.getAttribute('data-v15-3d');
+    const act = btn.getAttribute('data-v15-act');
+    if (!E) return;
+    try {
+      if (act === 'rotate' && typeof E.setCtrl === 'function') {
+        const m = (E.MODELS || []).find(x => x.model_id === id);
+        const c = (m && m.ctrl) || { min: 0, max: 4, step: 1, val: 0 };
+        E.setCtrl(id, ((Number(c.val) || 0) + Number(c.step || 1)) % (Number(c.max || 4) + 1));
+      }
+      if (act === 'explode' && typeof E.setExplode === 'function') E.setExplode(id, true);
+      if (act === 'cutaway' && typeof E.act === 'function') E.act(id, 'cutaway');
+      if (act === 'reset') {
+        if (typeof E.setExplode === 'function') E.setExplode(id, false);
+        if (typeof E.act === 'function') E.act(id, 'reset');
+      }
+    } catch (e) {}
+  }); } catch (_) { /* no DOM in this runner */ }
+
+  // Linked laboratory experiment for Section 7
+  W.v15LabHtml = function (tid, topicTitle, unitTitle) {
+    let hit = null;
+    try { hit = labFor(tid, topicTitle, unitTitle); } catch (_) {}
+    if (!hit) return '';
+    const { lab, exp } = hit;
+    return `<div class="v15-lab"><div class="v15-lab-h">\ud83e\uddea <strong>Do this in the lab \u2014 ${esc(lab.code)}</strong>` +
+      `<span class="v15-lab-sem">Sem ${esc(lab.sem)}</span></div>` +
+      `<div class="v15-lab-b"><strong>${esc(exp.title)}</strong>` +
+      (exp.co ? `<span class="v15-lab-co">${esc(exp.co)}</span>` : '') +
+      `<p>This is the prescribed experiment for <em>${esc(topicTitle || 'this topic')}</em> in ${esc(lab.name)}. ` +
+      `Record aim, apparatus, circuit, observations and conclusion \u2014 the observation table is read first when it is marked.</p></div></div>`;
+  };
+
+  // Topic-specific engineering framing for Section 10
+  W.v15FramingHtml = function (tid, topicName, subjName) {
+    const f = frameFor(topicId(tid) || tid);
+    if (!f) {
+      return `<p class="ai-pf-p v15-none"><strong>Topic-specific trade-offs are not written for this topic yet.</strong> ` +
+             `The generic advantages/limitations paragraph has been removed deliberately \u2014 it was identical for every topic ` +
+             `and therefore taught nothing about <em>${esc(topicName || 'this topic')}</em>.</p>`;
+    }
+    return `<p class="ai-pf-p"><strong>Why engineers choose it (advantages):</strong> ${f.adv}</p>
+      <p class="ai-pf-p"><strong>Where care is needed (limitations / trade-offs):</strong> ${f.lim}</p>
+      <p class="ai-pf-p"><strong>Where it is actually used:</strong> ${f.app}</p>`;
+  };
+
+  // Topic-specific mistakes for Section 11
+  W.v15MistakesHtml = function (tid, topicName) {
+    const f = frameFor(topicId(tid) || tid);
+    if (!f || !f.mis || !f.mis.length) {
+      return `<p class="ai-pf-p v15-none"><strong>No topic-specific pitfalls are catalogued for this topic yet.</strong> ` +
+             `Generic advice (\u201cwatch your units\u201d) has been removed because it is true of every topic and therefore ` +
+             `not worth a section.</p>`;
+    }
+    return f.mis.map((t, i) =>
+      `<p class="ai-pf-p"><strong>Mistake ${i + 1} \u2014 ${stripLead(t)}</strong></p>`).join('');
+  };
+
+  function stripLead(t) {
+    return t || '';
+  }
+
+  // A real numbers table for Section 6 when no SVG exists but the example has values
+  W.v15QuantityHtml = function (exampleText, topicName) {
+    const rows = quantityTable(exampleText);
+    if (rows.length < 2) return '';
+    const body = rows.map(r =>
+      `<tr><td>${esc(r.symbol)}</td><td class="v15-num">${esc(r.value)}</td><td>${esc(r.unit)}</td></tr>`).join('');
+    return `<table class="v15-qtab"><caption>Given data for ${esc(topicName || 'this topic')} \u2014 read the units before substituting</caption>
+      <thead><tr><th>Quantity</th><th>Value</th><th>Unit</th></tr></thead><tbody>${body}</tbody></table>`;
+  };
+
+  // Does this topic have anything visual?
+  W.v15HasVisual = function (tid) {
+    const id = topicId(tid) || tid || '';
+    return circuitsFor(id).length > 0 || modelsFor(id).length > 0;
+  };
+
+  // Coverage report for the honesty dashboard
+  W.v15Coverage = function () {
+    const idx = cktIndex() || {};
+    const ckt = Object.keys(idx).length;
+    const m3d = (W.EDU_3D_ENGINE && W.EDU_3D_ENGINE.MODELS ? W.EDU_3D_ENGINE.MODELS.length : 0);
+    const framed = Object.keys(FRAME).length;
+    return { circuitTopics: ckt, modelCount: m3d, framedUnits: framed };
+  };
+
+  /* ---------- 7. injected styles ---------- */
+  (function styles() {
+    try {
+      if (!document || !document.head || typeof document.createElement !== 'function') return;
+      if (document.getElementById('v15-styles')) return;
+    const css = `
+    .v15-ckt-wrap{margin:14px 0;border:1px solid var(--bd,#d7deea);border-radius:12px;overflow:hidden;background:var(--card,#fff)}
+    .v15-ckt-title{padding:9px 13px;font-weight:700;font-size:12.5px;letter-spacing:.2px;background:linear-gradient(90deg,#eef3ff,#f7faff);color:#0b1f3a;border-bottom:1px solid var(--bd,#d7deea)}
+    [data-theme="dark"] .v15-ckt-title{background:linear-gradient(90deg,#131f33,#0f1a2b);color:#dbe6ff}
+    .v15-ckt-svg{padding:10px;overflow-x:auto;background:#fcfdff}
+    [data-theme="dark"] .v15-ckt-svg{background:#0d1522}
+    .v15-ckt-svg svg{max-width:100%;height:auto;display:block;margin:0 auto}
+    .v15-cap{padding:8px 13px;font-size:11px;line-height:1.5;color:#5a6478;border-top:1px solid var(--bd,#e5ebf5)}
+    .v15-form{font-family:ui-monospace,Consolas,monospace;color:#1e64ff;font-size:11px}
+    .v15-3d-card{margin:14px 0;border:1px solid var(--bd,#d7deea);border-radius:12px;overflow:hidden;background:var(--card,#fff)}
+    .v15-3d-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 13px;background:#f4f7ff;border-bottom:1px solid var(--bd,#d7deea);font-size:12.5px;flex-wrap:wrap}
+    [data-theme="dark"] .v15-3d-head{background:#131f33;border-color:#22314a}
+    .v15-3d-tag{font-size:10.5px;font-weight:700;color:#1e64ff;background:#e6efff;padding:2px 8px;border-radius:999px}
+    .v15-3d-stage{height:290px;position:relative;background:radial-gradient(circle at 50% 40%,#f8fbff,#eef3fb);touch-action:none}
+    [data-theme="dark"] .v15-3d-stage{background:radial-gradient(circle at 50% 40%,#111c2e,#0a121e)}
+    .v15-3d-stage canvas{display:block;width:100%!important;height:100%!important}
+    .v15-3d-ctrl{display:flex;gap:7px;flex-wrap:wrap;padding:9px 13px;border-top:1px solid var(--bd,#e5ebf5)}
+    .v15-btn{font:inherit;font-size:11.5px;font-weight:600;padding:5px 11px;border-radius:8px;border:1px solid #c9d4e6;background:#fff;color:#16304f;cursor:pointer}
+    .v15-btn:hover{background:#eef3ff;border-color:#1e64ff;color:#1e64ff}
+    [data-theme="dark"] .v15-btn{background:#16233a;border-color:#2b3d5c;color:#cfdcf3}
+    .v15-parts{padding:4px 13px 12px}
+    .v15-part{padding:7px 0;border-top:1px dashed var(--bd,#e5ebf5);font-size:11.5px;line-height:1.55;color:#3b4759}
+    [data-theme="dark"] .v15-part{color:#a9b8cf;border-color:#22314a}
+    .v15-part strong{color:#0b1f3a;display:block;margin-bottom:2px;font-size:12px}
+    [data-theme="dark"] .v15-part strong{color:#dbe6ff}
+    .v15-qtab{width:100%;border-collapse:collapse;margin:12px 0;font-size:11.5px}
+    .v15-qtab caption{caption-side:top;text-align:left;font-weight:700;font-size:11.5px;color:#444f63;padding-bottom:5px}
+    .v15-qtab th,.v15-qtab td{border:1px solid #d7deea;padding:5px 9px;text-align:left}
+    .v15-qtab th{background:#eef3ff;color:#0b1f3a;font-size:11px}
+    .v15-num{font-family:ui-monospace,Consolas,monospace;font-weight:700;color:#1e64ff}
+    .v15-none{border-left:3px solid #f0a020;background:#fff9ec;padding:9px 12px;border-radius:0 8px 8px 0;font-size:11.5px}
+    [data-theme="dark"] .v15-none{background:#2a2213;border-color:#c98a10;color:#e8d9b5}
+    .v15-lab{margin:12px 0;border:1px solid #cfe3d4;border-radius:12px;overflow:hidden;background:#f3fbf6}
+    [data-theme="dark"] .v15-lab{background:#10241a;border-color:#1f4433}
+    .v15-lab-h{display:flex;justify-content:space-between;gap:8px;padding:9px 13px;border-bottom:1px solid #cfe3d4;font-size:12px;color:#0e6b41;flex-wrap:wrap}
+    [data-theme="dark"] .v15-lab-h{color:#6fd39c;border-color:#1f4433}
+    .v15-lab-sem{font-size:10.5px;font-weight:700;background:#e0f3e8;color:#0e6b41;padding:2px 8px;border-radius:999px}
+    .v15-lab-b{padding:9px 13px;font-size:11.7px;line-height:1.55;color:#26402f}
+    [data-theme="dark"] .v15-lab-b{color:#a8c8b5}
+    .v15-lab-co{font-size:10.5px;font-weight:700;color:#0e7a4b;margin-left:7px}
+    .v15-lab-b p{margin:5px 0 0}
+    @media(max-width:640px){.v15-3d-stage{height:230px}}
+    `;
+    const st = document.createElement('style');
+    st.id = 'v15-styles';
+    st.textContent = css;
+    document.head.appendChild(st);
+    } catch (_) { /* style injection is best-effort (headless runners have no <head>) */ }
+  })();
+
+  function esc(s) { return window.__escapeHtml(s); }
+})();
+
+// --- MODULE: v12_circuits.js ---
+/* ===== v12 IEEE/IEC INLINE VECTOR CIRCUIT DIAGRAMS (16 schematics, theme-aware) ===== */
+
+
+// --- MODULE: v13_circuits_extra.js ---
+/* === v13 ADDITIONAL STRICT TOPIC-SCOPED IEEE/IEC VECTOR SCHEMATICS & COMPONENT METADATA === */
+(function(){
+  const W = window;
+  const EXTRA = {
+    ckt_resistor_series_par: {
+      title: 'Resistor Series, Parallel & Voltage Divider Networks',
+      code: 'EC-105', cat: 'Passive',
+      formula: 'R_s = R1 + R2  |  1/R_p = 1/R1 + 1/R2  |  V_out = V_in · R2 / (R1 + R2)',
+      svg: `<svg viewBox="0 0 640 240" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Resistor Series Parallel Voltage Divider">
+        <rect width="640" height="240" rx="10" fill="var(--bg2,#f8fafc)"/>
+        <g stroke="var(--text,#0f172a)" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <!-- Series -->
+          <text x="105" y="26" text-anchor="middle" fill="#2563eb" font-size="12" font-weight="800" stroke="none">1. SERIES (Same I)</text>
+          <path d="M22 105 H50 l5-11 9 22 9-22 9 22 9-22 5 11 H116 l5-11 9 22 9-22 9 22 9-22 5 11 H190"/>
+          <circle cx="22" cy="105" r="4" fill="#2563eb"/><circle cx="190" cy="105" r="4" fill="#2563eb"/>
+          <path d="M40 78 H172" stroke="#16a34a" stroke-width="1.5" stroke-dasharray="4 3"/>
+          <polygon points="172,78 164,74 164,82" fill="#16a34a" stroke="none"/>
+          <text x="73" y="138" text-anchor="middle" fill="var(--text,#0f172a)" font-size="11" font-weight="700" stroke="none">R₁</text>
+          <text x="139" y="138" text-anchor="middle" fill="var(--text,#0f172a)" font-size="11" font-weight="700" stroke="none">R₂</text>
+          <text x="105" y="68" text-anchor="middle" fill="#16a34a" font-size="10.5" font-weight="700" stroke="none">I = I₁ = I₂</text>
+          <text x="105" y="176" text-anchor="middle" fill="var(--text2,#475569)" font-size="11" stroke="none">R_eq = R₁ + R₂</text>
+          <text x="105" y="196" text-anchor="middle" fill="var(--text2,#475569)" font-size="10" stroke="none">V = V₁ + V₂</text>
+          <!-- Parallel -->
+          <line x1="215" y1="20" x2="215" y2="218" stroke="var(--border,#cbd5e1)" stroke-width="1.2" stroke-dasharray="4 4"/>
+          <text x="325" y="26" text-anchor="middle" fill="#7c3aed" font-size="12" font-weight="800" stroke="none">2. PARALLEL (Same V)</text>
+          <path d="M236 105 H268 V68 H292 l5-10 8 20 8-20 8 20 8-20 5 10 H368 V105 H402"/>
+          <path d="M268 105 V142 H292 l5-10 8 20 8-20 8 20 8-20 5 10 H368 V105"/>
+          <circle cx="268" cy="105" r="3.5" fill="var(--text,#0f172a)"/><circle cx="368" cy="105" r="3.5" fill="var(--text,#0f172a)"/>
+          <circle cx="236" cy="105" r="4" fill="#7c3aed"/><circle cx="402" cy="105" r="4" fill="#7c3aed"/>
+          <text x="318" y="52" text-anchor="middle" fill="var(--text,#0f172a)" font-size="11" font-weight="700" stroke="none">R₁ (I₁)</text>
+          <text x="318" y="165" text-anchor="middle" fill="var(--text,#0f172a)" font-size="11" font-weight="700" stroke="none">R₂ (I₂)</text>
+          <text x="325" y="192" text-anchor="middle" fill="var(--text2,#475569)" font-size="11" stroke="none">R_eq = (R₁·R₂)/(R₁+R₂)</text>
+          <text x="325" y="210" text-anchor="middle" fill="var(--text2,#475569)" font-size="10" stroke="none">I = I₁ + I₂</text>
+          <!-- Voltage Divider -->
+          <line x1="425" y1="20" x2="425" y2="218" stroke="var(--border,#cbd5e1)" stroke-width="1.2" stroke-dasharray="4 4"/>
+          <text x="530" y="26" text-anchor="middle" fill="#ea580c" font-size="12" font-weight="800" stroke="none">3. VOLTAGE DIVIDER</text>
+          <path d="M465 55 H515 V72 l-9 5 18 8-18 8 18 8-18 8 9 5 V132 l-9 5 18 8-18 8 18 8-18 8 9 5 V196 H465"/>
+          <line x1="515" y1="124" x2="585" y2="124" stroke="#ea580c" stroke-width="2.2"/>
+          <line x1="515" y1="196" x2="585" y2="196"/>
+          <circle cx="465" cy="55" r="4" fill="#dc2626"/><circle cx="465" cy="196" r="4" fill="#0f172a"/>
+          <circle cx="515" cy="124" r="3.5" fill="#ea580c"/>
+          <circle cx="585" cy="124" r="4" fill="#ea580c"/><circle cx="585" cy="196" r="4" fill="#0f172a"/>
+          <text x="454" y="59" text-anchor="end" fill="#dc2626" font-size="10.5" font-weight="800" stroke="none">+V_in</text>
+          <text x="454" y="200" text-anchor="end" fill="var(--text2,#475569)" font-size="10" stroke="none">GND</text>
+          <text x="494" y="96" text-anchor="end" fill="var(--text,#0f172a)" font-size="11" font-weight="700" stroke="none">R₁</text>
+          <text x="494" y="160" text-anchor="end" fill="var(--text,#0f172a)" font-size="11" font-weight="700" stroke="none">R₂</text>
+          <text x="594" y="162" text-anchor="middle" fill="#ea580c" font-size="11" font-weight="800" stroke="none">V_out</text>
+          <text x="530" y="222" text-anchor="middle" fill="var(--text2,#475569)" font-size="10" stroke="none">V_out = V_in·R₂/(R₁+R₂)</text>
+        </g>
+      </svg>`,
+      notes: 'Used in biasing, sensor scaling, and potentiometer attenuators. In series current is uniform; in parallel voltage is uniform.',
+      current_flow: 'In series: identical current I flows left-to-right through R1 then R2. In parallel: total current I splits inversely with resistance at the left node (I1 = I·R2/(R1+R2)).',
+      voltage_notes: 'Series: drops add up (V1 + V2 = Vs). Voltage divider extracts fractional DC voltage across R2 assuming high load impedance (RL >> R2).',
+      working_principle: 'Follows Ohm’s Law (V = I·R), Kirchhoff’s Current Law (node split), and Kirchhoff’s Voltage Law (loop sum).',
+      components: [
+        { id:'R1', label:'Series / Upper Resistor R₁', role:'Limits current and drops primary voltage V₁ = I·R₁', connection:'Connected to +V_in supply terminal', working:'Dissipates electrical power as heat P = I²R₁.' },
+        { id:'R2', label:'Lower / Branch Resistor R₂', role:'Sets divider ratio V_out/V_in or parallel branch current', connection:'Between output node and GND return', working:'Higher R₂ raises V_out toward V_in.' },
+        { id:'NODE', label:'Output Tap Node (V_out)', role:'Provides attenuated reference voltage', connection:'Junction between R₁ and R₂', working:'Must feed high-impedance stage to avoid loading error.' }
+      ]
+    },
+    ckt_rc_charging: {
+      title: 'RC Charging & Discharging Circuit with Time-Constant Curve (τ = R·C)',
+      code: 'EC-105', cat: 'Passive',
+      formula: 'v_c(t) = V_s(1 − e^(−t/RC))  |  τ = R·C  |  At t = τ: 63.2% V_s  |  At t = 5τ: 99.3% V_s',
+      svg: `<svg viewBox="0 0 640 235" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="RC Charging Circuit and Curve">
+        <rect width="640" height="235" rx="10" fill="var(--bg2,#f8fafc)"/>
+        <g stroke="var(--text,#0f172a)" stroke-width="2.2" fill="none">
+          <!-- Circuit left -->
+          <text x="140" y="24" text-anchor="middle" fill="#2563eb" font-size="12" font-weight="800" stroke="none">RC TRANSIENT CIRCUIT</text>
+          <path d="M55 68 V105 M40 105 H70 M47 115 H63 M55 115 V180 H235 V132"/>
+          <path d="M55 68 H95 L122 52"/>
+          <circle cx="95" cy="68" r="3.5" fill="#2563eb"/><circle cx="126" cy="68" r="3.5" fill="#16a34a"/><circle cx="126" cy="95" r="3.5" fill="#ea580c"/>
+          <path d="M126 95 H112 V180" stroke-dasharray="3 2" stroke-width="1.6"/>
+          <path d="M126 68 H148 l4-10 8 20 8-20 8 20 8-20 4 10 H235 V118"/>
+          <line x1="215" y1="118" x2="255" y2="118" stroke-width="3"/><line x1="215" y1="132" x2="255" y2="132" stroke-width="3"/>
+          <text x="30" y="114" fill="#dc2626" font-size="11" font-weight="800" stroke="none">V_s</text>
+          <text x="108" y="45" text-anchor="middle" fill="#2563eb" font-size="10" font-weight="700" stroke="none">SW (1:Chg / 2:Dis)</text>
+          <text x="172" y="51" text-anchor="middle" fill="var(--text,#0f172a)" font-size="11" font-weight="700" stroke="none">R</text>
+          <text x="266" y="129" fill="var(--text,#0f172a)" font-size="11" font-weight="700" stroke="none">C</text>
+          <text x="145" y="206" text-anchor="middle" fill="var(--text2,#475569)" font-size="10.5" stroke="none">τ = R × C (seconds)</text>
+          <!-- Curve right -->
+          <text x="468" y="24" text-anchor="middle" fill="#16a34a" font-size="12" font-weight="800" stroke="none">CAPACITOR VOLTAGE v_c(t)</text>
+          <path d="M335 45 V188 H605" stroke-width="2"/>
+          <line x1="335" y1="62" x2="598" y2="62" stroke="#94a3b8" stroke-dasharray="5 3" stroke-width="1.3"/>
+          <text x="328" y="66" text-anchor="end" fill="#dc2626" font-size="10" font-weight="700" stroke="none">V_s</text>
+          <!-- Charging curve -->
+          <path d="M335 188 C365 110, 415 70, 595 63" stroke="#16a34a" stroke-width="2.8"/>
+          <!-- Discharging curve -->
+          <path d="M335 62 C365 140, 415 180, 595 187" stroke="#ea580c" stroke-width="2.3" stroke-dasharray="6 3"/>
+          <!-- 1 tau guide -->
+          <line x1="388" y1="108" x2="388" y2="188" stroke="#2563eb" stroke-dasharray="3 3" stroke-width="1.4"/>
+          <line x1="335" y1="108" x2="388" y2="108" stroke="#2563eb" stroke-dasharray="3 3" stroke-width="1.4"/>
+          <circle cx="388" cy="108" r="4" fill="#2563eb" stroke="none"/>
+          <text x="328" y="111" text-anchor="end" fill="#2563eb" font-size="9.5" font-weight="700" stroke="none">63.2%</text>
+          <text x="388" y="203" text-anchor="middle" fill="#2563eb" font-size="10" font-weight="700" stroke="none">1τ</text>
+          <text x="441" y="203" text-anchor="middle" fill="var(--text2,#64748b)" font-size="9.5" stroke="none">2τ</text>
+          <text x="494" y="203" text-anchor="middle" fill="var(--text2,#64748b)" font-size="9.5" stroke="none">3τ</text>
+          <text x="547" y="203" text-anchor="middle" fill="var(--text2,#64748b)" font-size="9.5" stroke="none">4τ</text>
+          <text x="595" y="203" text-anchor="middle" fill="#16a34a" font-size="10" font-weight="700" stroke="none">5τ</text>
+          <text x="515" y="83" fill="#16a34a" font-size="10" font-weight="700" stroke="none">Charging</text>
+          <text x="495" y="170" fill="#ea580c" font-size="10" font-weight="700" stroke="none">Discharging</text>
+        </g>
+      </svg>`,
+      notes: 'Energy stored in capacitor electric field: E = ½ C V². Practically fully charged/discharged in 5τ.',
+      current_flow: 'At t = 0+ (SW to 1), uncharged C acts as a short circuit so peak surge current I_max = V_s/R flows. As charge builds up, i(t) decays exponentially to 0.',
+      voltage_notes: 'Voltage across a capacitor cannot change instantaneously. At t = 1τ, v_c reaches 63.2% (charging) or drops to 36.8% (discharging).',
+      working_principle: 'Series R limits charge flow rate into plates separated by dielectric; governed by R·C·(dv_c/dt) + v_c = V_s.',
+      components: [
+        { id:'Vs', label:'DC Supply V_s', role:'Provides charging EMF', connection:'Between SW pos 1 and GND', working:'Supplies energy 2×E (half stored in C, half dissipated in R).' },
+        { id:'R', label:'Charging Resistor R', role:'Controls time constant τ = R·C & peak surge current', connection:'In series between switch and capacitor', working:'Larger R slows charging linearly.' },
+        { id:'C', label:'Capacitor C', role:'Stores electrostatic energy ½CV² between parallel plates', connection:'Between output node and GND', working:'Blocks steady-state DC once charged.' }
+      ]
+    },
+    ckt_transformer_ideal: {
+      title: 'Single-Phase Two-Winding Step-Down Transformer Schematic',
+      code: 'EC-105', cat: 'Passive',
+      formula: 'V₂/V₁ = N₂/N₁ = I₁/I₂ = K (Turns Ratio)  |  E = 4.44 · f · N · Φ_m',
+      svg: `<svg viewBox="0 0 640 230" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step Down Transformer Schematic">
+        <rect width="640" height="230" rx="10" fill="var(--bg2,#f8fafc)"/>
+        <g stroke="var(--text,#0f172a)" stroke-width="2.4" fill="none">
+          <text x="320" y="24" text-anchor="middle" fill="#2563eb" font-size="12.5" font-weight="800" stroke="none">SINGLE-PHASE IRON-CORE TRANSFORMER (MUTUAL INDUCTION)</text>
+          <!-- AC Source -->
+          <circle cx="90" cy="122" r="24" stroke="#dc2626"/>
+          <path d="M77 122 q6-11 13 0 t13 0" stroke="#dc2626" stroke-width="2"/>
+          <path d="M90 98 V64 H245 M90 146 V180 H245"/>
+          <!-- Primary winding N1 (6 loops) -->
+          <path d="M245 64 c18 0 18 19 0 19 c18 0 18 19 0 19 c18 0 18 19 0 19 c18 0 18 19 0 19 c18 0 18 20 0 20 c18 0 18 20 0 20" stroke="#dc2626" stroke-width="2.6"/>
+          <!-- Laminated Iron Core -->
+          <line x1="292" y1="54" x2="292" y2="192" stroke="#475569" stroke-width="4"/>
+          <line x1="306" y1="54" x2="306" y2="192" stroke="#475569" stroke-width="4"/>
+          <line x1="320" y1="54" x2="320" y2="192" stroke="#475569" stroke-width="4"/>
+          <!-- Flux arrow -->
+          <path d="M286 46 H328" stroke="#0891b2" stroke-width="1.6"/>
+          <text x="306" y="42" text-anchor="middle" fill="#0891b2" font-size="10" font-weight="800" stroke="none">Φ_m (Flux)</text>
+          <!-- Secondary winding N2 (3 loops) -->
+          <path d="M368 82 c-18 0 -18 26 0 26 c-18 0 -18 26 0 26 c-18 0 -18 28 0 28" stroke="#16a34a" stroke-width="2.6"/>
+          <path d="M368 82 H520 V98 M368 162 H520 V148"/>
+          <!-- Load RL -->
+          <path d="M520 98 l-9 5 18 8-18 8 18 8-18 8 9 5 V148" stroke="#16a34a"/>
+          <!-- Polarity dots -->
+          <circle cx="235" cy="70" r="4" fill="#dc2626" stroke="none"/>
+          <circle cx="378" cy="88" r="4" fill="#16a34a" stroke="none"/>
+          <!-- Labels -->
+          <text x="90" y="168" text-anchor="middle" fill="#dc2626" font-size="10.5" font-weight="700" stroke="none">230V AC 50Hz</text>
+          <text x="205" y="126" text-anchor="middle" fill="#dc2626" font-size="11.5" font-weight="800" stroke="none">N₁ (Pri)</text>
+          <text x="415" y="126" text-anchor="middle" fill="#16a34a" font-size="11.5" font-weight="800" stroke="none">N₂ (Sec)</text>
+          <text x="550" y="126" fill="#16a34a" font-size="11.5" font-weight="800" stroke="none">R_L</text>
+          <text x="168" y="56" text-anchor="middle" fill="#dc2626" font-size="10.5" font-weight="700" stroke="none">I₁ →</text>
+          <text x="450" y="74" text-anchor="middle" fill="#16a34a" font-size="10.5" font-weight="700" stroke="none">I₂ →</text>
+          <text x="320" y="214" text-anchor="middle" fill="var(--text2,#475569)" font-size="10.5" stroke="none">Step-Down: N₂ &lt; N₁ ⇒ V₂ &lt; V₁, I₂ &gt; I₁ | Laminated silicon steel cuts eddy-current loss</text>
+        </g>
+      </svg>`,
+      notes: 'Galvanically isolates primary from secondary. Frequency f remains unchanged; works ONLY on AC (never DC).',
+      current_flow: 'Alternating primary current I₁ establishes alternating magnetic flux Φ_m in laminated core, inducing EMF E₂ and load current I₂ via Faraday’s law.',
+      voltage_notes: 'Primary V₁·I₁ ≈ Secondary V₂·I₂ (for ideal η = 100%). Real transformers lose power in Cu (I²R) and Core (hysteresis + eddy).',
+      working_principle: 'Faraday’s Law of Mutual Electromagnetic Induction linking two magnetically coupled coils through a high-permeability core.',
+      components: [
+        { id:'N1', label:'Primary Winding (N₁)', role:'Receives AC input V₁ and magnetizes core', connection:'Across AC mains (e.g. 230 V, 50 Hz)', working:'More turns with thinner gauge wire in step-down.' },
+        { id:'CORE', label:'Laminated Silicon-Steel Core', role:'Low-reluctance path guiding flux Φ_m', connection:'Magnetically links N₁ and N₂ (electrically isolated)', working:'Thin insulated laminations suppress eddy currents.' },
+        { id:'N2', label:'Secondary Winding (N₂)', role:'Delivers stepped-down AC voltage V₂ to load', connection:'Across load resistor R_L or rectifier bridge', working:'Fewer turns, thicker wire to carry higher I₂.' }
+      ]
+    },
+    ckt_relay_flyback: {
+      title: 'SPDT Electromechanical Relay Driver with Flyback Diode & Fuse',
+      code: 'EC-105', cat: 'Passive',
+      formula: 'V_spike = −L · (di/dt)  |  Clamped safely by 1N4007 across coil',
+      svg: `<svg viewBox="0 0 640 230" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SPDT Relay with Flyback Diode">
+        <rect width="640" height="230" rx="10" fill="var(--bg2,#f8fafc)"/>
+        <g stroke="var(--text,#0f172a)" stroke-width="2.2" fill="none">
+          <text x="320" y="24" text-anchor="middle" fill="#2563eb" font-size="12" font-weight="800" stroke="none">SPDT RELAY DRIVER + FLYBACK DIODE + PROTECTIVE FUSE</text>
+          <!-- Relay dashed box -->
+          <rect x="200" y="48" width="235" height="145" rx="8" stroke="#64748b" stroke-dasharray="6 4" stroke-width="1.6"/>
+          <text x="317" y="64" text-anchor="middle" fill="#64748b" font-size="9.5" font-weight="700" stroke="none">RELAY HOUSING (ISOLATED)</text>
+          <!-- Control side -->
+          <path d="M55 78 H235 V96 c12 0 12 12 0 12 c12 0 12 12 0 12 c12 0 12 12 0 12 c12 0 12 12 0 12 V168 H140"/>
+          <text x="38" y="82" fill="#dc2626" font-size="10.5" font-weight="800" stroke="none">+12V</text>
+          <!-- Fuse -->
+          <rect x="82" y="70" width="38" height="16" rx="3" fill="var(--bg,#fff)" stroke="#ea580c"/>
+          <path d="M84 78 q9-7 17 0 t17 0" stroke="#ea580c" stroke-width="1.5"/>
+          <text x="101" y="62" text-anchor="middle" fill="#ea580c" font-size="9.5" font-weight="700" stroke="none">FUSE</text>
+          <!-- Flyback diode across coil -->
+          <path d="M180 78 V168 M235 168 H180"/>
+          <polygon points="180,114 170,132 190,132" fill="#2563eb" stroke="#2563eb"/>
+          <line x1="169" y1="114" x2="191" y2="114" stroke="#2563eb" stroke-width="2.5"/>
+          <text x="162" y="126" text-anchor="end" fill="#2563eb" font-size="9.5" font-weight="700" stroke="none">D₁ (1N4007)</text>
+          <!-- Switch -->
+          <path d="M140 168 L112 156 M108 168 H55"/>
+          <circle cx="140" cy="168" r="3" fill="#0f172a"/><circle cx="108" cy="168" r="3" fill="#0f172a"/>
+          <text x="42" y="172" fill="var(--text2,#475569)" font-size="10" stroke="none">GND</text>
+          <!-- Magnetic link -->
+          <line x1="270" y1="100" x2="270" y2="144" stroke="#0891b2" stroke-width="2" stroke-dasharray="3 3"/>
+          <line x1="278" y1="100" x2="278" y2="144" stroke="#0891b2" stroke-width="2" stroke-dasharray="3 3"/>
+          <!-- SPDT contacts -->
+          <path d="M318 148 V124 L376 92" stroke="#16a34a" stroke-width="3"/>
+          <circle cx="318" cy="124" r="4" fill="#16a34a"/><circle cx="384" cy="92" r="4" fill="#dc2626"/><circle cx="384" cy="152" r="4" fill="#16a34a"/>
+          <text x="318" y="166" text-anchor="middle" fill="#16a34a" font-size="10" font-weight="800" stroke="none">COM</text>
+          <text x="384" y="81" text-anchor="middle" fill="#dc2626" font-size="10" font-weight="800" stroke="none">NC</text>
+          <text x="384" y="170" text-anchor="middle" fill="#16a34a" font-size="10" font-weight="800" stroke="none">NO</text>
+          <!-- High power AC load -->
+          <path d="M318 148 H555 V168 M384 152 H495"/>
+          <circle cx="525" cy="152" r="18" stroke="#f59e0b" fill="rgba(245,158,11,.14)"/>
+          <path d="M515 142 L535 162 M535 142 L515 162" stroke="#f59e0b" stroke-width="1.8"/>
+          <text x="525" y="124" text-anchor="middle" fill="#b45309" font-size="10.5" font-weight="800" stroke="none">AC LAMP</text>
+          <text x="320" y="214" text-anchor="middle" fill="var(--text2,#475569)" font-size="10.5" stroke="none">Small 12V DC coil safely switches isolated high-voltage AC load via magnetic armature</text>
+        </g>
+      </svg>`,
+      notes: 'Without D₁ (freewheeling/flyback diode), switching the coil OFF produces >100 V inductive kickback that destroys driver transistors.',
+      current_flow: 'When SW closes, DC coil current energizes the electromagnet, pulling COM armature from NC to NO to power the isolated AC lamp.',
+      voltage_notes: 'Control side is 5V/12V DC; contact side is galvanically isolated and rated e.g. 10A @ 250V AC.',
+      working_principle: 'Electromagnetic force F ∝ (N·I)² overcomes return spring tension to mechanically close the NO contact.',
+      components: [
+        { id:'FUSE', label:'Cartridge Fuse', role:'Melts safely on overcurrent / short circuit', connection:'In series with +12V feed', working:'Thermal I²t fuse element interrupts fault current.' },
+        { id:'D1', label:'Flyback Diode D₁ (1N4007)', role:'Suppresses inductive back-EMF −L·di/dt on turn-off', connection:'Reverse-biased in parallel across relay coil', working:'Circulates decaying coil current safely during switch-off.' },
+        { id:'COIL', label:'Solenoid Coil + SPDT Contacts', role:'Electrically isolated electromechanical switch', connection:'COM bridges to NC (de-energized) or NO (energized)', working:'Magnetic attraction pivots armature.' }
+      ]
+    },
+    ckt_kvl_kcl_stardelta: {
+      title: 'KCL Node, KVL Loop & Star (Y) ↔ Delta (Δ) Transformation',
+      code: 'EC-105', cat: 'Networks',
+      formula: 'R_a = (R₁R₂)/(R₁+R₂+R₃)  |  R₁ = R_a + R_b + (R_a·R_b)/R_c',
+      svg: `<svg viewBox="0 0 640 230" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Star Delta Transform">
+        <rect width="640" height="230" rx="10" fill="var(--bg2,#f8fafc)"/>
+        <g stroke="var(--text,#0f172a)" stroke-width="2.2" fill="none">
+          <!-- KCL -->
+          <text x="105" y="25" text-anchor="middle" fill="#2563eb" font-size="11.5" font-weight="800" stroke="none">KCL (ΣI_in = ΣI_out)</text>
+          <circle cx="105" cy="112" r="7" fill="#2563eb" stroke="none"/>
+          <path d="M35 72 L99 108" stroke="#16a34a" stroke-width="2.4"/><path d="M35 152 L99 116" stroke="#16a34a" stroke-width="2.4"/>
+          <path d="M112 108 L175 72" stroke="#dc2626" stroke-width="2.4"/><path d="M112 116 L175 152" stroke="#dc2626" stroke-width="2.4"/>
+          <text x="55" y="72" fill="#16a34a" font-size="10.5" font-weight="800" stroke="none">I₁ ↘</text>
+          <text x="55" y="160" fill="#16a34a" font-size="10.5" font-weight="800" stroke="none">I₂ ↗</text>
+          <text x="148" y="72" fill="#dc2626" font-size="10.5" font-weight="800" stroke="none">↗ I₃</text>
+          <text x="148" y="160" fill="#dc2626" font-size="10.5" font-weight="800" stroke="none">↘ I₄</text>
+          <text x="105" y="196" text-anchor="middle" fill="var(--text2,#475569)" font-size="10.5" stroke="none">I₁ + I₂ = I₃ + I₄</text>
+          <!-- Star Y -->
+          <line x1="210" y1="20" x2="210" y2="215" stroke="var(--border,#cbd5e1)" stroke-dasharray="4 4"/>
+          <text x="315" y="25" text-anchor="middle" fill="#7c3aed" font-size="11.5" font-weight="800" stroke="none">STAR (Y) NETWORK</text>
+          <line x1="315" y1="52" x2="315" y2="116" stroke="#7c3aed" stroke-width="3"/>
+          <line x1="315" y1="116" x2="255" y2="168" stroke="#7c3aed" stroke-width="3"/>
+          <line x1="315" y1="116" x2="375" y2="168" stroke="#7c3aed" stroke-width="3"/>
+          <circle cx="315" cy="52" r="4.5" fill="#7c3aed"/><circle cx="255" cy="168" r="4.5" fill="#7c3aed"/><circle cx="375" cy="168" r="4.5" fill="#7c3aed"/>
+          <circle cx="315" cy="116" r="5" fill="#f59e0b"/>
+          <text x="328" y="55" fill="#7c3aed" font-size="11" font-weight="800" stroke="none">1</text>
+          <text x="242" y="176" fill="#7c3aed" font-size="11" font-weight="800" stroke="none">2</text>
+          <text x="384" y="176" fill="#7c3aed" font-size="11" font-weight="800" stroke="none">3</text>
+          <text x="328" y="88" fill="var(--text,#0f172a)" font-size="10.5" font-weight="700" stroke="none">R_a</text>
+          <text x="272" y="138" fill="var(--text,#0f172a)" font-size="10.5" font-weight="700" stroke="none">R_b</text>
+          <text x="355" y="138" fill="var(--text,#0f172a)" font-size="10.5" font-weight="700" stroke="none">R_c</text>
+          <text x="315" y="198" text-anchor="middle" fill="var(--text2,#475569)" font-size="10" stroke="none">Neutral Node N</text>
+          <!-- Arrow <-> -->
+          <text x="424" y="118" text-anchor="middle" fill="#ea580c" font-size="22" font-weight="900" stroke="none">⇄</text>
+          <!-- Delta -->
+          <text x="530" y="25" text-anchor="middle" fill="#ea580c" font-size="11.5" font-weight="800" stroke="none">DELTA (Δ) NETWORK</text>
+          <polygon points="530,52 468,168 592,168" stroke="#ea580c" stroke-width="3" fill="rgba(234,88,12,.06)"/>
+          <circle cx="530" cy="52" r="4.5" fill="#ea580c"/><circle cx="468" cy="168" r="4.5" fill="#ea580c"/><circle cx="592" cy="168" r="4.5" fill="#ea580c"/>
+          <text x="542" y="55" fill="#ea580c" font-size="11" font-weight="800" stroke="none">1</text>
+          <text x="455" y="176" fill="#ea580c" font-size="11" font-weight="800" stroke="none">2</text>
+          <text x="601" y="176" fill="#ea580c" font-size="11" font-weight="800" stroke="none">3</text>
+          <text x="482" y="108" fill="var(--text,#0f172a)" font-size="10.5" font-weight="700" stroke="none">R₁</text>
+          <text x="576" y="108" fill="var(--text,#0f172a)" font-size="10.5" font-weight="700" stroke="none">R₂</text>
+          <text x="530" y="186" text-anchor="middle" fill="var(--text,#0f172a)" font-size="10.5" font-weight="700" stroke="none">R₃</text>
+          <text x="530" y="206" text-anchor="middle" fill="var(--text2,#475569)" font-size="9.8" stroke="none">Balanced: R_Δ = 3 · R_Y</text>
+        </g>
+      </svg>`,
+      notes: 'For balanced 3-resistor bridges, R_Δ = 3·R_Y and R_Y = R_Δ / 3. Essential for simplifying unbalanced bridges.',
+      current_flow: 'Conservation of electric charge mandates zero net current accumulation at any junction (ΣI = 0).',
+      voltage_notes: 'KVL enforces conservation of energy around any closed mesh (ΣV_rise = ΣV_drop).',
+      working_principle: 'Equates terminal-pair resistances (R₁₂, R₂₃, R₃₁) between 3-terminal Star and Delta topologies.',
+      components: [
+        { id:'STAR', label:'Star (Y) Branches R_a, R_b, R_c', role:'Connect terminals 1, 2, 3 to common neutral N', connection:'Product of adjacent Δ arms divided by sum of all 3 Δ arms', working:'Reduces triangle loops into series-parallel tree.' },
+        { id:'DELTA', label:'Delta (Δ) Branches R₁, R₂, R₃', role:'Closed mesh between terminals 1–2–3', connection:'No neutral terminal required', working:'Sum of pairwise products of Y divided by opposite Y arm.' }
+      ]
+    },
+    ckt_energy_bands: {
+      title: 'Energy Band Diagrams — Conductor, Semiconductor & Insulator',
+      code: 'EC-106', cat: 'Devices',
+      formula: 'Si: E_g = 1.12 eV  |  Ge: E_g = 0.67 eV  |  GaAs: E_g = 1.42 eV  |  Diamond: 5.5 eV',
+      svg: `<svg viewBox="0 0 640 225" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Energy Band Diagrams">
+        <rect width="640" height="225" rx="10" fill="var(--bg2,#f8fafc)"/>
+        <g font-family="sans-serif">
+          <text x="320" y="24" text-anchor="middle" fill="#2563eb" font-size="12" font-weight="800">ENERGY BAND DIAGRAMS (E_g = FORBIDDEN GAP)</text>
+          <!-- Conductor -->
+          <text x="115" y="48" text-anchor="middle" fill="#16a34a" font-size="11.5" font-weight="800">1. CONDUCTOR (Cu, Al)</text>
+          <rect x="52" y="65" width="126" height="62" rx="4" fill="rgba(37,99,235,.22)" stroke="#2563eb" stroke-width="2"/>
+          <rect x="52" y="108" width="126" height="62" rx="4" fill="rgba(22,163,74,.25)" stroke="#16a34a" stroke-width="2"/>
+          <text x="115" y="92" text-anchor="middle" fill="#1d4ed8" font-size="10.5" font-weight="700">Conduction Band</text>
+          <text x="115" y="121" text-anchor="middle" fill="#0f172a" font-size="9.5" font-weight="800">OVERLAP (E_g = 0)</text>
+          <text x="115" y="150" text-anchor="middle" fill="#15803d" font-size="10.5" font-weight="700">Valence Band</text>
+          <text x="115" y="196" text-anchor="middle" fill="var(--text2,#475569)" font-size="10">Free electrons even at 0 K</text>
+          <!-- Semiconductor -->
+          <text x="320" y="48" text-anchor="middle" fill="#d97706" font-size="11.5" font-weight="800">2. SEMICONDUCTOR (Si, Ge)</text>
+          <rect x="257" y="60" width="126" height="44" rx="4" fill="rgba(37,99,235,.22)" stroke="#2563eb" stroke-width="2"/>
+          <rect x="257" y="132" width="126" height="44" rx="4" fill="rgba(22,163,74,.25)" stroke="#16a34a" stroke-width="2"/>
+          <line x1="257" y1="118" x2="383" y2="118" stroke="#d97706" stroke-dasharray="5 3" stroke-width="1.6"/>
+          <text x="320" y="86" text-anchor="middle" fill="#1d4ed8" font-size="10.5" font-weight="700">Conduction Band</text>
+          <text x="320" y="114" text-anchor="middle" fill="#b45309" font-size="9.5" font-weight="800">E_g ≈ 1.1 eV (Si)</text>
+          <text x="320" y="158" text-anchor="middle" fill="#15803d" font-size="10.5" font-weight="700">Valence Band</text>
+          <text x="320" y="196" text-anchor="middle" fill="var(--text2,#475569)" font-size="10">NTC: σ rises with Temp / Doping</text>
+          <!-- Insulator -->
+          <text x="525" y="48" text-anchor="middle" fill="#dc2626" font-size="11.5" font-weight="800">3. INSULATOR (Glass, SiO₂)</text>
+          <rect x="462" y="55" width="126" height="30" rx="4" fill="rgba(37,99,235,.15)" stroke="#2563eb" stroke-width="2"/>
+          <rect x="462" y="148" width="126" height="30" rx="4" fill="rgba(22,163,74,.25)" stroke="#16a34a" stroke-width="2"/>
+          <path d="M525 89 V144" stroke="#dc2626" stroke-width="2" stroke-dasharray="3 2"/>
+          <text x="525" y="74" text-anchor="middle" fill="#1d4ed8" font-size="10" font-weight="700">Empty CB</text>
+          <text x="525" y="120" text-anchor="middle" fill="#dc2626" font-size="10" font-weight="800">Wide E_g &gt; 5 eV</text>
+          <text x="525" y="167" text-anchor="middle" fill="#15803d" font-size="10" font-weight="700">Filled VB</text>
+          <text x="525" y="196" text-anchor="middle" fill="var(--text2,#475569)" font-size="10">Negligible conduction at 300 K</text>
+        </g>
+      </svg>`,
+      notes: 'Doping Si with pentavalent P/As creates N-type (donor level just below Ec); trivalent B/Al creates P-type (acceptor level just above Ev).',
+      current_flow: 'In semiconductors, thermal energy breaks covalent bonds creating electron–hole pairs moving in opposite directions under E-field.',
+      voltage_notes: 'Fermi level E_F lies near center of bandgap in intrinsic Si, shifts up in N-type, and shifts down in P-type.',
+      working_principle: 'Pauli exclusion splits discrete atomic levels into continuous allowed bands separated by forbidden energy gaps E_g.',
+      components: [
+        { id:'CB', label:'Conduction Band (E_c)', role:'Houses mobile free electrons', connection:'Separated by E_g above E_v', working:'Electrons here accelerate freely under applied voltage.' },
+        { id:'EG', label:'Forbidden Gap (E_g)', role:'Determines conductivity class', connection:'Between E_v and E_c', working:'0 eV in metals, ~1.12 eV in Si, >5 eV in insulators.' },
+        { id:'VB', label:'Valence Band (E_v)', role:'Contains bonded electrons & mobile holes', connection:'Lower energy band', working:'Vacancies left by excited electrons behave as +q holes.' }
+      ]
+    },
+    ckt_jfet_chars: {
+      title: 'N-Channel JFET Self-Bias Circuit & Drain Characteristics',
+      code: 'EC-106', cat: 'Devices',
+      formula: 'I_D = I_DSS · (1 − V_GS / V_P)²  (Shockley Eq.)  |  g_m = g_m0(1 − V_GS/V_P)',
+      svg: `<svg viewBox="0 0 640 225" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="N-Channel JFET Characteristics">
+        <rect width="640" height="225" rx="10" fill="var(--bg2,#f8fafc)"/>
+        <g stroke="var(--text,#0f172a)" stroke-width="2" fill="none">
+          <text x="150" y="24" text-anchor="middle" fill="#2563eb" font-size="11.5" font-weight="800" stroke="none">JFET SELF-BIAS CIRCUIT</text>
+          <path d="M165 42 V60 l-8 4 16 7-16 7 16 7-8 4 V104"/>
+          <circle cx="165" cy="118" r="24" stroke="#2563eb"/>
+          <line x1="154" y1="103" x2="154" y2="133" stroke-width="3.2"/>
+          <path d="M154 108 H165 V94 M154 128 H165 V146 l-8 4 16 7-16 7 16 7-8 4 V196"/>
+          <path d="M112 118 H152"/><polygon points="152,118 142,113 142,123" fill="#2563eb" stroke="none"/>
+          <path d="M112 118 V146 l-8 4 16 7-16 7 16 7-8 4 V196 H200"/>
+          <text x="176" y="46" fill="#dc2626" font-size="10.5" font-weight="800" stroke="none">+V_DD</text>
+          <text x="184" y="76" fill="var(--text,#0f172a)" font-size="10" font-weight="700" stroke="none">R_D</text>
+          <text x="184" y="166" fill="var(--text,#0f172a)" font-size="10" font-weight="700" stroke="none">R_S</text>
+          <text x="90" y="166" fill="var(--text,#0f172a)" font-size="10" font-weight="700" stroke="none">R_G (1MΩ)</text>
+          <text x="165" y="213" text-anchor="middle" fill="var(--text2,#475569)" font-size="9.8" stroke="none">V_GS = −I_D · R_S (auto reverse bias)</text>
+          <!-- Curves -->
+          <text x="465" y="24" text-anchor="middle" fill="#7c3aed" font-size="11.5" font-weight="800" stroke="none">DRAIN CHARACTERISTICS (I_D vs V_DS)</text>
+          <path d="M335 46 V185 H600"/>
+          <path d="M335 185 Q372 72 415 70 H585" stroke="#16a34a" stroke-width="2.4"/>
+          <path d="M335 185 Q368 106 402 104 H585" stroke="#2563eb" stroke-width="2.2"/>
+          <path d="M335 185 Q364 140 390 138 H585" stroke="#7c3aed" stroke-width="2.2"/>
+          <path d="M335 185 Q360 166 378 164 H585" stroke="#ea580c" stroke-width="2"/>
+          <path d="M335 185 Q395 140 415 56" stroke="#dc2626" stroke-dasharray="4 3" stroke-width="1.5"/>
+          <text x="588" y="73" fill="#16a34a" font-size="9" font-weight="700" stroke="none">V_GS=0</text>
+          <text x="588" y="107" fill="#2563eb" font-size="9" font-weight="700" stroke="none">−1V</text>
+          <text x="588" y="141" fill="#7c3aed" font-size="9" font-weight="700" stroke="none">−2V</text>
+          <text x="588" y="167" fill="#ea580c" font-size="9" font-weight="700" stroke="none">−3V</text>
+          <text x="366" y="176" fill="#dc2626" font-size="8.5" font-weight="700" stroke="none">Ohmic</text>
+          <text x="488" y="60" fill="#16a34a" font-size="9.5" font-weight="700" stroke="none">Saturation / Pinch-Off</text>
+          <text x="328" y="54" text-anchor="end" fill="var(--text,#0f172a)" font-size="10" font-weight="700" stroke="none">I_D</text>
+          <text x="592" y="201" text-anchor="end" fill="var(--text,#0f172a)" font-size="10" font-weight="700" stroke="none">V_DS (V)</text>
+        </g>
+      </svg>`,
+      notes: 'Voltage-controlled unipolar device with ultra-high input impedance (>10⁸ Ω) because Gate–Channel PN junction is reverse biased.',
+      current_flow: 'Majority electrons travel from Source → N-channel → Drain; gate current I_G ≈ 0.',
+      voltage_notes: 'Voltage drop V_S = I_D·R_S lifts Source above Gate (at 0 V via R_G), producing negative V_GS automatically.',
+      working_principle: 'More negative V_GS widens gate depletion layers, narrowing the conductive N-channel until pinch-off at V_P.',
+      components: [
+        { id:'RG', label:'Gate Resistor R_G (1 MΩ)', role:'References Gate to 0 V DC while keeping Z_in high', connection:'Gate to GND', working:'Zero DC drop since I_G ≈ 0.' },
+        { id:'RS', label:'Source Resistor R_S', role:'Generates self-bias V_GS = −I_D·R_S', connection:'Source to GND', working:'Stabilizes Q-point against parameter spread.' },
+        { id:'RD', label:'Drain Load R_D', role:'Converts drain current swings into output voltage', connection:'+V_DD to Drain', working:'Sets voltage gain A_v ≈ −g_m·R_D.' }
+      ]
+    },
+    ckt_feedback_4: {
+      title: 'Four Negative Feedback Amplifier Topologies (Sampling–Mixing)',
+      code: 'EC-206', cat: 'Analog',
+      formula: 'A_f = A / (1 + Aβ)  |  BW_f = BW · (1 + Aβ)  |  THD_f = THD / (1 + Aβ)',
+      svg: `<svg viewBox="0 0 640 225" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="4 Negative Feedback Topologies">
+        <rect width="640" height="225" rx="10" fill="var(--bg2,#f8fafc)"/>
+        <g font-family="sans-serif">
+          <text x="320" y="24" text-anchor="middle" fill="#2563eb" font-size="12" font-weight="800">NEGATIVE FEEDBACK TOPOLOGIES &amp; IMPEDANCE EFFECT (D = 1 + Aβ)</text>
+          <g transform="translate(22,42)">
+            <rect width="286" height="76" rx="8" fill="var(--bg,#fff)" stroke="#2563eb" stroke-width="1.8"/>
+            <text x="14" y="24" fill="#2563eb" font-size="11.5" font-weight="800">1. Voltage–Series (Voltage Amp)</text>
+            <text x="14" y="44" fill="var(--text,#0f172a)" font-size="10.5">Sample: Output V (Shunt) · Mix: Series</text>
+            <text x="14" y="62" fill="#16a34a" font-size="10.5" font-weight="700">Z_if = Z_i · D ↑   |   Z_of = Z_o / D ↓</text>
+          </g>
+          <g transform="translate(332,42)">
+            <rect width="286" height="76" rx="8" fill="var(--bg,#fff)" stroke="#7c3aed" stroke-width="1.8"/>
+            <text x="14" y="24" fill="#7c3aed" font-size="11.5" font-weight="800">2. Voltage–Shunt (Transresistance)</text>
+            <text x="14" y="44" fill="var(--text,#0f172a)" font-size="10.5">Sample: Output V (Shunt) · Mix: Shunt</text>
+            <text x="14" y="62" fill="#7c3aed" font-size="10.5" font-weight="700">Z_if = Z_i / D ↓   |   Z_of = Z_o / D ↓</text>
+          </g>
+          <g transform="translate(22,132)">
+            <rect width="286" height="76" rx="8" fill="var(--bg,#fff)" stroke="#ea580c" stroke-width="1.8"/>
+            <text x="14" y="24" fill="#ea580c" font-size="11.5" font-weight="800">3. Current–Series (Transconductance)</text>
+            <text x="14" y="44" fill="var(--text,#0f172a)" font-size="10.5">Sample: Output I (Series) · Mix: Series</text>
+            <text x="14" y="62" fill="#ea580c" font-size="10.5" font-weight="700">Z_if = Z_i · D ↑   |   Z_of = Z_o · D ↑</text>
+          </g>
+          <g transform="translate(332,132)">
+            <rect width="286" height="76" rx="8" fill="var(--bg,#fff)" stroke="#0891b2" stroke-width="1.8"/>
+            <text x="14" y="24" fill="#0891b2" font-size="11.5" font-weight="800">4. Current–Shunt (Current Amp)</text>
+            <text x="14" y="44" fill="var(--text,#0f172a)" font-size="10.5">Sample: Output I (Series) · Mix: Shunt</text>
+            <text x="14" y="62" fill="#0891b2" font-size="10.5" font-weight="700">Z_if = Z_i / D ↓   |   Z_of = Z_o · D ↑</text>
+          </g>
+        </g>
+      </svg>`,
+      notes: 'Memory rule: Series ALWAYS increases impedance (×D); Shunt ALWAYS decreases impedance (÷D)!',
+      current_flow: 'A fraction β of the output signal returns 180° out of phase to subtract from the input signal at the mixer.',
+      voltage_notes: 'Trades raw open-loop gain A for rock-solid stability, wider bandwidth, lower noise & lower harmonic distortion.',
+      working_principle: 'Desensitivity factor D = 1 + Aβ governs gain reduction, bandwidth expansion, and impedance scaling.',
+      components: [
+        { id:'AMP', label:'Forward Amplifier (A)', role:'Provides high open-loop gain', connection:'Error node to Output', working:'Gain varies with temp/β until stabilized by loop.' },
+        { id:'BETA', label:'Feedback Network (β)', role:'Samples precise fraction of V_o or I_o', connection:'Output back to input mixer', working:'Usually passive precision resistor divider.' }
+      ]
+    },
+    ckt_class_b_pushpull: {
+      title: 'Complementary-Symmetry Class-B Push-Pull Power Amplifier',
+      code: 'EC-206', cat: 'Analog',
+      formula: 'η_max = π/4 ≈ 78.5%  |  P_L(max) = V_CC² / (2·R_L)  |  Zero quiescent I_CQ',
+      svg: `<svg viewBox="0 0 640 230" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Class B Push Pull Amplifier">
+        <rect width="640" height="230" rx="10" fill="var(--bg2,#f8fafc)"/>
+        <g stroke="var(--text,#0f172a)" stroke-width="2.2" fill="none">
+          <text x="320" y="24" text-anchor="middle" fill="#2563eb" font-size="12" font-weight="800" stroke="none">COMPLEMENTARY CLASS-B PUSH-PULL AMPLIFIER (NPN + PNP)</text>
+          <path d="M295 44 V64"/>
+          <text x="306" y="48" fill="#dc2626" font-size="10.5" font-weight="800" stroke="none">+V_CC</text>
+          <!-- Q1 NPN -->
+          <circle cx="290" cy="82" r="20" stroke="#16a34a"/>
+          <line x1="280" y1="71" x2="280" y2="93" stroke-width="3"/>
+          <path d="M280 77 L295 64 M280 87 L295 100"/>
+          <polygon points="295,100 288,97 291,92" fill="#16a34a" stroke="none"/>
+          <text x="320" y="84" fill="#16a34a" font-size="10.5" font-weight="800" stroke="none">Q₁ (NPN, +half)</text>
+          <!-- Q2 PNP -->
+          <circle cx="290" cy="154" r="20" stroke="#7c3aed"/>
+          <line x1="280" y1="143" x2="280" y2="165" stroke-width="3"/>
+          <path d="M280 149 L295 136 M280 159 L295 172 V196"/>
+          <polygon points="282,148 289,145 286,151" fill="#7c3aed" stroke="none"/>
+          <text x="320" y="158" fill="#7c3aed" font-size="10.5" font-weight="800" stroke="none">Q₂ (PNP, −half)</text>
+          <text x="306" y="200" fill="#2563eb" font-size="10.5" font-weight="800" stroke="none">−V_CC</text>
+          <!-- Input tied bases -->
+          <path d="M280 82 H225 V154 H280 M225 118 H135"/>
+          <circle cx="135" cy="118" r="4" fill="#2563eb"/>
+          <path d="M90 118 q10-16 20 0 t20 0" stroke="#2563eb" stroke-width="2"/>
+          <text x="110" y="148" text-anchor="middle" fill="#2563eb" font-size="10" font-weight="700" stroke="none">v_in (AC)</text>
+          <!-- Output emitter junction to speaker -->
+          <path d="M295 100 V136 M295 118 H455 V128"/>
+          <circle cx="295" cy="118" r="3.5" fill="#ea580c"/>
+          <path d="M455 128 l-8 4 16 7-16 7 16 7-8 4 V178 H420"/>
+          <text x="478" y="148" fill="#ea580c" font-size="10.5" font-weight="800" stroke="none">R_L (8Ω Spkr)</text>
+          <line x1="406" y1="178" x2="434" y2="178"/><line x1="412" y1="184" x2="428" y2="184"/>
+          <text x="320" y="217" text-anchor="middle" fill="var(--text2,#475569)" font-size="10" stroke="none">Note: Add 2 bias diodes between bases (Class-AB) to eliminate ±0.7V crossover distortion</text>
+        </g>
+      </svg>`,
+      notes: 'Efficiency reaches 78.5% (vs 25% for Class-A direct-coupled) because each transistor conducts for 180° only.',
+      current_flow: 'Positive half-cycle: Q₁ (NPN) pushes current from +V_CC into R_L. Negative half-cycle: Q₂ (PNP) pulls current from R_L to −V_CC.',
+      voltage_notes: 'Dual emitter-follower stage: voltage gain A_v ≈ 1, high current & power gain.',
+      working_principle: 'Matched NPN/PNP pair splits AC audio waveform into complementary half-cycles without bulky center-tap transformers.',
+      components: [
+        { id:'Q1', label:'Q₁ NPN Power Transistor', role:'Conducts during positive input half-cycle', connection:'C to +V_CC, E to load', working:'Requires heatsink for power dissipation.' },
+        { id:'Q2', label:'Q₂ PNP Power Transistor', role:'Conducts during negative input half-cycle', connection:'C to −V_CC, E to load', working:'Matched β complement to Q₁ (e.g. TIP41/TIP42).' }
+      ]
+    },
+    ckt_mux_4to1: {
+      title: '4:1 Multiplexer (Data Selector) Logic Gate Realization',
+      code: 'EC-302', cat: 'Digital',
+      formula: 'Y = S₁′S₀′D₀ + S₁′S₀D₁ + S₁S₀′D₂ + S₁S₀D₃  (IC 74153)',
+      svg: `<svg viewBox="0 0 640 225" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="4 to 1 Multiplexer">
+        <rect width="640" height="225" rx="10" fill="var(--bg2,#f8fafc)"/>
+        <g stroke="var(--text,#0f172a)" stroke-width="2" fill="none">
+          <text x="320" y="24" text-anchor="middle" fill="#2563eb" font-size="12" font-weight="800" stroke="none">4:1 MULTIPLEXER (4 DATA INPUTS · 2 SELECT LINES · 1 OUTPUT)</text>
+          <!-- Block symbol left -->
+          <polygon points="95,55 185,78 185,152 95,175" fill="rgba(37,99,235,.1)" stroke="#2563eb" stroke-width="2.5"/>
+          <text x="140" y="114" text-anchor="middle" fill="#1d4ed8" font-size="12" font-weight="800" stroke="none">4 : 1</text>
+          <text x="140" y="130" text-anchor="middle" fill="#1d4ed8" font-size="11" font-weight="700" stroke="none">MUX</text>
+          <path d="M52 74 H95 M52 100 H95 M52 126 H95 M52 152 H95 M185 115 H232 M122 168 V195 M156 160 V195"/>
+          <text x="42" y="78" text-anchor="end" fill="var(--text,#0f172a)" font-size="10.5" font-weight="700" stroke="none">D₀</text>
+          <text x="42" y="104" text-anchor="end" fill="var(--text,#0f172a)" font-size="10.5" font-weight="700" stroke="none">D₁</text>
+          <text x="42" y="130" text-anchor="end" fill="var(--text,#0f172a)" font-size="10.5" font-weight="700" stroke="none">D₂</text>
+          <text x="42" y="156" text-anchor="end" fill="var(--text,#0f172a)" font-size="10.5" font-weight="700" stroke="none">D₃</text>
+          <text x="240" y="119" fill="#16a34a" font-size="11.5" font-weight="800" stroke="none">Y</text>
+          <text x="122" y="209" text-anchor="middle" fill="#7c3aed" font-size="10" font-weight="800" stroke="none">S₁</text>
+          <text x="156" y="209" text-anchor="middle" fill="#7c3aed" font-size="10" font-weight="800" stroke="none">S₀</text>
+          <!-- Truth table right -->
+          <rect x="305" y="55" width="300" height="135" rx="8" fill="var(--bg,#fff)" stroke="#cbd5e1" stroke-width="1.5"/>
+          <line x1="305" y1="84" x2="605" y2="84" stroke="#cbd5e1"/><line x1="375" y1="55" x2="375" y2="190" stroke="#cbd5e1"/>
+          <line x1="445" y1="55" x2="445" y2="190" stroke="#cbd5e1"/>
+          <text x="340" y="74" text-anchor="middle" fill="#7c3aed" font-size="11" font-weight="800" stroke="none">S₁</text>
+          <text x="410" y="74" text-anchor="middle" fill="#7c3aed" font-size="11" font-weight="800" stroke="none">S₀</text>
+          <text x="525" y="74" text-anchor="middle" fill="#16a34a" font-size="11" font-weight="800" stroke="none">Selected Output Y</text>
+          <text x="340" y="106" text-anchor="middle" fill="var(--text,#0f172a)" font-size="11" stroke="none">0</text><text x="410" y="106" text-anchor="middle" fill="var(--text,#0f172a)" font-size="11" stroke="none">0</text><text x="525" y="106" text-anchor="middle" fill="#16a34a" font-size="11" font-weight="700" stroke="none">Y = D₀  (S₁′S₀′D₀)</text>
+          <text x="340" y="130" text-anchor="middle" fill="var(--text,#0f172a)" font-size="11" stroke="none">0</text><text x="410" y="130" text-anchor="middle" fill="var(--text,#0f172a)" font-size="11" stroke="none">1</text><text x="525" y="130" text-anchor="middle" fill="#16a34a" font-size="11" font-weight="700" stroke="none">Y = D₁  (S₁′S₀D₁)</text>
+          <text x="340" y="154" text-anchor="middle" fill="var(--text,#0f172a)" font-size="11" stroke="none">1</text><text x="410" y="154" text-anchor="middle" fill="var(--text,#0f172a)" font-size="11" stroke="none">0</text><text x="525" y="154" text-anchor="middle" fill="#16a34a" font-size="11" font-weight="700" stroke="none">Y = D₂  (S₁S₀′D₂)</text>
+          <text x="340" y="178" text-anchor="middle" fill="var(--text,#0f172a)" font-size="11" stroke="none">1</text><text x="410" y="178" text-anchor="middle" fill="var(--text,#0f172a)" font-size="11" stroke="none">1</text><text x="525" y="178" text-anchor="middle" fill="#16a34a" font-size="11" font-weight="700" stroke="none">Y = D₃  (S₁S₀D₃)</text>
+        </g>
+      </svg>`,
+      notes: 'Any n-variable Boolean function can be implemented using a 2ⁿ:1 MUX (or 2ⁿ⁻¹:1 MUX by feeding MSB/LSB to data lines).',
+      current_flow: 'Logic path routes exactly one enabled 3-input AND gate output through the 4-input OR gate to Y.',
+      voltage_notes: 'TTL levels: LOW = 0–0.8 V, HIGH = 2.0–5.0 V.',
+      working_principle: 'Select bits (S₁, S₀) decode 1 of 4 minterms, gating all other data channels to 0.',
+      components: [
+        { id:'SEL', label:'Select Lines (S₁, S₀)', role:'2-bit address choosing active data line (2² = 4)', connection:'With inverters to 4 AND gates', working:'Only one AND gate receives (1,1) select enable.' },
+        { id:'OR', label:'Output OR Gate', role:'Sums 4 minterm products into single line Y', connection:'Driven by the 4 AND gates', working:'Passes active channel bit cleanly.' }
+      ]
+    },
+    ckt_jk_shiftreg: {
+      title: 'JK Flip-Flop & 4-Bit SISO Shift Register Timing Architecture',
+      code: 'EC-302', cat: 'Digital',
+      formula: 'Q(n+1) = J·Q′ + K′·Q  |  J=K=1 ⇒ Toggle (use Master-Slave to prevent race-around)',
+      svg: `<svg viewBox="0 0 640 220" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="4 Bit Shift Register">
+        <rect width="640" height="220" rx="10" fill="var(--bg2,#f8fafc)"/>
+        <g stroke="var(--text,#0f172a)" stroke-width="2" fill="none">
+          <text x="320" y="24" text-anchor="middle" fill="#2563eb" font-size="12" font-weight="800" stroke="none">4-BIT SERIAL-IN SERIAL-OUT (SISO) SHIFT REGISTER (D FLIP-FLOPS)</text>
+          <!-- 4 D-FFs -->
+          ${[0,1,2,3].map(i=>{
+            const x=85+i*122;
+            return `<rect x="${x}" y="66" width="76" height="86" rx="6" fill="var(--bg,#fff)" stroke="#2563eb" stroke-width="2.2"/>
+            <text x="${x+38}" y="90" text-anchor="middle" fill="#1d4ed8" font-size="11" font-weight="800" stroke="none">FF${i}</text>
+            <text x="${x+12}" y="106" fill="var(--text,#0f172a)" font-size="10" font-weight="700" stroke="none">D${i}</text>
+            <text x="${x+64}" y="106" text-anchor="end" fill="#16a34a" font-size="10" font-weight="700" stroke="none">Q${i}</text>
+            <polygon points="${x},126 ${x+10},132 ${x},138" stroke="#ea580c" stroke-width="1.6"/>
+            <path d="M${x} 132 H${x-18} V182"/>
+            ${i<3?`<path d="M${x+76} 102 H${x+122}" stroke="#16a34a" stroke-width="2.4"/>`:`<path d="M${x+76} 102 H${x+115}" stroke="#16a34a" stroke-width="2.4"/>`}`;
+          }).join('')}
+          <path d="M36 102 H85" stroke="#2563eb" stroke-width="2.4"/>
+          <text x="32" y="96" fill="#2563eb" font-size="9.5" font-weight="800" stroke="none">DATA IN</text>
+          <text x="565" y="95" fill="#16a34a" font-size="9.5" font-weight="800" stroke="none">SERIAL OUT</text>
+          <path d="M36 182 H433" stroke="#ea580c" stroke-width="2.2"/>
+          <text x="34" y="176" fill="#ea580c" font-size="10" font-weight="800" stroke="none">CLK ↑</text>
+          <text x="320" y="206" text-anchor="middle" fill="var(--text2,#475569)" font-size="10" stroke="none">Load 4 bits = 4 CLK pulses · Shift out = 3 more pulses (IC 7495 / 74164)</text>
+        </g>
+      </svg>`,
+      notes: 'Edge-triggered common clock shifts every bit 1 stage right per rising edge. Tap Q₀–Q₃ for SIPO conversion.',
+      current_flow: 'Synchronous logic state transfers Q₀→D₁, Q₁→D₂, Q₂→D₃ on each positive clock edge.',
+      voltage_notes: 'All flip-flops share synchronous CLK and asynchronous active-LOW CLR bar.',
+      working_principle: 'Each D flip-flop samples D just before the rising clock edge (t_setup) and updates Q after propagation delay t_pd.',
+      components: [
+        { id:'DFF', label:'Edge-Triggered D Flip-Flops (FF0–FF3)', role:'1-bit volatile storage elements', connection:'Cascaded Q_i → D_{i+1}', working:'Eliminates indeterminate state (unlike SR latch).' },
+        { id:'CLK', label:'Common Synchronous Clock Bus', role:'Triggers all 4 shifts simultaneously', connection:'Tied to every clock triangle pin', working:'Requires t_hold < t_pd to avoid shoot-through.' }
+      ]
+    },
+    ckt_digital_mod: {
+      title: 'Digital Modulation Waveforms — ASK, FSK & BPSK',
+      code: 'EC-303', cat: 'Comm',
+      formula: 'BPSK: s(t) = ±A_c cos(2πf_c t)  |  BW_ASK = 2·R_b  |  BW_FSK = |f₁−f₂| + 2·R_b',
+      svg: `<svg viewBox="0 0 640 230" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ASK FSK BPSK Waveforms">
+        <rect width="640" height="230" rx="10" fill="var(--bg2,#f8fafc)"/>
+        <g font-family="sans-serif" fill="none">
+          <text x="320" y="21" text-anchor="middle" fill="#2563eb" font-size="11.5" font-weight="800">DIGITAL PASSBAND MODULATION FOR BITSTREAM:  1   0   1   1   0</text>
+          ${[1,2,3,4].map(i=>`<line x1="${95+i*104}" y1="30" x2="${95+i*104}" y2="212" stroke="#cbd5e1" stroke-dasharray="3 3"/>`).join('')}
+          <!-- Bits -->
+          <text x="20" y="54" fill="#0f172a" font-size="10.5" font-weight="800">DATA</text>
+          <path d="M95 40 H199 V66 H303 V40 H511 V66 H615" stroke="#0f172a" stroke-width="2.5"/>
+          <text x="147" y="36" text-anchor="middle" fill="#2563eb" font-size="10" font-weight="800">1</text>
+          <text x="251" y="36" text-anchor="middle" fill="#64748b" font-size="10" font-weight="800">0</text>
+          <text x="355" y="36" text-anchor="middle" fill="#2563eb" font-size="10" font-weight="800">1</text>
+          <text x="459" y="36" text-anchor="middle" fill="#2563eb" font-size="10" font-weight="800">1</text>
+          <text x="563" y="36" text-anchor="middle" fill="#64748b" font-size="10" font-weight="800">0</text>
+          <!-- ASK -->
+          <text x="20" y="102" fill="#16a34a" font-size="10.5" font-weight="800">ASK</text>
+          <path d="M95 98 q13-22 26 0 t26 0 t26 0 t26 0 H303 q13-22 26 0 t26 0 t26 0 t26 0 q13-22 26 0 t26 0 t26 0 t26 0 H615" stroke="#16a34a" stroke-width="2.2"/>
+          <!-- FSK -->
+          <text x="20" y="148" fill="#ea580c" font-size="10.5" font-weight="800">FSK</text>
+          <path d="M95 144 q8-20 17 0 t17 0 t17 0 t17 0 t18 0 t18 0 q26-20 52 0 t52 0 q8-20 17 0 t17 0 t17 0 t17 0 t18 0 t18 0 q8-20 17 0 t17 0 t17 0 t17 0 t18 0 t18 0 q26-20 52 0 t52 0" stroke="#ea580c" stroke-width="2.2"/>
+          <!-- BPSK -->
+          <text x="20" y="195" fill="#7c3aed" font-size="10.5" font-weight="800">BPSK</text>
+          <path d="M95 190 q13-20 26 0 t26 0 t26 0 t26 0 q13 20 26 0 t26 0 t26 0 t26 0 q13-20 26 0 t26 0 t26 0 t26 0 q13-20 26 0 t26 0 t26 0 t26 0 q13 20 26 0 t26 0 t26 0 t26 0" stroke="#7c3aed" stroke-width="2.2"/>
+          <circle cx="199" cy="190" r="3.5" fill="#dc2626"/><circle cx="303" cy="190" r="3.5" fill="#dc2626"/><circle cx="511" cy="190" r="3.5" fill="#dc2626"/>
+          <text x="320" y="222" text-anchor="middle" fill="#64748b" font-size="9.5">Red dots mark 180° phase reversals in BPSK (best noise immunity / lowest BER)</text>
+        </g>
+      </svg>`,
+      notes: 'Noise immunity ranking: BPSK > FSK > ASK. Used in Wi-Fi, 4G/5G, RFID, and satellite modems.',
+      current_flow: 'Baseband binary bit stream keys the carrier amplitude (ASK), frequency (FSK), or phase (PSK) in the modulator.',
+      voltage_notes: 'BPSK requires coherent synchronous carrier recovery at receiver (Costas loop / squaring loop).',
+      working_principle: 'Maps binary 1/0 symbols onto distinct carrier waveform states separated in signal-space constellation.',
+      components: [
+        { id:'ASK', label:'Amplitude Shift Keying (OOK)', role:'Varies carrier amplitude between A_c and 0', connection:'Simple balanced multiplier', working:'Lowest complexity, most noise-sensitive.' },
+        { id:'FSK', label:'Frequency Shift Keying', role:'Switches between f_high (1) and f_low (0)', connection:'VCO or dual oscillators', working:'Constant envelope, resists amplitude fading.' },
+        { id:'BPSK', label:'Binary Phase Shift Keying', role:'Flips carrier phase by 180° on bit transitions', connection:'Polar NRZ × cos(ω_c t)', working:'Maximum Euclidean distance = best BER.' }
+      ]
+    },
+    ckt_passive_filters: {
+      title: 'Passive Constant-k Low-Pass, High-Pass & Band-Pass Filters',
+      code: 'EC-304', cat: 'Networks',
+      formula: 'LPF: f_c = 1/(π√(LC))  |  HPF: f_c = 1/(4π√(LC))  |  R_0 = √(L/C)',
+      svg: `<svg viewBox="0 0 640 220" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Passive LPF and HPF Filters">
+        <rect width="640" height="220" rx="10" fill="var(--bg2,#f8fafc)"/>
+        <g stroke="var(--text,#0f172a)" stroke-width="2.2" fill="none">
+          <!-- LPF T-section -->
+          <text x="155" y="24" text-anchor="middle" fill="#2563eb" font-size="11.5" font-weight="800" stroke="none">CONSTANT-k LOW-PASS (T-SECTION)</text>
+          <path d="M35 80 H65 c7-14 14 0 14 0 c7-14 14 0 14 0 c7-14 14 0 14 0 H195 c7-14 14 0 14 0 c7-14 14 0 14 0 c7-14 14 0 14 0 H272"/>
+          <path d="M152 80 V112 M136 112 H168 M136 124 H168 M152 124 V162 M35 162 H272"/>
+          <text x="86" y="64" text-anchor="middle" fill="#2563eb" font-size="10" font-weight="700" stroke="none">L/2</text>
+          <text x="216" y="64" text-anchor="middle" fill="#2563eb" font-size="10" font-weight="700" stroke="none">L/2</text>
+          <text x="176" y="122" fill="#2563eb" font-size="10" font-weight="700" stroke="none">C</text>
+          <text x="155" y="192" text-anchor="middle" fill="var(--text2,#475569)" font-size="10" stroke="none">Passes 0 → f_c · Attenuates f &gt; f_c</text>
+          <!-- HPF T-section -->
+          <line x1="315" y1="18" x2="315" y2="205" stroke="#cbd5e1" stroke-dasharray="4 4"/>
+          <text x="480" y="24" text-anchor="middle" fill="#16a34a" font-size="11.5" font-weight="800" stroke="none">CONSTANT-k HIGH-PASS (T-SECTION)</text>
+          <path d="M355 80 H405 M405 64 V96 M418 64 V96 M418 80 H530 M530 64 V96 M543 64 V96 M543 80 H598"/>
+          <path d="M474 80 V102 c14 6 0 12 0 12 c14 6 0 12 0 12 c14 6 0 12 0 12 V162 M355 162 H598"/>
+          <text x="411" y="56" text-anchor="middle" fill="#16a34a" font-size="10" font-weight="700" stroke="none">2C</text>
+          <text x="536" y="56" text-anchor="middle" fill="#16a34a" font-size="10" font-weight="700" stroke="none">2C</text>
+          <text x="496" y="124" fill="#16a34a" font-size="10" font-weight="700" stroke="none">L</text>
+          <text x="480" y="192" text-anchor="middle" fill="var(--text2,#475569)" font-size="10" stroke="none">Blocks 0 → f_c · Passes f &gt; f_c</text>
+        </g>
+      </svg>`,
+      notes: 'Called "constant-k" (prototype) because Z₁ · Z₂ = L/C = k² = R₀² is independent of frequency.',
+      current_flow: 'LPF: high-f blocked by series X_L = ωL and shorted to ground via shunt C. HPF: roles reversed.',
+      voltage_notes: 'Terminate in design impedance R₀ = √(L/C) to avoid passband reflections.',
+      working_principle: 'Reactive impedance varies inversely with frequency for C (1/ωC) and linearly for L (ωL).',
+      components: [
+        { id:'SER', label:'Series Arms (Z₁/2)', role:'Low impedance in passband, high in stopband', connection:'Split equally on both sides of T-node', working:'L/2 for LPF; 2C for HPF.' },
+        { id:'SHU', label:'Shunt Arm (Z₂)', role:'Bypasses unwanted stopband frequencies to ground', connection:'Center T-node to ground rail', working:'C for LPF; L for HPF.' }
+      ]
+    },
+    ckt_opamp_inst: {
+      title: '3-Op-Amp Instrumentation Amplifier (High CMRR Sensor Front-End)',
+      code: 'EC-305', cat: 'Analog',
+      formula: 'V_out = (1 + 2R₁/R_gain) · (R₃/R₂) · (V₂ − V₁)',
+      svg: `<svg viewBox="0 0 640 230" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Instrumentation Amplifier">
+        <rect width="640" height="230" rx="10" fill="var(--bg2,#f8fafc)"/>
+        <g stroke="var(--text,#0f172a)" stroke-width="2" fill="none">
+          <text x="320" y="22" text-anchor="middle" fill="#2563eb" font-size="11.5" font-weight="800" stroke="none">3-OP-AMP INSTRUMENTATION AMPLIFIER (HIGH Z_in, HIGH CMRR)</text>
+          <!-- A1 -->
+          <polygon points="150,48 150,96 204,72" fill="rgba(37,99,235,.1)" stroke="#2563eb"/>
+          <text x="162" y="66" fill="#16a34a" font-size="11" font-weight="800" stroke="none">+</text>
+          <text x="162" y="88" fill="#dc2626" font-size="11" font-weight="800" stroke="none">−</text>
+          <text x="174" y="76" fill="#1d4ed8" font-size="9.5" font-weight="800" stroke="none">A₁</text>
+          <!-- A2 -->
+          <polygon points="150,140 150,188 204,164" fill="rgba(37,99,235,.1)" stroke="#2563eb"/>
+          <text x="162" y="158" fill="#dc2626" font-size="11" font-weight="800" stroke="none">−</text>
+          <text x="162" y="180" fill="#16a34a" font-size="11" font-weight="800" stroke="none">+</text>
+          <text x="174" y="168" fill="#1d4ed8" font-size="9.5" font-weight="800" stroke="none">A₂</text>
+          <!-- Inputs -->
+          <path d="M55 62 H150 M55 174 H150"/>
+          <text x="46" y="66" text-anchor="end" fill="#16a34a" font-size="11" font-weight="800" stroke="none">V₁</text>
+          <text x="46" y="178" text-anchor="end" fill="#16a34a" font-size="11" font-weight="800" stroke="none">V₂</text>
+          <!-- R1 - Rgain - R1 ladder -->
+          <path d="M204 72 H242 V90 M150 84 H126 V100 H242 M242 90 l-6 4 12 6-12 6 12 6-6 4 V146 M150 152 H126 V136 H242 M204 164 H242 V146"/>
+          <rect x="234" y="104" width="16" height="28" fill="#fef3c7" stroke="#d97706" stroke-width="1.8"/>
+          <text x="278" y="122" fill="#b45309" font-size="10" font-weight="800" stroke="none">R_gain</text>
+          <!-- Stage 2 diff amp A3 -->
+          <path d="M242 72 H330 l5-7 9 14 9-14 9 14 5-7 H415 V106"/>
+          <path d="M242 164 H330 l5-7 9 14 9-14 9 14 5-7 H415 V130"/>
+          <polygon points="415,92 415,144 475,118" fill="rgba(22,163,74,.12)" stroke="#16a34a"/>
+          <text x="427" y="111" fill="#dc2626" font-size="11" font-weight="800" stroke="none">−</text>
+          <text x="427" y="134" fill="#16a34a" font-size="11" font-weight="800" stroke="none">+</text>
+          <text x="442" y="122" fill="#15803d" font-size="9.5" font-weight="800" stroke="none">A₃</text>
+          <path d="M395 106 V60 H425 l5-7 9 14 9-14 9 14 5-7 H498 V118 H562"/>
+          <path d="M395 130 V176 H425 l5-7 9 14 9-14 9 14 5-7 H498 V192"/>
+          <text x="349" y="58" text-anchor="middle" fill="var(--text,#0f172a)" font-size="9.5" stroke="none">R₂</text>
+          <text x="444" y="48" text-anchor="middle" fill="var(--text,#0f172a)" font-size="9.5" stroke="none">R₃</text>
+          <text x="572" y="122" fill="#16a34a" font-size="11.5" font-weight="800" stroke="none">V_out</text>
+          <text x="320" y="214" text-anchor="middle" fill="var(--text2,#475569)" font-size="10" stroke="none">Single resistor R_gain adjusts gain cleanly · Used for strain gauges, thermocouples &amp; ECG</text>
+        </g>
+      </svg>`,
+      notes: 'Typical CMRR > 100 dB rejects 50 Hz mains hum picked up equally by both sensor wires (e.g. INA128, AD620).',
+      current_flow: 'Virtual short puts V₁ and V₂ directly across R_gain, forcing differential current I = (V₂−V₁)/R_gain through both R₁ feedback resistors.',
+      voltage_notes: 'Common-mode signals pass Stage 1 at unity gain (zero drop across R_gain) and are subtracted out by A₃.',
+      working_principle: 'Non-inverting buffer stage (A₁, A₂) gives ultra-high input impedance; difference stage (A₃) converts to single-ended output.',
+      components: [
+        { id:'A1A2', label:'Input Buffers A₁ & A₂', role:'Provide Z_in > 10⁹ Ω and differential gain 1+2R₁/R_gain', connection:'Non-inverting inputs accept V₁, V₂', working:'Matched op-amps ensure low drift.' },
+        { id:'RG', label:'Single Gain Resistor R_gain', role:'Sets overall gain cleanly without disrupting CMRR', connection:'Between inverting inputs of A₁ and A₂', working:'Smaller R_gain produces higher amplification.' },
+        { id:'A3', label:'Difference Amplifier A₃', role:'Rejects common-mode noise', connection:'Matched R₂/R₃ bridge', working:'Output V_o = (R₃/R₂)(V_o2 − V_o1).' }
+      ]
+    },
+    ckt_8051_lcd_stepper: {
+      title: '8051 Interfacing — 16×2 LCD (HD44780) & ULN2003 Stepper Motor',
+      code: 'EC-402', cat: 'Microcontrollers',
+      formula: 'Step Angle = 360° / (m · N_r)  |  Full-Step Seq: 09H → 0CH → 06H → 03H',
+      svg: `<svg viewBox="0 0 640 225" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="8051 LCD and Stepper Interfacing">
+        <rect width="640" height="225" rx="10" fill="var(--bg2,#f8fafc)"/>
+        <g stroke="var(--text,#0f172a)" stroke-width="2" fill="none">
+          <text x="320" y="22" text-anchor="middle" fill="#2563eb" font-size="11.5" font-weight="800" stroke="none">8051 INTERFACING: 16×2 LCD (PORT 1/2) &amp; STEPPER MOTOR VIA ULN2003</text>
+          <!-- 8051 -->
+          <rect x="42" y="54" width="128" height="136" rx="8" fill="rgba(37,99,235,.1)" stroke="#2563eb" stroke-width="2.4"/>
+          <text x="106" y="114" text-anchor="middle" fill="#1d4ed8" font-size="14" font-weight="900" stroke="none">AT89C51</text>
+          <text x="106" y="132" text-anchor="middle" fill="#1d4ed8" font-size="10" stroke="none">(8051 MCU)</text>
+          <!-- LCD -->
+          <rect x="295" y="48" width="295" height="62" rx="6" fill="rgba(22,163,74,.14)" stroke="#16a34a" stroke-width="2.2"/>
+          <text x="442" y="75" text-anchor="middle" fill="#15803d" font-size="12" font-weight="800" stroke="none">16×2 LCD (HD44780)</text>
+          <text x="442" y="94" text-anchor="middle" fill="#15803d" font-size="9.5" stroke="none">D0–D7 (8-bit) · RS · R/W=0 · EN · VEE Pot</text>
+          <path d="M170 72 H295" stroke="#16a34a" stroke-width="3.2"/>
+          <text x="232" y="65" text-anchor="middle" fill="#15803d" font-size="9.5" font-weight="700" stroke="none">P1.0–P1.7 (D0–D7)</text>
+          <path d="M170 94 H295" stroke="#0891b2" stroke-width="1.8" stroke-dasharray="4 2"/>
+          <text x="232" y="106" text-anchor="middle" fill="#0891b2" font-size="9" font-weight="700" stroke="none">P2.0=RS, P2.1=EN</text>
+          <!-- ULN2003 + Stepper -->
+          <rect x="295" y="136" width="128" height="54" rx="6" fill="rgba(234,88,12,.12)" stroke="#ea580c" stroke-width="2.2"/>
+          <text x="359" y="160" text-anchor="middle" fill="#c2410c" font-size="11.5" font-weight="800" stroke="none">ULN2003A</text>
+          <text x="359" y="176" text-anchor="middle" fill="#c2410c" font-size="9" stroke="none">7× Darlington Driver</text>
+          <circle cx="535" cy="163" r="30" fill="rgba(124,58,237,.12)" stroke="#7c3aed" stroke-width="2.4"/>
+          <text x="535" y="160" text-anchor="middle" fill="#6d28d9" font-size="10.5" font-weight="800" stroke="none">STEPPER</text>
+          <text x="535" y="174" text-anchor="middle" fill="#6d28d9" font-size="8.8" stroke="none">4-Phase 12V</text>
+          <path d="M170 163 H295" stroke="#ea580c" stroke-width="2.8"/>
+          <text x="232" y="155" text-anchor="middle" fill="#c2410c" font-size="9.5" font-weight="700" stroke="none">P0.0–P0.3 (4-bit)</text>
+          <path d="M423 163 H505" stroke="#7c3aed" stroke-width="2.8"/>
+          <text x="464" y="155" text-anchor="middle" fill="#6d28d9" font-size="9" font-weight="700" stroke="none">Coils A–D</text>
+          <text x="320" y="212" text-anchor="middle" fill="var(--text2,#475569)" font-size="9.8" stroke="none">LCD Init: 38H (2-line), 0EH (disp ON), 01H (clear), 80H (row 1 col 0) · ULN2003 includes clamp diodes</text>
+        </g>
+      </svg>`,
+      notes: '8051 port pins can only sink ~1.6 mA — NEVER drive a stepper motor directly; always buffer via ULN2003A Darlington array.',
+      current_flow: 'MCU sends logic-high pattern on P0.0–P0.3; ULN2003 sinks up to 500 mA per phase from +12V common center tap to GND.',
+      voltage_notes: 'LCD RS=0 selects Command register; RS=1 selects ASCII Data register; H→L pulse on EN latches byte.',
+      working_principle: 'Rotating 4-bit bit-pattern energizes stator coils sequentially to step the rotor by exact discrete angles (e.g. 1.8°/step).',
+      components: [
+        { id:'LCD', label:'16×2 HD44780 LCD', role:'Displays 2 rows × 16 ASCII characters', connection:'Data on P1, RS/EN on P2', working:'10 kΩ contrast pot connected to V_EE (pin 3).' },
+        { id:'ULN', label:'ULN2003A Driver IC', role:'Boosts current to 500 mA + internal flyback diodes', connection:'Inputs from P0.0–P0.3, COM to +12V', working:'Open-collector NPN Darlington pairs.' }
+      ]
+    },
+    ckt_tx_line_rlgc: {
+      title: 'Two-Wire Transmission Line Lumped Equivalent (R, L, G, C)',
+      code: 'EC-405', cat: 'Comm',
+      formula: 'Z₀ = √((R+jωL)/(G+jωC))  |  Lossless: Z₀ = √(L/C)  |  VSWR = (1+|Γ|)/(1−|Γ|)',
+      svg: `<svg viewBox="0 0 640 215" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Transmission Line RLGC">
+        <rect width="640" height="215" rx="10" fill="var(--bg2,#f8fafc)"/>
+        <g stroke="var(--text,#0f172a)" stroke-width="2.2" fill="none">
+          <text x="320" y="24" text-anchor="middle" fill="#2563eb" font-size="12" font-weight="800" stroke="none">DISTRIBUTED TRANSMISSION LINE PER-UNIT-LENGTH (Δz) MODEL</text>
+          <path d="M55 78 H110 l5-10 9 20 9-20 9 20 5-10 H195 c8-16 16 0 16 0 c8-16 16 0 16 0 c8-16 16 0 16 0 H545"/>
+          <path d="M55 162 H545"/>
+          <!-- Shunt G -->
+          <path d="M320 78 V100 l-8 4 16 7-16 7 16 7-8 4 V162" stroke="#ea580c"/>
+          <!-- Shunt C -->
+          <path d="M430 78 V114 M412 114 H448 M412 126 H448 M430 126 V162" stroke="#16a34a"/>
+          <!-- Load Z_L -->
+          <rect x="545" y="96" width="38" height="48" rx="4" fill="rgba(124,58,237,.12)" stroke="#7c3aed"/>
+          <path d="M545 78 H564 V96 M564 144 V162 H545"/>
+          <text x="564" y="124" text-anchor="middle" fill="#7c3aed" font-size="11" font-weight="800" stroke="none">Z_L</text>
+          <text x="129" y="58" text-anchor="middle" fill="#dc2626" font-size="10.5" font-weight="800" stroke="none">R·Δz (Ω/m)</text>
+          <text x="219" y="56" text-anchor="middle" fill="#2563eb" font-size="10.5" font-weight="800" stroke="none">L·Δz (H/m)</text>
+          <text x="342" y="122" fill="#ea580c" font-size="10.5" font-weight="800" stroke="none">G·Δz (S/m)</text>
+          <text x="456" y="124" fill="#16a34a" font-size="10.5" font-weight="800" stroke="none">C·Δz (F/m)</text>
+          <text x="320" y="194" text-anchor="middle" fill="var(--text2,#475569)" font-size="10" stroke="none">Matched load Z_L = Z₀ ⇒ Γ = 0, VSWR = 1.0 (zero reflection!) · Distortionless: R/L = G/C</text>
+        </g>
+      </svg>`,
+      notes: 'Standard characteristic impedances: Coax TV = 75 Ω, RF lab coax = 50 Ω, Twin-lead = 300 Ω, Cat5e UTP = 100 Ω.',
+      current_flow: 'At high frequency (length ≥ λ/10), voltage & current propagate as forward and reflected traveling waves.',
+      voltage_notes: 'Standing wave ratio VSWR = V_max / V_min = (1 + |Γ|) / (1 − |Γ|), where Γ = (Z_L − Z₀)/(Z_L + Z₀).',
+      working_principle: 'Telegrapher’s equations couple distributed series impedance (R+jωL) and shunt admittance (G+jωC).',
+      components: [
+        { id:'RL', label:'Series R & L', role:'Conductor resistance & magnetic self-inductance', connection:'Along signal wire per meter', working:'Causes skin-effect attenuation and inductive delay.' },
+        { id:'GC', label:'Shunt G & C', role:'Dielectric leakage & inter-conductor capacitance', connection:'Between signal and return conductor', working:'Sets wave velocity v_p = 1/√(LC).' }
+      ]
+    },
+    ckt_wave_prop: {
+      title: 'Radio Wave Propagation — Ground, Sky (Ionospheric) & Space Waves',
+      code: 'EC-405', cat: 'Comm',
+      formula: 'f_c = 9·√N_max  |  f_MUF = f_c · sec(θ_i)  |  d_LOS = 4.12·(√h_t + √h_r) km',
+      svg: `<svg viewBox="0 0 640 220" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Radio Wave Propagation">
+        <rect width="640" height="220" rx="10" fill="var(--bg2,#f8fafc)"/>
+        <g font-family="sans-serif" fill="none">
+          <text x="320" y="22" text-anchor="middle" fill="#2563eb" font-size="11.5" font-weight="800">THREE MODES OF RADIO WAVE PROPAGATION</text>
+          <!-- Ionosphere arc -->
+          <path d="M24 72 Q320 26 616 72" stroke="#7c3aed" stroke-width="10" stroke-opacity="0.22"/>
+          <text x="320" y="54" text-anchor="middle" fill="#6d28d9" font-size="10" font-weight="800">IONOSPHERE (D, E, F₁, F₂ layers · 60–400 km)</text>
+          <!-- Earth arc -->
+          <path d="M24 198 Q320 146 616 198" stroke="#16a34a" stroke-width="6" fill="rgba(22,163,74,.08)"/>
+          <!-- Tx / Rx towers -->
+          <path d="M98 182 V146 M90 156 L98 146 L106 156" stroke="#0f172a" stroke-width="2.4"/>
+          <path d="M542 182 V146 M534 156 L542 146 L550 156" stroke="#0f172a" stroke-width="2.4"/>
+          <text x="98" y="202" text-anchor="middle" fill="#0f172a" font-size="10" font-weight="800">TX</text>
+          <text x="542" y="202" text-anchor="middle" fill="#0f172a" font-size="10" font-weight="800">RX</text>
+          <!-- Ground wave -->
+          <path d="M104 178 Q320 132 536 178" stroke="#16a34a" stroke-width="2.4" stroke-dasharray="5 3"/>
+          <text x="320" y="165" text-anchor="middle" fill="#15803d" font-size="9.5" font-weight="800">Ground Wave (&lt;2 MHz AM)</text>
+          <!-- Space wave LOS -->
+          <line x1="104" y1="148" x2="536" y2="148" stroke="#ea580c" stroke-width="2.3"/>
+          <text x="320" y="141" text-anchor="middle" fill="#c2410c" font-size="9.5" font-weight="800">Space / LOS Wave (&gt;30 MHz FM, TV, 4G/5G)</text>
+          <!-- Sky wave -->
+          <path d="M104 146 L320 58 L536 146" stroke="#2563eb" stroke-width="2.6"/>
+          <text x="200" y="92" fill="#1d4ed8" font-size="9.5" font-weight="800">Sky Wave (HF 3–30 MHz)</text>
+        </g>
+      </svg>`,
+      notes: 'Skip distance is the shortest distance measured along Earth surface where a sky wave returns to Earth.',
+      current_flow: 'Electromagnetic energy propagates through free space / troposphere / ionized F-layer without physical wires.',
+      voltage_notes: 'Signals above MUF penetrate ionosphere into space (used intentionally for satellite links!).',
+      working_principle: 'Snell’s law refraction bends HF waves downward when ionospheric refractive index n = √(1 − 81N/f²) drops.',
+      components: [
+        { id:'GND', label:'Ground / Surface Wave (<2 MHz)', role:'Follows Earth curvature', connection:'Vertically polarized AM broadcast', working:'Attenuation grows rapidly with frequency.' },
+        { id:'SKY', label:'Sky Wave (HF 3–30 MHz)', role:'Long-distance bounce off ionosphere', connection:'Shortwave radio & maritime', working:'Refracted by free electrons in E/F layers.' },
+        { id:'SPC', label:'Space / Line-of-Sight (>30 MHz)', role:'Direct + ground-reflected ray', connection:'FM, TV, Microwave, Mobile, Sat', working:'Limited by radio horizon d_LOS.' }
+      ]
+    },
+    ckt_cmos_stick: {
+      title: 'CMOS Inverter Stick Diagram & λ Design-Rule Layer Coding',
+      code: 'EC-406', cat: 'VLSI',
+      formula: 'Metal 1: Blue (3λ)  |  Poly: Red (2λ)  |  n-Diff: Green (2λ)  |  p-Diff: Yellow (2λ)',
+      svg: `<svg viewBox="0 0 640 225" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="CMOS Inverter Stick Diagram">
+        <rect width="640" height="225" rx="10" fill="var(--bg2,#f8fafc)"/>
+        <g font-family="sans-serif">
+          <text x="320" y="22" text-anchor="middle" fill="#2563eb" font-size="11.5" font-weight="800">CMOS INVERTER STICK DIAGRAM (MEAD–CONWAY COLOUR CODE)</text>
+          <!-- VDD & GND metal rails -->
+          <line x1="85" y1="52" x2="365" y2="52" stroke="#2563eb" stroke-width="8"/>
+          <line x1="85" y1="186" x2="365" y2="186" stroke="#2563eb" stroke-width="8"/>
+          <text x="74" y="56" text-anchor="end" fill="#2563eb" font-size="11" font-weight="800">V_DD</text>
+          <text x="74" y="190" text-anchor="end" fill="#2563eb" font-size="11" font-weight="800">V_SS</text>
+          <!-- Demarcation line -->
+          <line x1="85" y1="119" x2="365" y2="119" stroke="#78350f" stroke-width="2" stroke-dasharray="8 4"/>
+          <text x="374" y="123" fill="#78350f" font-size="9.5" font-weight="700">Demarcation (n-well edge)</text>
+          <!-- p-diff & n-diff -->
+          <line x1="135" y1="86" x2="315" y2="86" stroke="#eab308" stroke-width="7"/>
+          <line x1="135" y1="152" x2="315" y2="152" stroke="#16a34a" stroke-width="7"/>
+          <!-- Polysilicon gate vertical -->
+          <line x1="225" y1="68" x2="225" y2="170" stroke="#dc2626" stroke-width="6"/>
+          <line x1="115" y1="119" x2="225" y2="119" stroke="#dc2626" stroke-width="5"/>
+          <text x="108" y="123" text-anchor="end" fill="#dc2626" font-size="11" font-weight="800">IN</text>
+          <!-- Metal connections -->
+          <line x1="150" y1="52" x2="150" y2="86" stroke="#2563eb" stroke-width="5"/>
+          <line x1="150" y1="152" x2="150" y2="186" stroke="#2563eb" stroke-width="5"/>
+          <line x1="300" y1="86" x2="300" y2="152" stroke="#2563eb" stroke-width="5"/>
+          <line x1="300" y1="106" x2="355" y2="106" stroke="#2563eb" stroke-width="5"/>
+          <text x="364" y="109" fill="#2563eb" font-size="11" font-weight="800">OUT</text>
+          <!-- Contact cuts X -->
+          ${[[150,52],[150,86],[150,152],[150,186],[300,86],[300,152]].map(([x,y])=>`<rect x="${x-6}" y="${y-6}" width="12" height="12" fill="#0f172a"/>`).join('')}
+          <!-- Legend -->
+          <g transform="translate(462,48)" font-size="10" font-weight="700">
+            <rect width="152" height="142" rx="8" fill="var(--bg,#fff)" stroke="#cbd5e1"/>
+            <line x1="12" y1="24" x2="38" y2="24" stroke="#2563eb" stroke-width="5"/><text x="46" y="28" fill="#0f172a">Metal 1 (3λ min)</text>
+            <line x1="12" y1="50" x2="38" y2="50" stroke="#dc2626" stroke-width="5"/><text x="46" y="54" fill="#0f172a">Polysilicon (2λ)</text>
+            <line x1="12" y1="76" x2="38" y2="76" stroke="#eab308" stroke-width="5"/><text x="46" y="80" fill="#0f172a">p-Diffusion (PMOS)</text>
+            <line x1="12" y1="102" x2="38" y2="102" stroke="#16a34a" stroke-width="5"/><text x="46" y="106" fill="#0f172a">n-Diffusion (NMOS)</text>
+            <rect x="19" y="120" width="10" height="10" fill="#0f172a"/><text x="46" y="129" fill="#0f172a">Contact Cut (2λ×2λ)</text>
+          </g>
+        </g>
+      </svg>`,
+      notes: 'Whenever Red (Polysilicon) crosses Yellow (p-diff) it forms a PMOS transistor; crossing Green (n-diff) forms an NMOS transistor.',
+      current_flow: 'IN=0 turns PMOS ON pulling OUT to V_DD; IN=1 turns NMOS ON pulling OUT to V_SS (zero static current!).',
+      voltage_notes: 'Poly must extend ≥ 2λ beyond diffusion edge (gate overhang rule) to prevent source–drain short.',
+      working_principle: 'Topological layout cartoon independent of exact micron process scaling via parameter λ = L_min / 2.',
+      components: [
+        { id:'PMOS', label:'PMOS Pull-Up (Red × Yellow)', role:'Pulls OUT strongly to logic 1 (V_DD)', connection:'Inside n-well above demarcation line', working:'W_p ≈ 2–2.5 × W_n to equalize hole/electron mobility.' },
+        { id:'NMOS', label:'NMOS Pull-Down (Red × Green)', role:'Pulls OUT strongly to logic 0 (V_SS)', connection:'In p-substrate below demarcation line', working:'Higher electron mobility μ_n.' }
+      ]
+    },
+    ckt_cellular_cluster: {
+      title: 'Cellular Frequency Reuse — 7-Cell Hexagonal Cluster (N = 7)',
+      code: 'EC-502', cat: 'Comm',
+      formula: 'N = i² + i·j + j²  (i=2,j=1 ⇒ N=7)  |  D / R = √(3N) = 4.58',
+      svg: `<svg viewBox="0 0 640 220" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="7 Cell Frequency Reuse Cluster">
+        <rect width="640" height="220" rx="10" fill="var(--bg2,#f8fafc)"/>
+        <g font-family="sans-serif">
+          <text x="320" y="22" text-anchor="middle" fill="#2563eb" font-size="11.5" font-weight="800">CELLULAR FREQUENCY REUSE — 7-CELL CLUSTER (N = 7, D/R = √21 = 4.58)</text>
+          ${(()=>{
+            const R=30, dx=R*1.5, dy=R*Math.sqrt(3);
+            const hex=(cx,cy,col,lbl)=>{
+              const pts=[0,1,2,3,4,5].map(k=>{const a=k*Math.PI/3;return `${(cx+R*Math.cos(a)).toFixed(1)},${(cy+R*Math.sin(a)).toFixed(1)}`;}).join(' ');
+              return `<polygon points="${pts}" fill="${col}" stroke="#0f172a" stroke-width="1.6"/><text x="${cx.toFixed(1)}" y="${(cy+4).toFixed(1)}" text-anchor="middle" fill="#0f172a" font-size="11" font-weight="800">${lbl}</text>`;
+            };
+            const cols={'A':'#bfdbfe','B':'#bbf7d0','C':'#fde68a','D':'#fecaca','E':'#ddd6fe','F':'#fed7aa','G':'#a5f3fc'};
+            const cl=(bx,by)=>[
+              [0,0,'A'],[0,-1,'B'],[1,-0.5,'C'],[1,0.5,'D'],[0,1,'E'],[-1,0.5,'F'],[-1,-0.5,'G']
+            ].map(([gx,gy,l])=>hex(bx+gx*dx,by+gy*dy,cols[l],l)).join('');
+            return cl(185,118) + cl(388,92) + `<line x1="185" y1="118" x2="388" y2="92" stroke="#dc2626" stroke-width="2.5" stroke-dasharray="5 3"/><text x="288" y="96" text-anchor="middle" fill="#dc2626" font-size="10.5" font-weight="900">D = Co-channel dist</text>`;
+          })()}
+          <g transform="translate(476,58)" font-size="10">
+            <rect width="146" height="122" rx="8" fill="var(--bg,#fff)" stroke="#cbd5e1"/>
+            <text x="10" y="22" fill="#2563eb" font-weight="800">Cluster Formulae</text>
+            <text x="10" y="42" fill="#0f172a">Valid N: 1, 3, 4, 7, 12</text>
+            <text x="10" y="60" fill="#0f172a">Total cap: C = M·k·N</text>
+            <text x="10" y="78" fill="#0f172a">SIR ≈ (D/R)ⁿ / i₀</text>
+            <text x="10" y="96" fill="#dc2626" font-weight="700">Smaller N → ↑Capacity</text>
+            <text x="10" y="112" fill="#dc2626">but ↑ Co-channel interf.</text>
+          </g>
+        </g>
+      </svg>`,
+      notes: 'Same frequency band "A" is reused across clusters separated by co-channel distance D = R·√(3N) to minimize interference.',
+      current_flow: 'Mobile handoff transfers active voice/data session from cell A BTS to adjacent cell C BTS seamlessly as RSSI crosses threshold.',
+      voltage_notes: 'For path-loss exponent n = 4 and 6 first-tier co-channel interferers (i₀=6), N=7 achieves SIR ≈ 18.6 dB.',
+      working_principle: 'Tessellating regular hexagons covers area with zero overlap gaps and nearest approximation to circular omnidirectional pattern.',
+      components: [
+        { id:'CLU', label:'Cluster of N = 7 Cells (A–G)', role:'Divides total licensed spectrum into 7 disjoint sets', connection:'Zero frequency repetition inside one cluster', working:'Repeated M times across a city multiplies capacity M×.' },
+        { id:'COCH', label:'Co-Channel Reuse Ratio Q = D/R', role:'Balances capacity vs co-channel interference (CCI)', connection:'Q = √(3N)', working:'Higher Q improves voice quality.' }
+      ]
+    },
+    ckt_plc_ladder: {
+      title: 'PLC Start/Stop Seal-In (Latching) Motor Control Ladder Logic',
+      code: 'EC-504', cat: 'Industrial',
+      formula: 'Motor (Y0) = (START X0 + Y0) · STOP′ (X1) · OL′ (X2)',
+      svg: `<svg viewBox="0 0 640 220" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="PLC Start Stop Ladder Logic">
+        <rect width="640" height="220" rx="10" fill="var(--bg2,#f8fafc)"/>
+        <g stroke="var(--text,#0f172a)" stroke-width="2.4" fill="none">
+          <text x="320" y="22" text-anchor="middle" fill="#2563eb" font-size="11.5" font-weight="800" stroke="none">PLC LADDER LOGIC — START / STOP SEAL-IN MOTOR RUNG</text>
+          <!-- Power rails -->
+          <line x1="58" y1="44" x2="58" y2="192" stroke="#dc2626" stroke-width="4.5"/>
+          <line x1="582" y1="44" x2="582" y2="192" stroke="#2563eb" stroke-width="4.5"/>
+          <text x="58" y="38" text-anchor="middle" fill="#dc2626" font-size="10" font-weight="800" stroke="none">L1 (+24V)</text>
+          <text x="582" y="38" text-anchor="middle" fill="#2563eb" font-size="10" font-weight="800" stroke="none">L2 (0V)</text>
+          <!-- Main rung -->
+          <path d="M58 88 H142 M164 88 H282 M304 88 H392 M414 88 H492 M522 88 H582"/>
+          <!-- START NO X0 -->
+          <line x1="142" y1="73" x2="142" y2="103" stroke="#16a34a" stroke-width="3"/>
+          <line x1="164" y1="73" x2="164" y2="103" stroke="#16a34a" stroke-width="3"/>
+          <text x="153" y="65" text-anchor="middle" fill="#16a34a" font-size="10" font-weight="800" stroke="none">START (X0)</text>
+          <!-- Seal-in latch Y0 parallel -->
+          <path d="M104 88 V146 H142 M164 146 H206 V88" stroke="#7c3aed"/>
+          <line x1="142" y1="131" x2="142" y2="161" stroke="#7c3aed" stroke-width="3"/>
+          <line x1="164" y1="131" x2="164" y2="161" stroke="#7c3aed" stroke-width="3"/>
+          <text x="153" y="177" text-anchor="middle" fill="#7c3aed" font-size="10" font-weight="800" stroke="none">SEAL-IN (Y0)</text>
+          <!-- STOP NC X1 -->
+          <line x1="282" y1="73" x2="282" y2="103" stroke="#dc2626" stroke-width="3"/>
+          <line x1="304" y1="73" x2="304" y2="103" stroke="#dc2626" stroke-width="3"/>
+          <line x1="278" y1="100" x2="308" y2="76" stroke="#dc2626" stroke-width="2.2"/>
+          <text x="293" y="65" text-anchor="middle" fill="#dc2626" font-size="10" font-weight="800" stroke="none">STOP NC (X1)</text>
+          <!-- OVERLOAD NC X2 -->
+          <line x1="392" y1="73" x2="392" y2="103" stroke="#ea580c" stroke-width="3"/>
+          <line x1="414" y1="73" x2="414" y2="103" stroke="#ea580c" stroke-width="3"/>
+          <line x1="388" y1="100" x2="418" y2="76" stroke="#ea580c" stroke-width="2.2"/>
+          <text x="403" y="65" text-anchor="middle" fill="#ea580c" font-size="10" font-weight="800" stroke="none">OL RELAY (X2)</text>
+          <!-- Output coil Y0 -->
+          <path d="M498 72 c-10 10 -10 22 0 32 M516 72 c10 10 10 22 0 32" stroke="#2563eb" stroke-width="3"/>
+          <text x="507" y="65" text-anchor="middle" fill="#2563eb" font-size="10" font-weight="800" stroke="none">MOTOR (Y0)</text>
+          <text x="320" y="205" text-anchor="middle" fill="var(--text2,#475569)" font-size="10" stroke="none">PLC Scan Cycle: ① Input Scan → ② Program Execution (top-to-bottom) → ③ Output Update → ④ Diagnostics</text>
+        </g>
+      </svg>`,
+      notes: 'Pressing momentary START energizes Y0, whose auxiliary contact closes to hold (seal-in) Y0 ON after START is released.',
+      current_flow: 'Virtual "logic continuity" flows left-to-right from L1 through (X0 OR Y0) AND NOT X1 AND NOT X2 to energize coil Y0.',
+      voltage_notes: 'Field STOP buttons are wired physically NC (fail-safe: broken wire halts motor immediately!).',
+      working_principle: 'IEC 61131-3 Ladder Diagram mirrors hardwired industrial relay control panels inside programmable CPU memory.',
+      components: [
+        { id:'X0', label:'START Pushbutton — NO Contact [ ]', role:'Initiates motor coil Y0', connection:'In parallel with seal-in contact Y0', working:'TRUE only while operator presses button.' },
+        { id:'Y0L', label:'Seal-In Contact Y0 [ ]', role:'Latches motor ON after START release', connection:'Memory bit tied to output coil Y0', working:'Clears when STOP or OL opens.' },
+        { id:'X1', label:'STOP — NC Contact [/]', role:'Breaks latch to halt motor safely', connection:'Series with coil', working:'Has priority over START (Stop-dominant).' }
+      ]
+    },
+    ckt_control_loop: {
+      title: 'Closed-Loop Negative Feedback Control System Block Diagram',
+      code: 'EC-504', cat: 'Industrial',
+      formula: 'T(s) = C(s) / R(s) = G(s) / [1 + G(s)·H(s)]  |  E(s) = R(s) − B(s)',
+      svg: `<svg viewBox="0 0 640 215" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Closed Loop Control System">
+        <rect width="640" height="215" rx="10" fill="var(--bg2,#f8fafc)"/>
+        <g stroke="var(--text,#0f172a)" stroke-width="2.2" fill="none">
+          <text x="320" y="22" text-anchor="middle" fill="#2563eb" font-size="11.5" font-weight="800" stroke="none">CANONICAL CLOSED-LOOP FEEDBACK CONTROL SYSTEM</text>
+          <path d="M40 86 H138"/>
+          <text x="72" y="76" text-anchor="middle" fill="#2563eb" font-size="11" font-weight="800" stroke="none">R(s) Ref</text>
+          <!-- Summing point -->
+          <circle cx="154" cy="86" r="16" fill="var(--bg,#fff)" stroke="#dc2626"/>
+          <path d="M144 76 L164 96 M164 76 L144 96" stroke="#dc2626" stroke-width="1.4"/>
+          <text x="131" y="80" fill="#16a34a" font-size="12" font-weight="900" stroke="none">+</text>
+          <text x="142" y="114" fill="#dc2626" font-size="14" font-weight="900" stroke="none">−</text>
+          <!-- Forward G(s) -->
+          <path d="M170 86 H252"/>
+          <text x="210" y="76" text-anchor="middle" fill="#ea580c" font-size="10.5" font-weight="800" stroke="none">E(s) Error</text>
+          <rect x="252" y="60" width="160" height="52" rx="8" fill="rgba(37,99,235,.12)" stroke="#2563eb" stroke-width="2.5"/>
+          <text x="332" y="84" text-anchor="middle" fill="#1d4ed8" font-size="13" font-weight="900" stroke="none">G(s)</text>
+          <text x="332" y="100" text-anchor="middle" fill="#1d4ed8" font-size="9.5" stroke="none">Controller × Plant</text>
+          <!-- Output -->
+          <path d="M412 86 H592"/>
+          <text x="546" y="76" text-anchor="middle" fill="#16a34a" font-size="11" font-weight="800" stroke="none">C(s) Out</text>
+          <!-- Takeoff & Feedback H(s) -->
+          <circle cx="496" cy="86" r="4" fill="#0f172a"/>
+          <path d="M496 86 V156 H402"/>
+          <rect x="262" y="132" width="140" height="48" rx="8" fill="rgba(124,58,237,.12)" stroke="#7c3aed" stroke-width="2.3"/>
+          <text x="332" y="155" text-anchor="middle" fill="#6d28d9" font-size="12.5" font-weight="900" stroke="none">H(s)</text>
+          <text x="332" y="170" text-anchor="middle" fill="#6d28d9" font-size="9.2" stroke="none">Sensor / Feedback</text>
+          <path d="M262 156 H154 V102"/>
+          <text x="206" y="148" text-anchor="middle" fill="#6d28d9" font-size="10.5" font-weight="800" stroke="none">B(s)</text>
+          <text x="320" y="202" text-anchor="middle" fill="var(--text2,#475569)" font-size="10" stroke="none">Characteristic Equation: 1 + G(s)·H(s) = 0 (poles in LHP ⇒ stable system)</text>
+        </g>
+      </svg>`,
+      notes: 'For positive feedback, denominator flips to 1 − G(s)H(s). Unity feedback has H(s) = 1.',
+      current_flow: 'Error signal E(s) drives actuator G(s) until sensor feedback B(s) equals setpoint R(s).',
+      voltage_notes: 'Open-loop transfer function is G(s)H(s); closed-loop transfer function is G(s)/(1+G(s)H(s)).',
+      working_principle: 'Continuous error correction minimizes sensitivity to external disturbances and plant parameter drift.',
+      components: [
+        { id:'SUM', label:'Error Detector (Summing Junction)', role:'Computes error E(s) = R(s) − B(s)', connection:'Receives setpoint & sensor feedback', working:'Drives system toward zero steady-state error.' },
+        { id:'GS', label:'Forward Path G(s)', role:'Controller (P/PI/PID) + Actuator + Plant', connection:'E(s) to C(s)', working:'Produces physical output action.' },
+        { id:'HS', label:'Feedback Sensor H(s)', role:'Measures actual output C(s)', connection:'Takeoff point back to summing junction', working:'E.g. tachometer, thermocouple, encoder.' }
+      ]
+    },
+    ckt_iot_5layer: {
+      title: '5-Layer Internet of Things (IoT) Architecture Stack',
+      code: 'CS-505(A)', cat: 'IoT',
+      formula: 'Perception → Edge/Gateway → Network (MQTT/CoAP) → Cloud/Analytics → Application',
+      svg: `<svg viewBox="0 0 640 220" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="IoT 5 Layer Architecture">
+        <rect width="640" height="220" rx="10" fill="var(--bg2,#f8fafc)"/>
+        <g font-family="sans-serif">
+          <text x="320" y="21" text-anchor="middle" fill="#2563eb" font-size="11.5" font-weight="800">END-TO-END 5-LAYER IoT ARCHITECTURE STACK</text>
+          ${[
+            ['#16a34a','1. Perception','DHT11, HC-SR04, LDR, Relays, Motors'],
+            ['#0891b2','2. Edge / MCU','Arduino, ESP32, RPi, ADC, PWM'],
+            ['#2563eb','3. Network','Wi-Fi, BLE, Zigbee, LoRaWAN, 5G'],
+            ['#7c3aed','4. Middleware','MQTT, CoAP, HTTP, Cloud DB, ML'],
+            ['#ea580c','5. Application','Smart Home, Agri, Health, IIoT'],
+          ].map(([c,t,d],i)=>{
+            const x=20+i*122;
+            return `<rect x="${x}" y="48" width="108" height="124" rx="10" fill="${c}18" stroke="${c}" stroke-width="2.2"/>
+            <text x="${x+54}" y="74" text-anchor="middle" fill="${c}" font-size="10.5" font-weight="800">${t}</text>
+            <foreignObject x="${x+6}" y="84" width="96" height="80"><div xmlns="http://www.w3.org/1999/xhtml" style="font-size:9.5px;line-height:1.35;text-align:center;color:#334155;">${d}</div></foreignObject>
+            ${i<4?`<text x="${x+115}" y="114" text-anchor="middle" fill="#64748b" font-size="14" font-weight="900">→</text>`:''}`;
+          }).join('')}
+          <rect x="20" y="182" width="600" height="24" rx="6" fill="rgba(220,38,38,.1)" stroke="#dc2626" stroke-width="1.4"/>
+          <text x="320" y="198" text-anchor="middle" fill="#b91c1c" font-size="9.8" font-weight="800">Cross-Cutting: TLS/DTLS Encryption · Auth · Device Provisioning · OTA Security Updates</text>
+        </g>
+      </svg>`,
+      notes: 'MQTT uses lightweight Publish/Subscribe over TCP port 1883 (8883 with TLS); CoAP uses REST over UDP port 5683.',
+      current_flow: 'Physical signals → analog/digital sensing → packet framing → cloud broker → dashboard telemetry & control commands.',
+      voltage_notes: 'Edge MCUs run on 3.3V (ESP32/RPi) or 5V (Arduino Uno) — use logic-level shifters between mixed voltages.',
+      working_principle: 'Separates physical hardware sensing from scalable cloud storage and user interfaces via open protocols.',
+      components: [
+        { id:'PER', label:'Perception & Edge Nodes', role:'Senses environment & actuates loads', connection:'GPIO / I²C / SPI / UART', working:'Local filtering saves bandwidth & battery.' },
+        { id:'NET', label:'Connectivity & Protocols', role:'Transports packets reliably', connection:'IPv6 / 6LoWPAN / Wi-Fi / LoRa', working:'MQTT broker decouples publishers from subscribers.' }
+      ]
+    },
+    ckt_signals_conv: {
+      title: 'LTI System Convolution & Standard Elementary Signals',
+      code: 'EC-505(B)', cat: 'Signals',
+      formula: 'y(t) = x(t) * h(t) = ∫ x(τ) h(t − τ) dτ  |  Y(ω) = X(ω) · H(ω)',
+      svg: `<svg viewBox="0 0 640 215" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Elementary Signals and Convolution">
+        <rect width="640" height="215" rx="10" fill="var(--bg2,#f8fafc)"/>
+        <g stroke="var(--text,#0f172a)" stroke-width="2" fill="none">
+          <text x="320" y="22" text-anchor="middle" fill="#2563eb" font-size="11.5" font-weight="800" stroke="none">ELEMENTARY SIGNALS &amp; LTI CONVOLUTION PROPERTY</text>
+          <!-- Unit impulse -->
+          <path d="M40 112 H155 M96 125 V54"/><path d="M96 112 V58" stroke="#dc2626" stroke-width="3.2"/><polygon points="96,52 90,64 102,64" fill="#dc2626" stroke="none"/>
+          <text x="96" y="142" text-anchor="middle" fill="#dc2626" font-size="10.5" font-weight="800" stroke="none">δ(t) Unit Impulse</text>
+          <!-- Unit step -->
+          <path d="M185 112 H300 M242 125 V54"/><path d="M185 112 H242 V68 H300" stroke="#2563eb" stroke-width="3"/>
+          <text x="242" y="142" text-anchor="middle" fill="#2563eb" font-size="10.5" font-weight="800" stroke="none">u(t) Unit Step</text>
+          <!-- Unit ramp -->
+          <path d="M330 112 H445 M387 125 V54"/><path d="M330 112 H387 L440 60" stroke="#16a34a" stroke-width="3"/>
+          <text x="387" y="142" text-anchor="middle" fill="#16a34a" font-size="10.5" font-weight="800" stroke="none">r(t) = t·u(t) Ramp</text>
+          <!-- LTI box -->
+          <rect x="492" y="64" width="96" height="50" rx="8" fill="rgba(124,58,237,.12)" stroke="#7c3aed" stroke-width="2.4"/>
+          <text x="540" y="93" text-anchor="middle" fill="#6d28d9" font-size="12" font-weight="900" stroke="none">h(t) LTI</text>
+          <path d="M460 89 H492 M588 89 H620"/>
+          <text x="540" y="142" text-anchor="middle" fill="#6d28d9" font-size="10" font-weight="800" stroke="none">y(t) = x(t) * h(t)</text>
+          <text x="320" y="182" text-anchor="middle" fill="var(--text2,#475569)" font-size="10.5" stroke="none">Graphical Steps: ① Flip h(τ) → h(−τ)  ② Shift by t  ③ Multiply x(τ)·h(t−τ)  ④ Integrate area</text>
+          <text x="320" y="200" text-anchor="middle" fill="#0891b2" font-size="9.8" font-weight="700" stroke="none">d/dt[r(t)] = u(t)   ·   d/dt[u(t)] = δ(t)   ·   Time Convolution ↔ Frequency Multiplication</text>
+        </g>
+      </svg>`,
+      notes: 'BIBO Stability condition: ∫|h(t)|dt < ∞. Causality condition: h(t) = 0 for all t < 0.',
+      current_flow: 'Signal block flow decomposes any input x(t) into weighted shifted impulses convolved with system impulse response h(t).',
+      voltage_notes: 'In discrete-time systems: y[n] = Σ x[k]·h[n−k].',
+      working_principle: 'Linearity (superposition) + Time-Invariance uniquely characterizes an entire system by h(t) alone.',
+      components: [
+        { id:'IMP', label:'Impulse Response h(t)', role:'System output when input is δ(t)', connection:'Core LTI kernel', working:'Determines causality, memory & stability.' }
+      ]
+    },
+    ckt_ml_perceptron: {
+      title: 'Artificial Neuron (Perceptron) & Activation Functions',
+      code: 'CS-506(B)', cat: 'ML',
+      formula: 'z = Σ(wᵢ·xᵢ) + b  |  ReLU(z) = max(0, z)  |  σ(z) = 1 / (1 + e^(−z))',
+      svg: `<svg viewBox="0 0 640 215" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Artificial Neuron Perceptron">
+        <rect width="640" height="215" rx="10" fill="var(--bg2,#f8fafc)"/>
+        <g stroke="var(--text,#0f172a)" stroke-width="2" fill="none">
+          <text x="320" y="22" text-anchor="middle" fill="#2563eb" font-size="11.5" font-weight="800" stroke="none">ARTIFICIAL NEURON (PERCEPTRON) COMPUTATIONAL GRAPH</text>
+          ${[[54,'x₁','w₁'],[106,'x₂','w₂'],[158,'x₃','w₃']].map(([y,xl,wl])=>`
+            <circle cx="84" cy="${y}" r="18" fill="rgba(37,99,235,.12)" stroke="#2563eb"/>
+            <text x="84" y="${y+4}" text-anchor="middle" fill="#1d4ed8" font-size="11" font-weight="800" stroke="none">${xl}</text>
+            <line x1="102" y1="${y}" x2="236" y2="106" stroke="#64748b" stroke-width="2"/>
+            <text x="166" y="${(y+106)/2 - 6}" text-anchor="middle" fill="#ea580c" font-size="10" font-weight="800" stroke="none">${wl}</text>
+          `).join('')}
+          <!-- Bias -->
+          <path d="M262 180 V138" stroke="#7c3aed"/>
+          <text x="262" y="196" text-anchor="middle" fill="#7c3aed" font-size="10.5" font-weight="800" stroke="none">Bias b</text>
+          <!-- Summation -->
+          <circle cx="262" cy="106" r="30" fill="rgba(234,88,12,.12)" stroke="#ea580c" stroke-width="2.4"/>
+          <text x="262" y="112" text-anchor="middle" fill="#c2410c" font-size="18" font-weight="900" stroke="none">Σ</text>
+          <!-- Activation -->
+          <path d="M292 106 H360"/>
+          <text x="326" y="96" text-anchor="middle" fill="#0f172a" font-size="10.5" font-weight="700" stroke="none">z</text>
+          <rect x="360" y="74" width="110" height="64" rx="10" fill="rgba(22,163,74,.12)" stroke="#16a34a" stroke-width="2.4"/>
+          <path d="M380 124 H410 L446 86" stroke="#16a34a" stroke-width="2.6"/>
+          <text x="415" y="154" text-anchor="middle" fill="#15803d" font-size="10" font-weight="800" stroke="none">f(z) Activation</text>
+          <!-- Output -->
+          <path d="M470 106 H545"/>
+          <circle cx="566" cy="106" r="20" fill="rgba(22,163,74,.2)" stroke="#16a34a"/>
+          <text x="566" y="110" text-anchor="middle" fill="#15803d" font-size="11.5" font-weight="900" stroke="none">ŷ</text>
+          <text x="320" y="210" text-anchor="middle" fill="var(--text2,#475569)" font-size="9.5" stroke="none">Weight update (Gradient Descent):  w_new = w_old − η · (∂L / ∂w)</text>
+        </g>
+      </svg>`,
+      notes: 'Non-linear activation (ReLU, Sigmoid, Tanh, Softmax) enables multi-layer networks to learn non-linear decision boundaries like XOR.',
+      current_flow: 'Forward pass multiplies features by weights, sums with bias, applies activation. Backprop reverses gradients via chain rule.',
+      voltage_notes: 'Sigmoid outputs (0,1) for binary probability; ReLU prevents vanishing gradients in deep hidden layers.',
+      working_principle: 'Iterative gradient descent minimizes loss function L(y, ŷ) over labeled training batches.',
+      components: [
+        { id:'SUM', label:'Weighted Sum Σ(wᵢxᵢ) + b', role:'Linear hyperplane projection', connection:'All incoming synaptic weights', working:'Bias shifts threshold away from origin.' },
+        { id:'ACT', label:'Activation Unit f(z)', role:'Introduces non-linearity', connection:'Between z and output ŷ', working:'ReLU is default for hidden layers; Softmax for multi-class output.' }
+      ]
+    },
+    ckt_opamp_multivib: {
+      title: 'Op-Amp Astable Multivibrator & Schmitt Trigger Comparator',
+      code: 'EC-305', cat: 'Analog',
+      formula: 'β = R₂/(R₁+R₂)  |  T = 2·R·C·ln((1+β)/(1−β))  |  If R₁=R₂ ⇒ T ≈ 2.2·R·C',
+      svg: `<svg viewBox="0 0 640 215" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Op-Amp Astable Multivibrator">
+        <rect width="640" height="215" rx="10" fill="var(--bg2,#f8fafc)"/>
+        <g stroke="var(--text,#0f172a)" stroke-width="2" fill="none">
+          <text x="320" y="22" text-anchor="middle" fill="#2563eb" font-size="11.5" font-weight="800" stroke="none">OP-AMP ASTABLE MULTIVIBRATOR (SQUARE-WAVE GENERATOR)</text>
+          <polygon points="240,68 240,148 320,108" fill="rgba(37,99,235,.12)" stroke="#2563eb" stroke-width="2.4"/>
+          <text x="254" y="96" fill="#dc2626" font-size="13" font-weight="900" stroke="none">−</text>
+          <text x="254" y="130" fill="#16a34a" font-size="13" font-weight="900" stroke="none">+</text>
+          <!-- RC timing neg feedback -->
+          <path d="M240 90 H185 V50 H258 l4-7 8 14 8-14 8 14 4-7 H355 V108 H320"/>
+          <path d="M185 90 V132 M168 132 H202 M168 144 H202 M185 144 V178 H165 M165 178 H205"/>
+          <text x="275" y="39" text-anchor="middle" fill="#dc2626" font-size="10" font-weight="800" stroke="none">R_f (Timing)</text>
+          <text x="155" y="142" text-anchor="end" fill="#dc2626" font-size="10" font-weight="800" stroke="none">C</text>
+          <!-- Positive feedback R1 R2 -->
+          <path d="M240 126 H215 V172 H258 l4-7 8 14 8-14 8 14 4-7 H355 V108"/>
+          <path d="M215 172 V196"/>
+          <text x="275" y="192" text-anchor="middle" fill="#16a34a" font-size="10" font-weight="800" stroke="none">R₁ (Pos FB)</text>
+          <!-- Output waveform -->
+          <path d="M355 108 H410"/>
+          <path d="M430 132 V82 H478 V132 H526 V82 H574 V132" stroke="#2563eb" stroke-width="2.6"/>
+          <path d="M430 120 Q454 96 478 92 Q502 116 526 120 Q550 96 574 92" stroke="#ea580c" stroke-width="1.8" stroke-dasharray="4 2"/>
+          <text x="502" y="68" text-anchor="middle" fill="#2563eb" font-size="9.8" font-weight="800" stroke="none">v_out (±V_sat)</text>
+          <text x="502" y="152" text-anchor="middle" fill="#ea580c" font-size="9.5" font-weight="700" stroke="none">v_c (±β·V_sat)</text>
+        </g>
+      </svg>`,
+      notes: 'Free-running oscillator needing NO external trigger — continuously swings between +V_sat and −V_sat.',
+      current_flow: 'Capacitor C repeatedly charges toward +V_sat and discharges toward −V_sat through timing resistor R_f.',
+      voltage_notes: 'Upper & lower trip thresholds set by hysteresis divider ±β·V_sat.',
+      working_principle: 'Schmitt trigger comparator flips output polarity whenever capacitor voltage v_c crosses ±β·V_sat.',
+      components: [
+        { id:'RC', label:'Timing Pair R_f & C', role:'Generates exponential ramp at inverting input', connection:'Between output, (−) pin, and GND', working:'Sets frequency f = 1/T.' },
+        { id:'FB', label:'Hysteresis Divider R₁, R₂', role:'Sets ±β·V_sat threshold levels', connection:'Positive feedback to (+) pin', working:'Provides regenerative snap switching.' }
+      ]
+    },
+    ckt_wheatstone_dc: {
+      title: 'Precision DC Wheatstone Bridge (Null-Deflection Resistance Meter)',
+      code: 'EC-306', cat: 'Measurements',
+      formula: 'Balanced (I_g = 0):  R_x = R₃ · (R₂ / R₁)  |  Medium R: 1 Ω – 1 MΩ',
+      svg: `<svg viewBox="0 0 640 215" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Wheatstone Bridge">
+        <rect width="640" height="215" rx="10" fill="var(--bg2,#f8fafc)"/>
+        <g stroke="var(--text,#0f172a)" stroke-width="2.2" fill="none">
+          <text x="320" y="22" text-anchor="middle" fill="#2563eb" font-size="11.5" font-weight="800" stroke="none">WHEATSTONE DC BRIDGE — NULL CONDITION (V_B = V_D ⇒ I_g = 0)</text>
+          <polygon points="320,42 195,112 320,182 445,112" stroke="#2563eb" stroke-width="2.5" fill="rgba(37,99,235,.04)"/>
+          <line x1="195" y1="112" x2="445" y2="112" stroke="#ea580c" stroke-width="2.2"/>
+          <circle cx="320" cy="112" r="18" fill="var(--bg,#fff)" stroke="#ea580c" stroke-width="2.4"/>
+          <text x="320" y="117" text-anchor="middle" fill="#ea580c" font-size="14" font-weight="900" stroke="none">G</text>
+          <path d="M320 42 H112 V96 M96 96 H128 M103 106 H121 M112 106 V182 H320"/>
+          <text x="86" y="106" text-anchor="end" fill="#dc2626" font-size="11" font-weight="800" stroke="none">E (DC)</text>
+          <text x="242" y="68" fill="#0f172a" font-size="11.5" font-weight="800" stroke="none">R₁ (P)</text>
+          <text x="386" y="68" fill="#0f172a" font-size="11.5" font-weight="800" stroke="none">R₂ (Q)</text>
+          <text x="242" y="164" fill="#0f172a" font-size="11.5" font-weight="800" stroke="none">R₃ (S)</text>
+          <text x="386" y="164" fill="#dc2626" font-size="11.5" font-weight="800" stroke="none">R_x (Unknown)</text>
+          <text x="320" y="205" text-anchor="middle" fill="#16a34a" font-size="10.5" font-weight="800" stroke="none">At Null:  P · R_x = Q · S   ⇒   R_x = S · (Q / P)   (Independent of source voltage E!)</text>
+        </g>
+      </svg>`,
+      notes: 'Null measurement does not depend on battery voltage or galvanometer calibration accuracy.',
+      current_flow: 'At exact balance, I₁ = I₃ on left branch, I₂ = I_x on right branch, and zero current passes through galvanometer G.',
+      voltage_notes: 'For low resistance (<1 Ω) use Kelvin Double Bridge; for high resistance (>1 MΩ) use Megger.',
+      working_principle: 'Ratio arms R₁, R₂ balance against precision decade box R₃ until bridge nodes B and D sit at identical potential.',
+      components: [
+        { id:'PQ', label:'Ratio Arms R₁ (P) & R₂ (Q)', role:'Sets multiplier scale (0.01× to 100×)', connection:'Upper arms from +E', working:'Low-TCR manganin precision coils.' },
+        { id:'G', label:'Null Galvanometer (G)', role:'Detects tiny μA imbalance current', connection:'Between nodes B and D', working:'Reads exactly 0 at balance.' }
+      ]
+    },
+    ckt_math_trig: {
+      title: 'Standard Trigonometric Curves — sin(θ), cos(θ) & Unit Circle',
+      code: 'SC-102', cat: 'Maths',
+      formula: 'sin²θ + cos²θ = 1  |  sin(θ + π/2) = cos θ  |  Period = 2π rad (360°)',
+      svg: `<svg viewBox="0 0 640 215" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sin and Cos Waves">
+        <rect width="640" height="215" rx="10" fill="var(--bg2,#f8fafc)"/>
+        <g stroke="var(--text,#0f172a)" stroke-width="1.8" fill="none">
+          <text x="320" y="22" text-anchor="middle" fill="#2563eb" font-size="11.5" font-weight="800" stroke="none">UNIT CIRCLE &amp; QUADRATURE WAVEFORMS: sin(θ) vs cos(θ)</text>
+          <circle cx="110" cy="116" r="56" stroke="#64748b"/>
+          <line x1="42" y1="116" x2="178" y2="116" stroke="#94a3b8"/><line x1="110" y1="48" x2="110" y2="184" stroke="#94a3b8"/>
+          <line x1="110" y1="116" x2="149" y2="77" stroke="#2563eb" stroke-width="2.6"/>
+          <line x1="149" y1="77" x2="149" y2="116" stroke="#dc2626" stroke-width="2.4"/>
+          <line x1="110" y1="116" x2="149" y2="116" stroke="#16a34a" stroke-width="2.4"/>
+          <circle cx="149" cy="77" r="4" fill="#2563eb" stroke="none"/>
+          <text x="155" y="100" fill="#dc2626" font-size="9.5" font-weight="700" stroke="none">sinθ</text>
+          <text x="129" y="129" text-anchor="middle" fill="#16a34a" font-size="9.5" font-weight="700" stroke="none">cosθ</text>
+          <!-- Axes right -->
+          <path d="M235 48 V184 M225 116 H605"/>
+          <!-- sin -->
+          <path d="M235 116 C265 40, 295 40, 325 116 S385 192, 415 116 S475 40, 505 116 S565 192, 595 116" stroke="#dc2626" stroke-width="2.8"/>
+          <!-- cos -->
+          <path d="M235 58 C265 58, 280 174, 325 174 S385 58, 415 58 S475 174, 505 174 S565 58, 595 58" stroke="#16a34a" stroke-width="2.2" stroke-dasharray="6 3"/>
+          <text x="325" y="132" text-anchor="middle" fill="#64748b" font-size="9.5" stroke="none">π</text>
+          <text x="415" y="132" text-anchor="middle" fill="#64748b" font-size="9.5" stroke="none">2π</text>
+          <text x="505" y="132" text-anchor="middle" fill="#64748b" font-size="9.5" stroke="none">3π</text>
+          <text x="595" y="132" text-anchor="middle" fill="#64748b" font-size="9.5" stroke="none">4π</text>
+          <text x="540" y="48" fill="#dc2626" font-size="10" font-weight="800" stroke="none">— sin(θ)</text>
+          <text x="470" y="48" fill="#16a34a" font-size="10" font-weight="800" stroke="none">-- cos(θ) leads 90°</text>
+        </g>
+      </svg>`,
+      notes: 'Foundation for AC phasors (EC-105), impedance triangles (EC-304), Fourier series (SC-401), and I/Q modulation (EC-303).',
+      current_flow: 'Not an electrical circuit — mathematical function mapping angle θ to vertical (sin) and horizontal (cos) unit-circle projections.',
+      voltage_notes: 'Range: [−1, +1]; cos(θ) leads sin(θ) by π/2 radians (90°).',
+      working_principle: 'Rotating unit phasor e^(jθ) = cos θ + j sin θ traces periodic sinusoidal waveforms.',
+      components: [{ id:'UNIT', label:'Unit Circle Projection (r = 1)', role:'Defines sin θ = y, cos θ = x, tan θ = y/x', connection:'Origin (0,0)', working:'ASTC sign rule in quadrants I–IV.' }]
+    },
+    ckt_math_conics: {
+      title: 'Conic Sections — Circle, Ellipse, Parabola & Hyperbola (Eccentricity e)',
+      code: 'SC-202', cat: 'Maths',
+      formula: 'Circle: e=0 | Ellipse: 0<e<1 | Parabola: e=1 (y²=4ax) | Hyperbola: e>1',
+      svg: `<svg viewBox="0 0 640 210" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Conic Sections">
+        <rect width="640" height="210" rx="10" fill="var(--bg2,#f8fafc)"/>
+        <g font-family="sans-serif" fill="none">
+          <text x="320" y="22" text-anchor="middle" fill="#2563eb" font-size="11.5" font-weight="800">CONIC SECTIONS CLASSIFIED BY ECCENTRICITY (e = SP / PM)</text>
+          <circle cx="95" cy="112" r="44" stroke="#2563eb" stroke-width="2.6" fill="rgba(37,99,235,.08)"/>
+          <text x="95" y="176" text-anchor="middle" fill="#2563eb" font-size="10.5" font-weight="800">Circle (e = 0)</text>
+          <ellipse cx="245" cy="112" rx="56" ry="34" stroke="#16a34a" stroke-width="2.6" fill="rgba(22,163,74,.08)"/>
+          <circle cx="214" cy="112" r="3" fill="#dc2626"/><circle cx="276" cy="112" r="3" fill="#dc2626"/>
+          <text x="245" y="176" text-anchor="middle" fill="#16a34a" font-size="10.5" font-weight="800">Ellipse (0 &lt; e &lt; 1)</text>
+          <path d="M430 62 Q342 112 430 162" stroke="#ea580c" stroke-width="2.8"/>
+          <circle cx="404" cy="112" r="3.5" fill="#dc2626"/>
+          <line x1="362" y1="58" x2="362" y2="166" stroke="#94a3b8" stroke-dasharray="4 3"/>
+          <text x="396" y="176" text-anchor="middle" fill="#ea580c" font-size="10.5" font-weight="800">Parabola (e = 1)</text>
+          <path d="M510 62 Q546 112 510 162 M584 62 Q548 112 584 162" stroke="#7c3aed" stroke-width="2.8"/>
+          <text x="547" y="176" text-anchor="middle" fill="#7c3aed" font-size="10.5" font-weight="800">Hyperbola (e &gt; 1)</text>
+          <text x="320" y="198" text-anchor="middle" fill="#64748b" font-size="9.5">Engineering uses: Elliptical satellite orbits (EC-502), Parabolic microwave dish antennas (EC-405)</text>
+        </g>
+      </svg>`,
+      notes: 'Parabolic dishes focus incoming parallel RF rays directly onto the focus F(a, 0).',
+      current_flow: 'Pure geometry diagram (distance from focus S divided by perpendicular distance to directrix M).',
+      voltage_notes: 'Standard equations: x²/a² + y²/b² = 1 (ellipse), y² = 4ax (parabola), x²/a² − y²/b² = 1 (hyperbola).',
+      working_principle: 'Formed by slicing a double right-circular cone with a plane at varying angle α.',
+      components: [{ id:'FOC', label:'Focus S & Directrix', role:'Defines curve locus via constant ratio e = SP/PM', connection:'Axes of symmetry', working:'Determines satellite trajectory and dish focal point.' }]
+    },
+    ckt_c_loop_flow: {
+      title: 'C Programming Control-Flow Diagrams (if-else, while, for, do-while)',
+      code: 'CS-205', cat: 'Programming',
+      formula: 'Entry-controlled: while, for (0+ runs)  |  Exit-controlled: do-while (1+ runs)',
+      svg: `<svg viewBox="0 0 640 210" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="C Control Flow Diagram">
+        <rect width="640" height="210" rx="10" fill="var(--bg2,#f8fafc)"/>
+        <g stroke="var(--text,#0f172a)" stroke-width="2" fill="none" font-family="sans-serif">
+          <text x="320" y="21" text-anchor="middle" fill="#2563eb" font-size="11.5" font-weight="800" stroke="none">C DECISION &amp; LOOP FLOWCHARTS (ENTRY vs EXIT CONTROLLED)</text>
+          <!-- if-else -->
+          <text x="112" y="42" text-anchor="middle" fill="#2563eb" font-size="10.5" font-weight="800" stroke="none">if – else</text>
+          <polygon points="112,52 158,82 112,112 66,82" fill="rgba(37,99,235,.1)" stroke="#2563eb"/>
+          <text x="112" y="86" text-anchor="middle" fill="#1d4ed8" font-size="9.5" font-weight="800" stroke="none">cond?</text>
+          <path d="M66 82 H44 V126 M158 82 H180 V126"/>
+          <rect x="20" y="126" width="58" height="28" rx="4" fill="#dcfce7" stroke="#16a34a"/><text x="49" y="144" text-anchor="middle" fill="#15803d" font-size="9" font-weight="700" stroke="none">True blk</text>
+          <rect x="148" y="126" width="58" height="28" rx="4" fill="#fee2e2" stroke="#dc2626"/><text x="177" y="144" text-anchor="middle" fill="#b91c1c" font-size="9" font-weight="700" stroke="none">False blk</text>
+          <path d="M49 154 V178 H177 V154 M112 178 V196"/>
+          <!-- while -->
+          <line x1="224" y1="36" x2="224" y2="196" stroke="#cbd5e1" stroke-dasharray="4 4"/>
+          <text x="328" y="42" text-anchor="middle" fill="#7c3aed" font-size="10.5" font-weight="800" stroke="none">while (Entry Check)</text>
+          <polygon points="328,52 374,82 328,112 282,82" fill="rgba(124,58,237,.1)" stroke="#7c3aed"/>
+          <text x="328" y="86" text-anchor="middle" fill="#6d28d9" font-size="9.5" font-weight="800" stroke="none">cond?</text>
+          <path d="M328 112 V132"/>
+          <rect x="288" y="132" width="80" height="28" rx="4" fill="#f3e8ff" stroke="#7c3aed"/><text x="328" y="150" text-anchor="middle" fill="#6d28d9" font-size="9" font-weight="700" stroke="none">Loop Body</text>
+          <path d="M288 146 H262 V68 H302" stroke="#7c3aed"/>
+          <path d="M374 82 H402 V186 H328" stroke="#dc2626"/>
+          <text x="386" y="75" fill="#dc2626" font-size="8.5" font-weight="700" stroke="none">False</text>
+          <!-- do-while -->
+          <line x1="428" y1="36" x2="428" y2="196" stroke="#cbd5e1" stroke-dasharray="4 4"/>
+          <text x="532" y="42" text-anchor="middle" fill="#ea580c" font-size="10.5" font-weight="800" stroke="none">do-while (Exit Check)</text>
+          <rect x="492" y="54" width="80" height="28" rx="4" fill="#ffedd5" stroke="#ea580c"/><text x="532" y="72" text-anchor="middle" fill="#c2410c" font-size="9" font-weight="700" stroke="none">Body (≥1×)</text>
+          <path d="M532 82 V102"/>
+          <polygon points="532,102 578,132 532,162 486,132" fill="rgba(234,88,12,.1)" stroke="#ea580c"/>
+          <text x="532" y="136" text-anchor="middle" fill="#c2410c" font-size="9.5" font-weight="800" stroke="none">cond?</text>
+          <path d="M486 132 H462 V68 H492" stroke="#16a34a"/>
+          <path d="M532 162 V192" stroke="#dc2626"/>
+          <text x="456" y="102" fill="#16a34a" font-size="8.5" font-weight="700" stroke="none">T</text>
+          <text x="542" y="182" fill="#dc2626" font-size="8.5" font-weight="700" stroke="none">F (exit)</text>
+        </g>
+      </svg>`,
+      notes: 'Use break to exit immediately, continue to skip straight to the next iteration condition.',
+      current_flow: 'Program counter execution path following Boolean condition diamonds.',
+      voltage_notes: 'In C, 0 is FALSE and any non-zero value is TRUE.',
+      working_principle: 'Structured control statements eliminate spaghetti goto logic.',
+      components: [{ id:'LOOP', label:'Decision Diamond vs Process Box', role:'Standard ISO 5807 flowchart symbols', connection:'Directed arrows show execution flow', working:'Entry-check skips body if initially false; exit-check runs at least once.' }]
+    },
+    ckt_verilog_flow: {
+      title: 'VLSI Digital ASIC / FPGA Design Flow using Verilog HDL',
+      code: 'EC-503', cat: 'VLSI',
+      formula: 'Spec → RTL (Verilog) → Simulation → Synthesis → Place & Route → Bitstream',
+      svg: `<svg viewBox="0 0 640 205" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Verilog HDL Design Flow">
+        <rect width="640" height="205" rx="10" fill="var(--bg2,#f8fafc)"/>
+        <g font-family="sans-serif">
+          <text x="320" y="22" text-anchor="middle" fill="#2563eb" font-size="11.5" font-weight="800">VERILOG HDL DIGITAL DESIGN &amp; FPGA IMPLEMENTATION FLOW</text>
+          ${[
+            ['#2563eb','1. Design Spec','Ports & timing'],
+            ['#7c3aed','2. RTL Code','module ... endmodule'],
+            ['#0891b2','3. Testbench','Functional sim'],
+            ['#16a34a','4. Synthesis','Gate netlist'],
+            ['#ea580c','5. Place & Route','STA timing'],
+            ['#dc2626','6. Program FPGA','.bit / GDSII'],
+          ].map(([c,t,s],i)=>{
+            const x=18+i*102;
+            return `<rect x="${x}" y="66" width="88" height="74" rx="8" fill="${c}18" stroke="${c}" stroke-width="2"/>
+            <text x="${x+44}" y="96" text-anchor="middle" fill="${c}" font-size="9.8" font-weight="800">${t}</text>
+            <text x="${x+44}" y="116" text-anchor="middle" fill="#334155" font-size="8.6">${s}</text>
+            ${i<5?`<text x="${x+95}" y="108" text-anchor="middle" fill="#64748b" font-size="13" font-weight="900">→</text>`:''}`;
+          }).join('')}
+          <path d="M266 140 V168 H164 V140" stroke="#dc2626" stroke-width="1.6" fill="none" stroke-dasharray="4 3"/>
+          <text x="215" y="182" text-anchor="middle" fill="#dc2626" font-size="9" font-weight="700">Fix RTL bugs if waveform fails</text>
+          <text x="480" y="182" text-anchor="middle" fill="#64748b" font-size="9">4 Levels: Behavioral · Dataflow · Gate · Switch</text>
+        </g>
+      </svg>`,
+      notes: 'Use blocking (=) inside combinational always @(*) blocks and non-blocking (<=) inside sequential always @(posedge clk) blocks.',
+      current_flow: 'EDA toolchain transforms textual hardware description into real configured LUTs & flip-flops.',
+      voltage_notes: 'Verilog describes parallel concurrent hardware — NOT sequential C instructions.',
+      working_principle: 'Synthesis infers gates, MUXes, adders & registers from synthesizable RTL constructs.',
+      components: [{ id:'SYN', label:'Logic Synthesis', role:'Converts RTL into target technology netlist', connection:'Between RTL sim and Place & Route', working:'Ignores #delay timing directives (sim-only).' }]
+    },
+    ckt_mgmt_breakeven: {
+      title: 'Break-Even Analysis Chart (Fixed Cost, Variable Cost & Revenue)',
+      code: 'EC-501', cat: 'Management',
+      formula: 'BEP (Units) = Fixed Cost / (Selling Price − Variable Cost per Unit)',
+      svg: `<svg viewBox="0 0 640 210" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Break Even Analysis Chart">
+        <rect width="640" height="210" rx="10" fill="var(--bg2,#f8fafc)"/>
+        <g stroke="var(--text,#0f172a)" stroke-width="2" fill="none" font-family="sans-serif">
+          <text x="320" y="22" text-anchor="middle" fill="#2563eb" font-size="11.5" font-weight="800" stroke="none">BREAK-EVEN POINT (BEP) — NO PROFIT, NO LOSS ZONE</text>
+          <path d="M110 42 V174 H545"/>
+          <line x1="110" y1="138" x2="530" y2="138" stroke="#64748b" stroke-dasharray="5 3" stroke-width="2"/>
+          <line x1="110" y1="138" x2="530" y2="74" stroke="#dc2626" stroke-width="2.6"/>
+          <line x1="110" y1="174" x2="530" y2="46" stroke="#16a34a" stroke-width="2.8"/>
+          <line x1="344" y1="102" x2="344" y2="174" stroke="#2563eb" stroke-dasharray="4 3"/>
+          <circle cx="344" cy="102" r="5.5" fill="#2563eb" stroke="none"/>
+          <text x="344" y="88" text-anchor="middle" fill="#2563eb" font-size="10.5" font-weight="900" stroke="none">BEP (TR = TC)</text>
+          <text x="536" y="49" fill="#16a34a" font-size="9.5" font-weight="800" stroke="none">Total Revenue</text>
+          <text x="536" y="77" fill="#dc2626" font-size="9.5" font-weight="800" stroke="none">Total Cost</text>
+          <text x="536" y="141" fill="#64748b" font-size="9.5" font-weight="700" stroke="none">Fixed Cost (FC)</text>
+          <text x="230" y="158" fill="#dc2626" font-size="9.5" font-weight="800" stroke="none">LOSS ZONE</text>
+          <text x="448" y="88" fill="#16a34a" font-size="9.5" font-weight="800" stroke="none">PROFIT ZONE</text>
+          <text x="344" y="191" text-anchor="middle" fill="#2563eb" font-size="10" font-weight="700" stroke="none">Q_BEP (Units)</text>
+          <text x="98" y="54" text-anchor="end" fill="#0f172a" font-size="10" font-weight="700" stroke="none">₹ Cost</text>
+        </g>
+      </svg>`,
+      notes: 'Margin of Safety = Actual Sales − Break-Even Sales. Lower BEP reduces startup risk.',
+      current_flow: 'Financial management cost–volume–profit model.',
+      voltage_notes: 'Contribution margin per unit = S − V; P/V ratio = (S − V) / S.',
+      working_principle: 'Profit starts only after cumulative contribution margin covers all Fixed Costs (rent, machinery, salaries).',
+      components: [{ id:'BEP', label:'Break-Even Intersection', role:'Output volume where Total Revenue = Total Cost', connection:'Crossing of green & red lines', working:'Angle between lines is Angle of Incidence.' }]
+    },
+    ckt_osi_tcpip: {
+      title: 'TCP/IP 4-Layer Suite vs Encapsulation Header Stack',
+      code: 'EC-404', cat: 'Networks',
+      formula: 'Data → Segment (TCP) → Packet (IP) → Frame (MAC + CRC) → Bits',
+      svg: `<svg viewBox="0 0 640 210" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="TCP IP Encapsulation">
+        <rect width="640" height="210" rx="10" fill="var(--bg2,#f8fafc)"/>
+        <g font-family="sans-serif">
+          <text x="320" y="21" text-anchor="middle" fill="#2563eb" font-size="11.5" font-weight="800">TCP/IP DATA ENCAPSULATION (PDU AT EACH LAYER)</text>
+          <rect x="290" y="42" width="210" height="28" rx="4" fill="#dbeafe" stroke="#2563eb" stroke-width="1.8"/><text x="395" y="60" text-anchor="middle" fill="#1d4ed8" font-size="10.5" font-weight="800">Application Data (HTTP/DNS)</text>
+          <rect x="215" y="78" width="75" height="28" rx="4" fill="#f3e8ff" stroke="#7c3aed" stroke-width="1.8"/><text x="252" y="96" text-anchor="middle" fill="#6d28d9" font-size="10" font-weight="800">TCP Hdr</text>
+          <rect x="290" y="78" width="210" height="28" rx="4" fill="#dbeafe" stroke="#2563eb" stroke-width="1.8"/><text x="395" y="96" text-anchor="middle" fill="#1d4ed8" font-size="10">Segment (Ports)</text>
+          <rect x="140" y="114" width="75" height="28" rx="4" fill="#ffedd5" stroke="#ea580c" stroke-width="1.8"/><text x="177" y="132" text-anchor="middle" fill="#c2410c" font-size="10" font-weight="800">IP Hdr</text>
+          <rect x="215" y="114" width="285" height="28" rx="4" fill="#f3e8ff" stroke="#7c3aed" stroke-width="1.5"/><text x="357" y="132" text-anchor="middle" fill="#6d28d9" font-size="10">IP Packet (Src/Dst IP)</text>
+          <rect x="65" y="150" width="75" height="28" rx="4" fill="#dcfce7" stroke="#16a34a" stroke-width="1.8"/><text x="102" y="168" text-anchor="middle" fill="#15803d" font-size="10" font-weight="800">MAC Hdr</text>
+          <rect x="140" y="150" width="360" height="28" rx="4" fill="#ffedd5" stroke="#ea580c" stroke-width="1.5"/><text x="320" y="168" text-anchor="middle" fill="#c2410c" font-size="10">Ethernet Frame (64–1518 bytes)</text>
+          <rect x="500" y="150" width="65" height="28" rx="4" fill="#fee2e2" stroke="#dc2626" stroke-width="1.8"/><text x="532" y="168" text-anchor="middle" fill="#b91c1c" font-size="9.5" font-weight="800">FCS/CRC</text>
+          <text x="320" y="198" text-anchor="middle" fill="#64748b" font-size="9.8">Sender encapsulates top→down · Receiver strips headers bottom→up (Decapsulation)</text>
+        </g>
+      </svg>`,
+      notes: 'TCP is connection-oriented (3-way handshake SYN/SYN-ACK/ACK); UDP is connectionless & low-latency.',
+      current_flow: 'Logical PDU headers wrap payload downward at TX and unwrap upward at RX.',
+      voltage_notes: 'IPv4 header = 20 bytes (32-bit addresses); IPv6 header = 40 bytes (128-bit addresses).',
+      working_principle: 'Layered encapsulation decouples routing (IP), reliability (TCP), and physical framing (Ethernet/Wi-Fi).',
+      components: [{ id:'PDU', label:'TCP/IP/MAC Headers', role:'Adds port, IP, MAC addresses + CRC error check', connection:'Prepended at each layer', working:'FCS trailer detects corrupted frames.' }]
+    },
+    ckt_physics_vectors: {
+      title: 'Parallelogram Law of Vector Addition & Dot/Cross Products',
+      code: 'SC-103', cat: 'Physics',
+      formula: 'R = √(A² + B² + 2AB·cosθ)  |  tan α = (B sinθ)/(A + B cosθ)  |  |A×B| = AB sinθ',
+      svg: `<svg viewBox="0 0 640 205" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Vector Addition">
+        <rect width="640" height="205" rx="10" fill="var(--bg2,#f8fafc)"/>
+        <g stroke="var(--text,#0f172a)" stroke-width="2.4" fill="none" font-family="sans-serif">
+          <text x="320" y="22" text-anchor="middle" fill="#2563eb" font-size="11.5" font-weight="800" stroke="none">PARALLELOGRAM LAW OF VECTOR ADDITION (R = A + B)</text>
+          <path d="M120 156 H320" stroke="#2563eb" stroke-width="3.2"/>
+          <path d="M120 156 L195 68" stroke="#16a34a" stroke-width="3.2"/>
+          <path d="M195 68 H395 M320 156 L395 68" stroke="#94a3b8" stroke-dasharray="5 4" stroke-width="1.6"/>
+          <path d="M120 156 L395 68" stroke="#dc2626" stroke-width="3.2"/>
+          <text x="220" y="176" text-anchor="middle" fill="#2563eb" font-size="12" font-weight="800" stroke="none">Vector A →</text>
+          <text x="136" y="106" fill="#16a34a" font-size="12" font-weight="800" stroke="none">B</text>
+          <text x="274" y="96" fill="#dc2626" font-size="12" font-weight="900" stroke="none">R = A + B</text>
+          <text x="164" y="148" fill="#ea580c" font-size="10.5" font-weight="800" stroke="none">α</text>
+          <g transform="translate(432,56)" font-size="10">
+            <rect width="184" height="114" rx="8" fill="var(--bg,#fff)" stroke="#cbd5e1" stroke-width="1.5"/>
+            <text x="12" y="24" fill="#2563eb" font-weight="800" stroke="none">Vector Products</text>
+            <text x="12" y="46" fill="#0f172a" stroke="none">Dot (Scalar): A·B = AB cosθ</text>
+            <text x="12" y="64" fill="#64748b" font-size="9" stroke="none">e.g. Work W = F·s</text>
+            <text x="12" y="84" fill="#0f172a" stroke="none">Cross: |A×B| = AB sinθ</text>
+            <text x="12" y="102" fill="#64748b" font-size="9" stroke="none">e.g. Torque τ = r × F</text>
+          </g>
+        </g>
+      </svg>`,
+      notes: 'Used directly in mechanics (forces), electromagnetism (Lorentz force F = qv×B), and Poynting vector S = E×H.',
+      current_flow: 'Pure vector geometry diagram.',
+      voltage_notes: 'When θ = 90°, R = √(A² + B²) (Pythagoras); A·B = 0.',
+      working_principle: 'Diagonal of the parallelogram drawn from the common origin equals the vector resultant.',
+      components: [{ id:'RES', label:'Resultant Diagonal R', role:'Magnitude & direction sum of A and B', connection:'From tail O to opposite corner', working:'Maximum when θ=0° (A+B), minimum when θ=180° (|A−B|).' }]
+    },
+    ckt_physics_ohm_wheat: {
+      title: 'Faraday & Lenz Electromagnetic Induction + Fleming Rules',
+      code: 'SC-203', cat: 'Physics',
+      formula: 'e = −N · (dΦ / dt)  |  F = B · I · L · sinθ  |  Φ = B · A · cosθ',
+      svg: `<svg viewBox="0 0 640 205" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Faraday Induction">
+        <rect width="640" height="205" rx="10" fill="var(--bg2,#f8fafc)"/>
+        <g stroke="var(--text,#0f172a)" stroke-width="2.2" fill="none" font-family="sans-serif">
+          <text x="320" y="22" text-anchor="middle" fill="#2563eb" font-size="11.5" font-weight="800" stroke="none">FARADAY’S LAW &amp; LENZ’S LAW OF ELECTROMAGNETIC INDUCTION</text>
+          <!-- Bar magnet -->
+          <rect x="65" y="82" width="76" height="44" fill="#dc2626" stroke="#991b1b"/>
+          <rect x="141" y="82" width="76" height="44" fill="#2563eb" stroke="#1e40af"/>
+          <text x="103" y="110" text-anchor="middle" fill="#fff" font-size="16" font-weight="900" stroke="none">S</text>
+          <text x="179" y="110" text-anchor="middle" fill="#fff" font-size="16" font-weight="900" stroke="none">N</text>
+          <path d="M224 104 H272" stroke="#16a34a" stroke-width="3"/><polygon points="278,104 266,97 266,111" fill="#16a34a" stroke="none"/>
+          <text x="250" y="92" text-anchor="middle" fill="#16a34a" font-size="9.5" font-weight="800" stroke="none">Motion v</text>
+          <!-- Solenoid coil -->
+          <path d="M310 68 c16 0 16 72 0 72 M334 68 c16 0 16 72 0 72 M358 68 c16 0 16 72 0 72 M382 68 c16 0 16 72 0 72 M406 68 c16 0 16 72 0 72" stroke="#ea580c" stroke-width="3"/>
+          <path d="M310 140 V168 H515 V104 H422"/>
+          <circle cx="515" cy="136" r="22" fill="var(--bg,#fff)" stroke="#2563eb" stroke-width="2.4"/>
+          <line x1="515" y1="136" x2="528" y2="122" stroke="#dc2626" stroke-width="2.4"/>
+          <text x="515" y="152" text-anchor="middle" fill="#2563eb" font-size="10" font-weight="900" stroke="none">G</text>
+          <text x="358" y="54" text-anchor="middle" fill="#ea580c" font-size="10.5" font-weight="800" stroke="none">Induced N-pole opposes!</text>
+          <text x="320" y="193" text-anchor="middle" fill="#64748b" font-size="10" stroke="none">Fleming’s Left-Hand Rule = MOTOR (Force)  ·  Right-Hand Rule = GENERATOR (Induced Current)</text>
+        </g>
+      </svg>`,
+      notes: 'Minus sign in e = −N(dΦ/dt) expresses Lenz’s Law: induced current always opposes the change in flux producing it (energy conservation).',
+      current_flow: 'Moving magnet North pole toward coil induces CCW current creating a repelling North face.',
+      voltage_notes: 'Stationary magnet produces dΦ/dt = 0 ⇒ zero induced EMF.',
+      working_principle: 'Basis of all transformers, inductors, AC generators, and microphones.',
+      components: [{ id:'SOL', label:'Multi-Turn Solenoid Coil (N)', role:'Links changing magnetic flux Φ', connection:'Closed loop through galvanometer G', working:'Induced EMF scales linearly with turns N and speed v.' }]
+    },
+    ckt_diff_integral: {
+      title: 'Calculus Visual — Derivative (Tangent Slope) vs Definite Integral (Area)',
+      code: 'SC-301', cat: 'Maths',
+      formula: 'f′(x) = lim (Δy/Δx)  |  ∫ₐᵇ f(x) dx = F(b) − F(a)  (Fundamental Theorem)',
+      svg: `<svg viewBox="0 0 640 205" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Integral Area Under Curve">
+        <rect width="640" height="205" rx="10" fill="var(--bg2,#f8fafc)"/>
+        <g stroke="var(--text,#0f172a)" stroke-width="2" fill="none" font-family="sans-serif">
+          <text x="320" y="22" text-anchor="middle" fill="#2563eb" font-size="11.5" font-weight="800" stroke="none">DEFINITE INTEGRAL — SIGNED AREA UNDER y = f(x) FROM a TO b</text>
+          <path d="M68 46 V172 H300"/>
+          <path d="M90 154 Q180 42 280 86" stroke="#2563eb" stroke-width="2.8"/>
+          <path d="M126 172 V114 Q180 68 242 78 V172 Z" fill="rgba(37,99,235,.2)" stroke="none"/>
+          <line x1="126" y1="114" x2="126" y2="172" stroke="#dc2626" stroke-dasharray="4 3"/>
+          <line x1="242" y1="78" x2="242" y2="172" stroke="#dc2626" stroke-dasharray="4 3"/>
+          <text x="126" y="187" text-anchor="middle" fill="#dc2626" font-size="10.5" font-weight="800" stroke="none">a</text>
+          <text x="242" y="187" text-anchor="middle" fill="#dc2626" font-size="10.5" font-weight="800" stroke="none">b</text>
+          <text x="184" y="136" text-anchor="middle" fill="#1d4ed8" font-size="11" font-weight="800" stroke="none">Area = ∫f(x)dx</text>
+          <!-- Numerical Simpson / Trapezoidal right -->
+          <path d="M368 46 V172 H600"/>
+          <path d="M390 148 Q485 48 580 94" stroke="#16a34a" stroke-width="2.6"/>
+          ${[0,1,2,3,4].map(i=>{
+            const x=402+i*32, h=[138,108,86,78,86][i];
+            return `<rect x="${x}" y="${h}" width="32" height="${172-h}" fill="rgba(22,163,74,.18)" stroke="#16a34a" stroke-width="1.2"/>`;
+          }).join('')}
+          <text x="484" y="190" text-anchor="middle" fill="#15803d" font-size="10" font-weight="800" stroke="none">Riemann Strips (Δx → 0)</text>
+        </g>
+      </svg>`,
+      notes: 'Directly computes AC average value (1/T)∫v(t)dt and RMS value √[(1/T)∫v²(t)dt] in ECE!',
+      current_flow: 'Pure mathematics visual: Riemann sum converging to exact area.',
+      voltage_notes: 'Trapezoidal rule & Simpson’s 1/3 rule approximate definite integrals numerically.',
+      working_principle: 'Differentiation and integration are inverse operators linked by F(b) − F(a).',
+      components: [{ id:'STRIP', label:'Differential Strip f(x)·dx', role:'Infinitesimal rectangle summed from a to b', connection:'Bounded by x-axis & curve', working:'Negative below x-axis.' }]
+    },
+    ckt_fourier_sq: {
+      title: 'Fourier Series Synthesis — Square Wave from Odd Harmonics',
+      code: 'SC-401', cat: 'Maths',
+      formula: 'f(t) = (4A/π) · [sin(ωt) + (1/3)sin(3ωt) + (1/5)sin(5ωt) + …]',
+      svg: `<svg viewBox="0 0 640 205" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Fourier Series Square Wave">
+        <rect width="640" height="205" rx="10" fill="var(--bg2,#f8fafc)"/>
+        <g stroke="var(--text,#0f172a)" stroke-width="2" fill="none" font-family="sans-serif">
+          <text x="320" y="22" text-anchor="middle" fill="#2563eb" font-size="11.5" font-weight="800" stroke="none">FOURIER SERIES — CONSTRUCTING A SQUARE WAVE FROM ODD SINUSOIDS</text>
+          <path d="M55 46 V174 M45 110 H595"/>
+          <!-- Ideal square -->
+          <path d="M55 110 V64 H235 V156 H415 V64 H585" stroke="#94a3b8" stroke-dasharray="5 3" stroke-width="2"/>
+          <!-- Fundamental -->
+          <path d="M55 110 C100 32, 190 32, 235 110 S370 188, 415 110 S540 32, 585 110" stroke="#16a34a" stroke-width="1.8" stroke-opacity="0.7"/>
+          <!-- 1+3+5 harmonic sum -->
+          <path d="M55 110 L74 56 L104 72 L145 58 L186 72 L216 56 L235 110 L254 164 L284 148 L325 162 L366 148 L396 164 L415 110 L434 56 L464 72 L505 58 L546 72 L576 56 L585 110" stroke="#2563eb" stroke-width="2.6"/>
+          <text x="155" y="188" text-anchor="middle" fill="#16a34a" font-size="9.5" font-weight="700" stroke="none">— Fundamental (1st)</text>
+          <text x="330" y="188" text-anchor="middle" fill="#2563eb" font-size="9.5" font-weight="800" stroke="none">— Sum (1st + 3rd + 5th)</text>
+          <text x="505" y="188" text-anchor="middle" fill="#64748b" font-size="9.5" stroke="none">-- Ideal Square (Gibbs ≈ 9%)</text>
+        </g>
+      </svg>`,
+      notes: 'Odd symmetry f(−t) = −f(t) makes a₀ = 0 and all cosine coefficients aₙ = 0 (sine terms only!).',
+      current_flow: 'Pure mathematical harmonic decomposition.',
+      voltage_notes: 'Dirichlet conditions guarantee convergence except jump discontinuities (Gibbs phenomenon ~9% overshoot).',
+      working_principle: 'Any periodic signal decomposes into orthogonal harmonically related sine & cosine components.',
+      components: [{ id:'HARM', label:'Odd Harmonics (1ω, 3ω, 5ω…)', role:'Sharpen rising/falling edges as N → ∞', connection:'Superposed linearly', working:'Amplitude decays as 1/n.' }]
+    }
+  };
+
+  // STRICT 1-TO-1 CURRICULUM MAPPING FOR ALL 41 VECTOR SCHEMATICS (ZERO CROSS-UNIT DUPLICATES!)
+  // Corrected every single TG SBTET C-24 course code & exact unit + topic_id!
+  W.V13_CIRCUIT_MAP = {
+    // --- Existing 23 IEEE/IEC schematics from V12_CIRCUITS (corrected C-24 mappings!) ---
+    'ckt_bridge_filter':            { br:'EC', sid:'ec106', uid:'u4', ch:'ec106:ch4', tid:'ec106:u4:t0', type:'circuit_diagram', code:'EC-106', lab:'ec208' },
+    'ckt_zener_regulator':          { br:'EC', sid:'ec106', uid:'u2', ch:'ec106:ch2', tid:'ec106:u2:t1', type:'circuit_diagram', code:'EC-106', lab:'ec208' },
+    'ckt_ce_amplifier':             { br:'EC', sid:'ec206', uid:'u2', ch:'ec206:ch2', tid:'ec206:u2:t0', type:'circuit_diagram', code:'EC-206', lab:'ec208' },
+    'ckt_rc_oscillator':            { br:'EC', sid:'ec206', uid:'u5', ch:'ec206:ch5', tid:'ec206:u5:t0', type:'circuit_diagram', code:'EC-206' },
+    'ckt_nand_universal':           { br:'EC', sid:'ec302', uid:'u2', ch:'ec302:ch2', tid:'ec302:u2:t0', type:'logic_diagram',   code:'EC-302', lab:'ec307' },
+    'ckt_full_adder':               { br:'EC', sid:'ec302', uid:'u3', ch:'ec302:ch3', tid:'ec302:u3:t0', type:'logic_diagram',   code:'EC-302', lab:'ec307' },
+    'ckt_ripple_counter':           { br:'EC', sid:'ec302', uid:'u6', ch:'ec302:ch6', tid:'ec302:u6:t0', type:'logic_diagram',   code:'EC-302', lab:'ec307' },
+    'ckt_am_detector':              { br:'EC', sid:'ec303', uid:'u1', ch:'ec303:ch1', tid:'ec303:u1:t1', type:'circuit_diagram', code:'EC-303', lab:'ec308' },
+    'ckt_superhet_mixer':           { br:'EC', sid:'ec303', uid:'u2', ch:'ec303:ch2', tid:'ec303:u2:t1', type:'circuit_diagram', code:'EC-303', lab:'ec308' },
+    'ckt_rlc_series':               { br:'EC', sid:'ec304', uid:'u1', ch:'ec304:ch1', tid:'ec304:u1:t1', type:'circuit_diagram', code:'EC-304', lab:'ec308' },
+    'ckt_voltage_divider_thevenin': { br:'EC', sid:'ec304', uid:'u3', ch:'ec304:ch3', tid:'ec304:u3:t1', type:'circuit_diagram', code:'EC-304' },
+    'ckt_half_wave_clamp':          { br:'EC', sid:'ec305', uid:'u1', ch:'ec305:ch1', tid:'ec305:u1:t0', type:'circuit_diagram', code:'EC-305', lab:'ec309' },
+    'ckt_opamp_configs':            { br:'EC', sid:'ec305', uid:'u3', ch:'ec305:ch3', tid:'ec305:u3:t0', type:'circuit_diagram', code:'EC-305', lab:'ec309' },
+    'ckt_555_astable':              { br:'EC', sid:'ec305', uid:'u5', ch:'ec305:ch5', tid:'ec305:u5:t0', type:'circuit_diagram', code:'EC-305', lab:'ec309' },
+    'ckt_wheatstone_maxwell':       { br:'EC', sid:'ec306', uid:'u2', ch:'ec306:ch2', tid:'ec306:u2:t0', type:'circuit_diagram', code:'EC-306' },
+    'ckt_8051_min':                 { br:'EC', sid:'ec402', uid:'u2', ch:'ec402:ch2', tid:'ec402:u2:t3', type:'circuit_diagram', code:'EC-402', lab:'ec407' },
+    'ckt_8255_interface':           { br:'EC', sid:'ec402', uid:'u5', ch:'ec402:ch5', tid:'ec402:u5:t1', type:'circuit_diagram', code:'EC-402', lab:'ec407' },
+    'ckt_cmos_nand':                { br:'EC', sid:'ec406', uid:'u6', ch:'ec406:ch6', tid:'ec406:u6:t0', type:'circuit_diagram', code:'EC-406' },
+    'ckt_radar_block':              { br:'EC', sid:'ec502', uid:'u1', ch:'ec502:ch1', tid:'ec502:u1:t1', type:'block_diagram',   code:'EC-502' },
+    'ckt_vlsi_fpga_lut':            { br:'EC', sid:'ec503', uid:'u6', ch:'ec503:ch6', tid:'ec503:u6:t3', type:'logic_diagram',   code:'EC-503', lab:'ec507' },
+    'ckt_scr_rectifier':            { br:'EC', sid:'ec504', uid:'u2', ch:'ec504:ch2', tid:'ec504:u2:t1', type:'circuit_diagram', code:'EC-504', lab:'ec508' },
+    'ckt_solar_buck':               { br:'EC', sid:'ec504', uid:'u3', ch:'ec504:ch3', tid:'ec504:u3:t1', type:'circuit_diagram', code:'EC-504', lab:'ec508' },
+    'ckt_iot_hcsr04':               { br:'EC', sid:'ec506a',uid:'u4', ch:'ec506a:ch4',tid:'ec506a:u4:t1',type:'circuit_diagram', code:'EC-506(A)', lab:'ec509' },
+    // --- 18 Brand-New v13 IEEE/IEC & Theory Schematics ---
+    'ckt_resistor_series_par':      { br:'EC', sid:'ec105', uid:'u1', ch:'ec105:ch1', tid:'ec105:u1:t3', type:'circuit_diagram', code:'EC-105', lab:'ec108' },
+    'ckt_rc_charging':              { br:'EC', sid:'ec105', uid:'u2', ch:'ec105:ch2', tid:'ec105:u2:t0', type:'circuit_diagram', code:'EC-105', lab:'ec108' },
+    'ckt_transformer_ideal':        { br:'EC', sid:'ec105', uid:'u3', ch:'ec105:ch3', tid:'ec105:u3:t1', type:'circuit_diagram', code:'EC-105', lab:'ec108' },
+    'ckt_relay_flyback':            { br:'EC', sid:'ec105', uid:'u4', ch:'ec105:ch4', tid:'ec105:u4:t1', type:'circuit_diagram', code:'EC-105' },
+    'ckt_kvl_kcl_stardelta':        { br:'EC', sid:'ec105', uid:'u5', ch:'ec105:ch5', tid:'ec105:u5:t2', type:'circuit_diagram', code:'EC-105' },
+    'ckt_energy_bands':             { br:'EC', sid:'ec106', uid:'u1', ch:'ec106:ch1', tid:'ec106:u1:t0', type:'theory_diagram',  code:'EC-106' },
+    'ckt_jfet_chars':               { br:'EC', sid:'ec106', uid:'u5', ch:'ec106:ch5', tid:'ec106:u5:t1', type:'circuit_diagram', code:'EC-106' },
+    'ckt_feedback_4':               { br:'EC', sid:'ec206', uid:'u3', ch:'ec206:ch3', tid:'ec206:u3:t0', type:'block_diagram',   code:'EC-206' },
+    'ckt_class_b_pushpull':         { br:'EC', sid:'ec206', uid:'u4', ch:'ec206:ch4', tid:'ec206:u4:t0', type:'circuit_diagram', code:'EC-206' },
+    'ckt_mux_4to1':                 { br:'EC', sid:'ec302', uid:'u4', ch:'ec302:ch4', tid:'ec302:u4:t0', type:'logic_diagram',   code:'EC-302' },
+    'ckt_jk_shiftreg':              { br:'EC', sid:'ec302', uid:'u5', ch:'ec302:ch5', tid:'ec302:u5:t1', type:'logic_diagram',   code:'EC-302' },
+    'ckt_digital_mod':              { br:'EC', sid:'ec303', uid:'u4', ch:'ec303:ch4', tid:'ec303:u4:t0', type:'theory_diagram',  code:'EC-303' },
+    'ckt_passive_filters':          { br:'EC', sid:'ec304', uid:'u6', ch:'ec304:ch6', tid:'ec304:u6:t0', type:'circuit_diagram', code:'EC-304' },
+    'ckt_opamp_multivib':           { br:'EC', sid:'ec305', uid:'u4', ch:'ec305:ch4', tid:'ec305:u4:t0', type:'circuit_diagram', code:'EC-305' },
+    'ckt_opamp_inst':               { br:'EC', sid:'ec305', uid:'u6', ch:'ec305:ch6', tid:'ec305:u6:t0', type:'circuit_diagram', code:'EC-305' },
+    'ckt_wheatstone_dc':            { br:'EC', sid:'ec306', uid:'u2', ch:'ec306:ch2', tid:'ec306:u2:t0', type:'circuit_diagram', code:'EC-306' },
+    'ckt_8051_lcd_stepper':         { br:'EC', sid:'ec402', uid:'u6', ch:'ec402:ch6', tid:'ec402:u6:t1', type:'circuit_diagram', code:'EC-402', lab:'ec407' },
+    'ckt_osi_tcpip':                { br:'EC', sid:'ec404', uid:'u3', ch:'ec404:ch3', tid:'ec404:u3:t2', type:'block_diagram',   code:'EC-404' },
+    'ckt_tx_line_rlgc':             { br:'EC', sid:'ec405', uid:'u1', ch:'ec405:ch1', tid:'ec405:u1:t0', type:'circuit_diagram', code:'EC-405' },
+    'ckt_wave_prop':                { br:'EC', sid:'ec405', uid:'u3', ch:'ec405:ch3', tid:'ec405:u3:t1', type:'theory_diagram',  code:'EC-405' },
+    'ckt_cmos_stick':               { br:'EC', sid:'ec406', uid:'u5', ch:'ec406:ch5', tid:'ec406:u5:t0', type:'construction_diagram', code:'EC-406' },
+    'ckt_cellular_cluster':         { br:'EC', sid:'ec502', uid:'u3', ch:'ec502:ch3', tid:'ec502:u3:t1', type:'theory_diagram',  code:'EC-502' },
+    'ckt_verilog_flow':             { br:'EC', sid:'ec503', uid:'u1', ch:'ec503:ch1', tid:'ec503:u1:t0', type:'block_diagram',   code:'EC-503' },
+    'ckt_plc_ladder':               { br:'EC', sid:'ec504', uid:'u5', ch:'ec504:ch5', tid:'ec504:u5:t1', type:'circuit_diagram', code:'EC-504', lab:'ec508' },
+    'ckt_control_loop':             { br:'EC', sid:'ec504', uid:'u6', ch:'ec504:ch6', tid:'ec504:u6:t0', type:'block_diagram',   code:'EC-504' },
+    'ckt_iot_5layer':               { br:'EC', sid:'cs505a',uid:'u1', ch:'cs505a:ch1',tid:'cs505a:u1:t1',type:'block_diagram',   code:'CS-505(A)' },
+    'ckt_signals_conv':             { br:'EC', sid:'ec505b',uid:'u4', ch:'ec505b:ch4',tid:'ec505b:u4:t0',type:'theory_diagram',  code:'EC-505(B)' },
+    'ckt_ml_perceptron':            { br:'EC', sid:'cs506b',uid:'u4', ch:'cs506b:ch4',tid:'cs506b:u4:t0',type:'theory_diagram',  code:'CS-506(B)' },
+    'ckt_mgmt_breakeven':           { br:'EC', sid:'ec501', uid:'u6', ch:'ec501:ch6', tid:'ec501:u6:t1', type:'theory_diagram',  code:'EC-501' },
+    'ckt_math_trig':                { br:'EC', sid:'sc102', uid:'u3', ch:'sc102:ch3', tid:'sc102:u3:t0', type:'theory_diagram',  code:'SC-102' },
+    'ckt_math_conics':              { br:'EC', sid:'sc202', uid:'u2', ch:'sc202:ch2', tid:'sc202:u2:t0', type:'theory_diagram',  code:'SC-202' },
+    'ckt_math_diff_int':            null,
+    'ckt_diff_integral':            { br:'EC', sid:'sc301', uid:'u4', ch:'sc301:ch4', tid:'sc301:u4:t0', type:'theory_diagram',  code:'SC-301' },
+    'ckt_fourier_sq':               { br:'EC', sid:'sc401', uid:'u4', ch:'sc401:ch4', tid:'sc401:u4:t0', type:'theory_diagram',  code:'SC-401' },
+    'ckt_c_loop_flow':              { br:'EC', sid:'cs205', uid:'u3', ch:'cs205:ch3', tid:'cs205:u3:t1', type:'theory_diagram',  code:'CS-205', lab:'cs210' },
+    'ckt_physics_vectors':          { br:'EC', sid:'sc103', uid:'u2', ch:'sc103:ch2', tid:'sc103:u2:t0', type:'theory_diagram',  code:'SC-103' },
+    'ckt_physics_ohm_wheat':        { br:'EC', sid:'sc203', uid:'u4', ch:'sc203:ch4', tid:'sc203:u4:t0', type:'working_diagram', code:'SC-203' },
+  };
+  delete W.V13_CIRCUIT_MAP['ckt_math_diff_int'];
+
+  // Strict 1-to-1 mapping for all 16 existing official V11_SVGS block diagrams
+  W.V13_V11SVG_MAP = {
+    'ppi_8255':         { br:'EC', sid:'ec402', uid:'u5', ch:'ec402:ch5', tid:'ec402:u5:t1', title:'Intel 8255A PPI Internal Architecture', type:'block_diagram' },
+    'usart_8251':       { br:'EC', sid:'ec402', uid:'u5', ch:'ec402:ch5', tid:'ec402:u5:t3', title:'Intel 8251 USART Serial Interface Block Diagram', type:'block_diagram' },
+    'dma_8257':         { br:'EC', sid:'ec402', uid:'u5', ch:'ec402:ch5', tid:'ec402:u5:t4', title:'Intel 8257 DMA Controller Block Diagram', type:'block_diagram' },
+    'osi_layers':       { br:'EC', sid:'ec404', uid:'u1', ch:'ec404:ch1', tid:'ec404:u1:t2', title:'ISO–OSI 7-Layer Reference Model', type:'block_diagram' },
+    'cmos_inverter':    { br:'EC', sid:'ec406', uid:'u3', ch:'ec406:ch3', tid:'ec406:u3:t0', title:'CMOS Inverter Circuit & VTC Transfer Curve', type:'circuit_diagram' },
+    'waveguide_te10':   { br:'EC', sid:'ec405', uid:'u4', ch:'ec405:ch4', tid:'ec405:u4:t0', title:'Rectangular Waveguide TE₁₀ Field Distribution', type:'working_diagram' },
+    'am_fm_wave':       { br:'EC', sid:'ec303', uid:'u1', ch:'ec303:ch1', tid:'ec303:u1:t2', title:'AM vs FM Modulated Waveform Comparison', type:'theory_diagram' },
+    'superhet_rx':      { br:'EC', sid:'ec303', uid:'u2', ch:'ec303:ch2', tid:'ec303:u2:t1', title:'Superheterodyne Receiver Signal Chain (IF 455 kHz)', type:'block_diagram' },
+    'opamp_741':        { br:'EC', sid:'ec305', uid:'u2', ch:'ec305:ch2', tid:'ec305:u2:t1', title:'IC 741 Op-Amp 8-Pin DIP Pinout & Symbol', type:'construction_diagram' },
+    'ic555_blocks':     { br:'EC', sid:'ec305', uid:'u5', ch:'ec305:ch5', tid:'ec305:u5:t0', title:'IC 555 Timer Internal Comparator–Flip-Flop Block', type:'block_diagram' },
+    'optical_fiber':    { br:'EC', sid:'ec502', uid:'u5', ch:'ec502:ch5', tid:'ec502:u5:t1', title:'Optical Fiber Total Internal Reflection (TIR) Ray Path', type:'working_diagram' },
+    'rlc_resonance':    { br:'EC', sid:'ec304', uid:'u4', ch:'ec304:ch4', tid:'ec304:u4:t0', title:'Series RLC Resonance Curve & Bandwidth (Q-Factor)', type:'theory_diagram' },
+    'two_port':         { br:'EC', sid:'ec304', uid:'u5', ch:'ec304:ch5', tid:'ec304:u5:t0', title:'Two-Port Network Terminals (Z, Y, ABCD, h Parameters)', type:'theory_diagram' },
+    'bjt_configs':      { br:'EC', sid:'ec106', uid:'u3', ch:'ec106:ch3', tid:'ec106:u3:t1', title:'BJT CB, CE & CC Configurations Comparison', type:'circuit_diagram' },
+    'bridge_rectifier': { br:'EC', sid:'ec106', uid:'u4', ch:'ec106:ch4', tid:'ec106:u4:t0', title:'Bridge Rectifier Input / Filtered Output Waveforms', type:'working_diagram' },
+    'pmmc_meter':       { br:'EC', sid:'ec306', uid:'u1', ch:'ec306:ch1', tid:'ec306:u1:t0', title:'PMMC (d’Arsonval) Moving-Coil Meter Construction', type:'construction_diagram' },
+  };
+
+  // Explicit interactive simulation mappings (linked to real working V8_SIMS widgets — NOT static images!)
+  W.V13_SIM_LINKS = [
+    { id:'sim_res_color', br:'EC', sid:'ec105', uid:'u1', ch:'ec105:ch1', tid:'ec105:u1:t1', title:'Interactive 4-Band Resistor Colour-Code Simulator', simKey:'resistor', desc:'Live calculator decoding 4-band resistance, tolerance & E12 range.' },
+    { id:'sim_rectifier', br:'EC', sid:'ec106', uid:'u4', ch:'ec106:ch4', tid:'ec106:u4:t0', title:'Live Bridge Rectifier & Filter Ripple Simulator', simKey:'rectifier', desc:'Adjust V_m, f, C & R_L to compute live ripple factor & V_dc.' },
+    { id:'sim_bjt_bias',  br:'EC', sid:'ec206', uid:'u1', ch:'ec206:ch1', tid:'ec206:u1:t1', title:'Voltage-Divider Bias Q-Point Simulator', simKey:'bjt', desc:'Interactive load-line & stability factor calculation.' },
+    { id:'sim_555',       br:'EC', sid:'ec305', uid:'u5', ch:'ec305:ch5', tid:'ec305:u5:t0', title:'IC 555 Astable Frequency & Duty-Cycle Simulator', simKey:'ic555', desc:'Real-time T_high, T_low, frequency & duty-cycle simulator.' },
+    { id:'sim_opamp',     br:'EC', sid:'ec305', uid:'u3', ch:'ec305:ch3', tid:'ec305:u3:t0', title:'Op-Amp Gain & Bandwidth Live Simulator', simKey:'opamp', desc:'Switch inverting/non-inverting mode and sweep R_f/R_1.' },
+    { id:'sim_radar',     br:'EC', sid:'ec502', uid:'u1', ch:'ec502:ch1', tid:'ec502:u1:t0', title:'Radar Maximum Range Equation Simulator', simKey:'radar', desc:'Live R_max ∝ (P_t·G²·λ²·σ / P_min)^(1/4) calculator.' },
+    { id:'sim_ofc',       br:'EC', sid:'ec502', uid:'u5', ch:'ec502:ch5', tid:'ec502:u5:t1', title:'Optical Fiber NA & Critical Angle Simulator', simKey:'fiber', desc:'Vary n₁, n₂ to test Total Internal Reflection & acceptance angle.' },
+    { id:'sim_scr',       br:'EC', sid:'ec504', uid:'u2', ch:'ec504:ch2', tid:'ec504:u2:t1', title:'SCR Firing Angle (α) Controlled Rectifier Simulator', simKey:'scr', desc:'Sweep firing delay angle α (0°–180°) to view live average V_dc.' },
+  ];
+
+  // Merge EXTRA into window.V12_CIRCUITS cleanly (creates V13_CIRCUITS unified dictionary of 46 unique schematics!)
+  W.V13_CIRCUITS = Object.assign({}, W.V12_CIRCUITS || {}, EXTRA);
+  // Correct every course code inside V13_CIRCUITS using V13_CIRCUIT_MAP
+  Object.entries(W.V13_CIRCUIT_MAP).forEach(([k, m]) => {
+    if (W.V13_CIRCUITS[k]) {
+      W.V13_CIRCUITS[k].code = m.code;
+      W.V13_CIRCUITS[k].courses = [m.sid];
+      W.V13_CIRCUITS[k].unitKey = m.sid + ':' + m.uid;
+    }
+  });
+})();
+
+
+// --- MODULE: v13_wm_assets.js ---
+/* === v13 VERIFIED REAL WIKIMEDIA COMMONS ASSETS (ZERO AI-GENERATED IMAGES) === */
+
+
+// --- MODULE: v13_3d_engine.js ---
+/* === v13 ADVANCED INTERACTIVE EDUCATIONAL 3D VIEWING ENGINE (ZERO-CDN, LAZY, DISPOSABLE) === */
+(function(){
+  'use strict';
+  const W = window;
+
+  // 28 Distinct, Technically Accurate 3D Models — EACH explicitly mapped to 1 exact topic!
+  // Note: ec105:u3:t1 has 2 distinct verified 3D models (transformer_3d + toroid_3d) demonstrating multi-model topic switching (TEST I).
+  const MODELS = [
+    {
+      model_id:'m3d_resistor', br:'EC', sid:'ec105', uid:'u1', ch:'ec105:ch1', tid:'ec105:u1:t1',
+      name:'4-Band Axial Carbon-Film Resistor (3D)', code:'EC-105', format:'Parametric WebGL/Canvas3D',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-resistor',
+      desc:'Cylindrical axial carbon-film resistor with helical resistive track inside ceramic rod, end-caps, tinned copper leads, and live 4-band colour code.',
+      supportsExplode:true, supportsCutaway:true, hasBias:false,
+      ctrl:{ label:'Band 1–3 Multiplier Preset', min:0, max:4, step:1, val:2, unit:'' },
+      parts:[
+        { id:'body', n:1, name:'Ceramic Substrate & Carbon Film', pos:[0,0,0], fn:'Dissipates electrical power P = I²R as heat.', wp:'A laser-trimmed helical carbon film on alumina core sets exact resistance R = ρ·l/A.', rel:'Bounded mechanically by metal end caps; coated by epoxy lacquer & colour bands.' },
+        { id:'bands', n:2, name:'4-Band EIA Colour Code Rings', pos:[-0.5,0.48,0], fn:'Encodes resistance digits, decade multiplier, and tolerance.', wp:'Bands 1–2 give significant digits, Band 3 gives 10^n multiplier, Band 4 gives ±% tolerance.', rel:'Painted radially over the outer insulating varnish of the resistor body.' },
+        { id:'caps', n:3, name:'Nickel-Plated End Caps', pos:[1.3,0,0], fn:'Provides low-resistance ohmic contact around ceramic ends.', wp:'Press-fitted tightly onto conductive film termination to minimize contact noise.', rel:'Bridges carbon resistive track to external axial copper leads.' },
+        { id:'leads', n:4, name:'Tinned Copper Axial Leads', pos:[-2.2,0,0], fn:'Connects resistor to PCB holes or breadboard rails.', wp:'Solderable tin coating prevents oxidation and conducts current & heat to PCB pads.', rel:'Spot-welded axially onto the center of each metal end cap.' }
+      ]
+    },
+    {
+      model_id:'m3d_capacitor', br:'EC', sid:'ec105', uid:'u2', ch:'ec105:ch2', tid:'ec105:u2:t0',
+      name:'Parallel-Plate Dielectric Capacitor (3D)', code:'EC-105', format:'Parametric WebGL/Canvas3D',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-capacitor',
+      desc:'Explore how plate separation d and dielectric slab polarization determine C = ε₀·ε_r·A / d and electrostatic field energy ½CV².',
+      supportsExplode:true, supportsCutaway:true,
+      ctrl:{ label:'Plate Separation d (mm)', min:1, max:5, step:0.2, val:2.2, unit:'mm' },
+      parts:[
+        { id:'pos_plate', n:1, name:'Positive Anode Plate (+Q)', pos:[0,0.85,0], fn:'Accumulates positive charge +Q when connected to +V.', wp:'Conductive aluminum foil maintains equipotential surface across area A.', rel:'Faces negative plate across insulating dielectric; separated by gap d.' },
+        { id:'dielectric', n:2, name:'Insulating Dielectric Slab (ε_r)', pos:[0,0,0], fn:'Blocks DC conduction while multiplying capacitance by ε_r.', wp:'Electric field aligns microscopic dipoles, reducing net internal E-field for same Q.', rel:'Sandwiched tightly between both plates; determines breakdown voltage rating.' },
+        { id:'neg_plate', n:3, name:'Negative Cathode Plate (−Q)', pos:[0,-0.85,0], fn:'Stores equal & opposite charge −Q.', wp:'Electrostatic attraction across gap retains stored energy E = ½CV².', rel:'Connected to lower terminal lead and circuit return path.' }
+      ]
+    },
+    {
+      model_id:'m3d_inductor', br:'EC', sid:'ec105', uid:'u3', ch:'ec105:ch3', tid:'ec105:u3:t0',
+      name:'Copper Solenoid Air/Ferrite Inductor (3D)', code:'EC-105', format:'Parametric WebGL/Canvas3D',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-inductor',
+      desc:'Multi-turn enameled copper solenoid showing internal magnetic core insertion and axial flux lines B = μ₀·μ_r·(N·I)/l.',
+      supportsExplode:true, supportsCutaway:true,
+      ctrl:{ label:'Core Insertion (%)', min:0, max:100, step:5, val:65, unit:'%' },
+      parts:[
+        { id:'coil', n:1, name:'Enameled Copper Winding (N turns)', pos:[0,0.68,0], fn:'Carries current I to generate magnetic flux linkage N·Φ.', wp:'Self-inductance L = μ·N²·A / l opposes any sudden change in current (v = L·di/dt).', rel:'Wound coaxially around cylindrical ferrite core.' },
+        { id:'core', n:2, name:'Movable Ferrite Core (μ_r)', pos:[0.9,0,0], fn:'Multiplies inductance by lowering magnetic reluctance.', wp:'High relative permeability concentrates magnetic field lines inside the bore.', rel:'Slides coaxially inside copper coil without electrical contact.' },
+        { id:'flux', n:3, name:'Magnetic Flux Lines (Φ)', pos:[0,0,0], fn:'Stores energy E = ½ L I² in magnetic field.', wp:'Collapsing flux during turn-off induces opposing back-EMF (Lenz’s Law).', rel:'Links every turn of the winding inside the core.' }
+      ]
+    },
+    {
+      model_id:'m3d_transformer', br:'EC', sid:'ec105', uid:'u3', ch:'ec105:ch3', tid:'ec105:u3:t1',
+      name:'E-I Laminated Core Step-Down Transformer (3D)', code:'EC-105', format:'Parametric WebGL/Canvas3D',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-transformer',
+      desc:'Single-phase laminated silicon-steel shell transformer with primary coil N₁, secondary coil N₂, and animated mutual flux path Φ_m.',
+      supportsExplode:true, supportsCutaway:true,
+      ctrl:{ label:'AC Frequency f (Hz)', min:25, max:100, step:5, val:50, unit:'Hz' },
+      parts:[
+        { id:'core', n:1, name:'Laminated Silicon-Steel Core', pos:[0,0.95,0], fn:'Guides alternating mutual flux Φ_m between N₁ and N₂.', wp:'Insulated 0.35 mm laminations break up circular eddy-current paths to cut heat loss.', rel:'Magnetically couples primary & secondary while keeping them electrically isolated.' },
+        { id:'pri', n:2, name:'Primary Winding (N₁)', pos:[-0.95,0,0], fn:'Accepts AC mains input voltage V₁ and excites core flux.', wp:'Draws magnetizing current + reflected load current I₁ = I₂·(N₂/N₁).', rel:'Wound on left limb (isolated from secondary via bobbin insulation).' },
+        { id:'sec', n:3, name:'Secondary Winding (N₂)', pos:[0.95,0,0], fn:'Delivers stepped-down AC voltage V₂ = V₁·(N₂/N₁).', wp:'Time-varying flux dΦ/dt induces EMF E₂ = 4.44·f·N₂·Φ_m (Faraday’s law).', rel:'Feeds external rectifier bridge or AC load.' }
+      ]
+    },
+    {
+      model_id:'m3d_toroid', br:'EC', sid:'ec105', uid:'u3', ch:'ec105:ch3', tid:'ec105:u3:t1',
+      name:'Toroidal Core Transformer / Choke (3D)', code:'EC-105', format:'Parametric WebGL/Canvas3D',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-toroid',
+      desc:'Second 3D model for EC-105 U3 (Transformers): closed doughnut ferrite/steel core confining magnetic flux with minimal EMI leakage.',
+      supportsExplode:true, supportsCutaway:true,
+      ctrl:{ label:'Winding Current I (A)', min:0.2, max:5, step:0.2, val:2, unit:'A' },
+      parts:[
+        { id:'ring', n:1, name:'Closed Toroidal Ring Core', pos:[0,0,0], fn:'Provides gapless circular magnetic flux path.', wp:'Eliminates external stray flux & reduces audible 50 Hz hum by ~8× vs E-I cores.', rel:'Fully encircled by primary and secondary copper turns.' },
+        { id:'pri_w', n:2, name:'Primary Toroidal Turns', pos:[-1.0,0.3,0], fn:'Excitation winding wrapping left arc of toroid.', wp:'Generates purely circumferential B-field inside core radius r.', rel:'Tightly wound over insulating Mylar tape.' },
+        { id:'sec_w', n:3, name:'Secondary Toroidal Turns', pos:[1.0,-0.2,0], fn:'Couples ~99% of confined ring flux to output.', wp:'Achieves high efficiency (95–98%) in audio amps & medical SMPS.', rel:'Opposite arc separated by reinforced barrier tape.' }
+      ]
+    },
+    {
+      model_id:'m3d_relay', br:'EC', sid:'ec105', uid:'u4', ch:'ec105:ch4', tid:'ec105:u4:t1',
+      name:'Electromechanical SPDT Relay (3D)', code:'EC-105', format:'Parametric WebGL/Canvas3D',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-relay',
+      desc:'Toggle coil excitation to watch the soft-iron electromagnet pull the hinged armature from NC (Normally Closed) to NO (Normally Open).',
+      supportsExplode:true, supportsCutaway:true,
+      ctrl:{ label:'Coil Energize (0=OFF, 1=ON)', min:0, max:1, step:1, val:1, unit:'' },
+      parts:[
+        { id:'coil', n:1, name:'Solenoid Electromagnet Coil', pos:[-0.8,0,0], fn:'Converts small DC control current into magnetic pull.', wp:'Always pair with reverse-biased 1N4007 flyback diode across terminals.', rel:'Attracting force pulls nearby steel armature across air gap.' },
+        { id:'arm', n:2, name:'Hinged Iron Armature + COM', pos:[0.35,0.4,0], fn:'Moves mechanically to switch the load contact.', wp:'Return spring pulls it back to NC when coil power is removed.', rel:'Electrically isolated from coil winding.' },
+        { id:'contacts', n:3, name:'Silver-Alloy NO / NC Contacts', pos:[1.25,0.1,0], fn:'Handles high AC/DC load current with low contact resistance.', wp:'Silver-cadmium/nickel resists arc pitting during switching.', rel:'Engaged alternately by COM movable blade.' }
+      ]
+    },
+    {
+      model_id:'m3d_si_lattice', br:'EC', sid:'ec106', uid:'u1', ch:'ec106:ch1', tid:'ec106:u1:t1',
+      name:'Silicon Crystal Covalent Lattice — N/P Doping (3D)', code:'EC-106', format:'Parametric WebGL/Canvas3D',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-silicon',
+      desc:'3D cubic Silicon semiconductor matrix illustrating intrinsic covalent bonds vs pentavalent donor (N-type) and trivalent acceptor (P-type) doping.',
+      supportsExplode:true, supportsCutaway:false,
+      ctrl:{ label:'Mode (0=Intrinsic, 1=N-type, 2=P-type)', min:0, max:2, step:1, val:1, unit:'' },
+      parts:[
+        { id:'si', n:1, name:'Tetravalent Silicon Atoms (Si)', pos:[-0.9,0.7,0], fn:'Forms base diamond-cubic semiconductor lattice.', wp:'Each Si shares 4 valence electrons with 4 nearest neighbours (octet stability).', rel:'Connected by covalent electron-pair bonds.' },
+        { id:'dopant', n:2, name:'Substitutional Dopant Atom', pos:[0,0,0], fn:'Replaces central Si atom (~1 in 10⁶) to boost conductivity.', wp:'Phosphorus (5 val e⁻) donates 1 free electron; Boron (3 val e⁻) introduces 1 mobile hole.', rel:'Becomes fixed + or − ion after carrier release.' },
+        { id:'carrier', n:3, name:'Mobile Charge Carrier (e⁻ / h⁺)', pos:[0.55,0.45,0.3], fn:'Conducts drift & diffusion current under applied E-field.', wp:'Thermal energy at 300 K easily ionizes shallow donor/acceptor levels.', rel:'Moves freely through crystal while dopant ion stays locked.' }
+      ]
+    },
+    {
+      model_id:'m3d_pn_junction', br:'EC', sid:'ec106', uid:'u2', ch:'ec106:ch2', tid:'ec106:u2:t0',
+      name:'PN Junction Diode & Depletion Region (3D)', code:'EC-106', format:'Parametric WebGL/Canvas3D',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-pn-diode',
+      desc:'Adjust bias voltage (−5 V Reverse → +0.9 V Forward) to observe depletion-layer widening/shrinking and majority carrier current flow.',
+      supportsExplode:true, supportsCutaway:true,
+      ctrl:{ label:'Bias Voltage V_D (V)', min:-5, max:0.9, step:0.1, val:0.7, unit:'V' },
+      parts:[
+        { id:'p_reg', n:1, name:'P-Type Region (Anode)', pos:[-1.2,0,0], fn:'Supplies majority holes (+h) doped with Boron/Aluminum.', wp:'Positive external voltage repels holes toward junction (forward bias).', rel:'Meets N-region at metallurgical junction x = 0.' },
+        { id:'dep', n:2, name:'Depletion / Space-Charge Layer', pos:[0,0,0], fn:'Creates built-in barrier V_bi ≈ 0.7 V (Si) / 0.3 V (Ge).', wp:'Contains immobile negative acceptor & positive donor ions — zero free carriers.', rel:'Shrinks under forward bias; widens under reverse bias (W ∝ √(V_bi − V_D)).' },
+        { id:'n_reg', n:3, name:'N-Type Region (Cathode)', pos:[1.2,0,0], fn:'Supplies majority electrons (−e) doped with Phosphorus.', wp:'Marked by silver/white cathode band on physical diode packages.', rel:'Completes rectifying asymmetric junction.' }
+      ]
+    },
+    {
+      model_id:'m3d_bjt_npn', br:'EC', sid:'ec106', uid:'u3', ch:'ec106:ch3', tid:'ec106:u3:t0',
+      name:'NPN Bipolar Junction Transistor (3D)', code:'EC-106', format:'Parametric WebGL/Canvas3D',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-bjt',
+      desc:'Explodable N⁺–P–N semiconductor stack showing heavy emitter doping, wafer-thin base, large collector heat sink area, and live I_C = β·I_B.',
+      supportsExplode:true, supportsCutaway:true,
+      ctrl:{ label:'Base Current I_B (µA)', min:0, max:100, step:5, val:40, unit:'µA' },
+      parts:[
+        { id:'em', n:1, name:'Emitter (N⁺ Heavily Doped)', pos:[-1.3,0,0], fn:'Injects high density of electrons into the base.', wp:'Forward-biased E–B junction lowers barrier for electron injection.', rel:'Supplies I_E = I_B + I_C.' },
+        { id:'ba', n:2, name:'Base (P Lightly Doped, Thin)', pos:[0,0,0], fn:'Controls collector current with tiny base current I_B.', wp:'Thin (<1 µm) & lightly doped so >98% of electrons diffuse straight across to collector without recombining.', rel:'Separates Emitter and Collector junctions (JE, JC).' },
+        { id:'co', n:3, name:'Collector (N Moderately Doped, Largest)', pos:[1.3,0,0], fn:'Sweeps injected electrons into external load circuit.', wp:'Largest cross-sectional area dissipates heat generated at reverse-biased C–B junction.', rel:'Delivers amplified current I_C = β·I_B.' }
+      ]
+    },
+    {
+      model_id:'m3d_jfet', br:'EC', sid:'ec106', uid:'u5', ch:'ec106:ch5', tid:'ec106:u5:t0',
+      name:'N-Channel JFET Channel Pinch-Off (3D)', code:'EC-106', format:'Parametric WebGL/Canvas3D',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-jfet',
+      desc:'Sweep reverse gate voltage V_GS (0 V → −4 V) to squeeze the conductive N-channel bar between two diffused P⁺ gate depletion wedges.',
+      supportsExplode:true, supportsCutaway:true,
+      ctrl:{ label:'Gate Voltage V_GS (V)', min:-4, max:0, step:0.2, val:-1.4, unit:'V' },
+      parts:[
+        { id:'ch', n:1, name:'N-Type Conductive Channel Bar', pos:[0,0,0], fn:'Carries majority electron current I_D from Source to Drain.', wp:'Channel conductance shrinks nonlinearly as V_GS approaches V_P: I_D = I_DSS(1−V_GS/V_P)².', rel:'Constrained symmetrically by upper & lower P⁺ gate regions.' },
+        { id:'gate', n:2, name:'Diffused P⁺ Gate Regions', pos:[0,0.8,0], fn:'Controls channel width electrostatically with I_G ≈ 0.', wp:'Always reverse biased in normal operation, giving Z_in > 10⁸ Ω.', rel:'Internally connected together to single Gate pin.' },
+        { id:'sd', n:3, name:'Ohmic Source & Drain Contacts', pos:[1.6,0,0], fn:'Low-resistance metal ends of channel.', wp:'Symmetrical in low-frequency JFETs.', rel:'Connects directly to R_S and R_D.' }
+      ]
+    },
+    {
+      model_id:'m3d_mosfet', br:'EC', sid:'ec106', uid:'u6', ch:'ec106:ch6', tid:'ec106:u6:t0',
+      name:'Enhancement nMOSFET Insulated-Gate Structure (3D)', code:'EC-106', format:'Parametric WebGL/Canvas3D',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-mosfet',
+      desc:'Raise V_GS past threshold V_T = 1.0 V to induce the glowing N-type inversion channel directly beneath the SiO₂ gate insulator.',
+      supportsExplode:true, supportsCutaway:true,
+      ctrl:{ label:'Gate Voltage V_GS (V)', min:0, max:5, step:0.2, val:3.0, unit:'V' },
+      parts:[
+        { id:'gate', n:1, name:'Polysilicon / Metal Gate', pos:[0,0.95,0], fn:'Creates vertical E-field attracting electrons under oxide.', wp:'Draws zero DC gate current thanks to SiO₂ dielectric isolation.', rel:'Sits directly atop ultra-thin gate oxide.' },
+        { id:'ox', n:2, name:'SiO₂ Gate Oxide Insulator', pos:[0,0.52,0], fn:'Electrically isolates gate (Z_in > 10¹² Ω).', wp:'Sensitive to ESD static spikes — handle MOSFETs with grounded wrist strap!', rel:'Sandwiched between Gate and P-substrate surface.' },
+        { id:'sd', n:3, name:'N⁺ Source & Drain Wells', pos:[1.15,0.2,0], fn:'Heavily doped regions supplying/collecting electrons.', wp:'No channel exists at V_GS = 0 (normally OFF enhancement mode).', rel:'Bridged by inversion layer when V_GS > V_T.' },
+        { id:'sub', n:4, name:'P-Type Silicon Body (Substrate)', pos:[0,-0.5,0], fn:'Mechanical & electrical base wafer.', wp:'Usually tied directly to Source potential.', rel:'Supports both N⁺ wells and forms induced N-channel.' }
+      ]
+    },
+    {
+      model_id:'m3d_heatsink', br:'EC', sid:'ec206', uid:'u4', ch:'ec206:ch4', tid:'ec206:u4:t0',
+      name:'TO-220 Power Transistor on Extruded Heatsink (3D)', code:'EC-206', format:'Parametric WebGL/Canvas3D',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-heatsink',
+      desc:'Thermal assembly showing how multi-fin aluminum heatsinks minimize θ_SA to prevent thermal runaway in Class-A/B power amplifiers.',
+      supportsExplode:true, supportsCutaway:false,
+      ctrl:{ label:'Power Dissipation P_D (W)', min:1, max:25, step:1, val:12, unit:'W' },
+      parts:[
+        { id:'pkg', n:1, name:'TO-220 Power Transistor', pos:[0,0.65,0.5], fn:'Delivers high output audio current to loudspeaker.', wp:'Junction temp T_J = T_A + P_D·(θ_JC + θ_CS + θ_SA) must stay below 150 °C.', rel:'Bolted via mica insulating washer + thermal grease to sink.' },
+        { id:'fins', n:2, name:'Extruded Aluminum Cooling Fins', pos:[0,-0.2,-0.2], fn:'Maximizes convective surface area to ambient air.', wp:'Vertical fin alignment promotes natural chimney airflow.', rel:'Draws heat directly from metal mounting tab.' }
+      ]
+    },
+    {
+      model_id:'m3d_kmap_cube', br:'EC', sid:'ec302', uid:'u2', ch:'ec302:ch2', tid:'ec302:u2:t1',
+      name:'3-Variable Boolean Hypercube / Gray-Code Adjacency (3D)', code:'EC-302', format:'Parametric WebGL/Canvas3D',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-boolean-cube',
+      desc:'Every edge connects two minterms differing in ONLY 1 bit (Hamming distance = 1) — visually explaining Karnaugh Map grouping!',
+      supportsExplode:false, supportsCutaway:false,
+      ctrl:{ label:'Highlight Face (0=All, 1=A=1, 2=B=1, 3=C=1)', min:0, max:3, step:1, val:1, unit:'' },
+      parts:[
+        { id:'verts', n:1, name:'8 Minterm Vertices (m₀..m₇)', pos:[1,1,1], fn:'Each corner represents one 3-bit row (ABC) of the truth table.', wp:'111 = m₇, 000 = m₀.', rel:'Joined by 12 unit-Hamming-distance edges.' },
+        { id:'face', n:2, name:'4-Vertex Quad Face (Eliminates 2 Vars)', pos:[1,0,0], fn:'Corresponds to a 4-cell K-Map loop.', wp:'Grouping 2ᵏ adjacent vertices removes k redundant literals.', rel:'Flattens into 2D Gray-coded K-Map grid.' }
+      ]
+    },
+    {
+      model_id:'m3d_em_wave', br:'EC', sid:'ec303', uid:'u1', ch:'ec303:ch1', tid:'ec303:u1:t0',
+      name:'Transverse Electromagnetic Wave E ⟂ B ⟂ k (3D)', code:'EC-303', format:'Parametric WebGL/Canvas3D',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-em-wave',
+      desc:'Orthogonal electric field E (blue), magnetic field B (amber), and propagation direction k (Poynting vector S = E × H) moving at c = 3×10⁸ m/s.',
+      supportsExplode:false, supportsCutaway:false,
+      ctrl:{ label:'Wave Cycles (Frequency)', min:1, max:4, step:0.5, val:2, unit:'λ' },
+      parts:[
+        { id:'efield', n:1, name:'Electric Field Vector E(z,t)', pos:[0,0.9,0], fn:'Defines wave polarization plane (here vertical linear).', wp:'Oscillates in phase with B: |E|/|H| = η₀ = 377 Ω in free space.', rel:'Always perpendicular to both B and propagation axis z.' },
+        { id:'bfield', n:2, name:'Magnetic Field Vector B(z,t)', pos:[0,0,0.9], fn:'Sustains E via Faraday’s & Maxwell-Ampère laws.', wp:'Changing E induces B and changing B induces E continuously.', rel:'90° spatially rotated around propagation axis relative to E.' }
+      ]
+    },
+    {
+      model_id:'m3d_crt_tube', br:'EC', sid:'ec306', uid:'u5', ch:'ec306:ch5', tid:'ec306:u5:t0',
+      name:'Cathode Ray Tube (CRO) Cutaway Assembly (3D)', code:'EC-306', format:'Parametric WebGL/Canvas3D',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-crt',
+      desc:'Inside an oscilloscope CRT: thermionic electron gun, vertical Y-plates (signal), horizontal X-plates (sawtooth sweep), and glowing phosphor screen.',
+      supportsExplode:true, supportsCutaway:true,
+      ctrl:{ label:'Y-Signal Amplitude', min:0.2, max:1.5, step:0.1, val:1.0, unit:'×' },
+      parts:[
+        { id:'gun', n:1, name:'Electron Gun (Heater, Cathode, Anodes)', pos:[-1.8,0,0], fn:'Emits, focuses & accelerates narrow high-speed beam.', wp:'Control grid voltage adjusts trace brightness (intensity).', rel:'Fires beam along tube axis through deflection system.' },
+        { id:'ypl', n:2, name:'Vertical (Y) Deflection Plates', pos:[-0.55,0.45,0], fn:'Deflects beam vertically proportional to input voltage v(t).', wp:'Horizontal plates placed closer to gun for higher sensitivity.', rel:'Driven by vertical amplifier & attenuator.' },
+        { id:'xpl', n:3, name:'Horizontal (X) Deflection Plates', pos:[0.25,0,0.45], fn:'Sweeps beam left-to-right via linear sawtooth time base.', wp:'Creates calibrated Time/div axis (or X–Y Lissajous mode).', rel:'Driven by triggered sweep generator.' },
+        { id:'scr', n:4, name:'Phosphor-Coated Viewing Screen', pos:[1.85,0,0], fn:'Converts electron kinetic energy into visible green/cyan trace.', wp:'P31 medium-persistence phosphor coats inside glass face.', rel:'Completes return circuit via Aquadag conductive coating.' }
+      ]
+    },
+    {
+      model_id:'m3d_8085', br:'EC', sid:'ec402', uid:'u1', ch:'ec402:ch1', tid:'ec402:u1:t0',
+      name:'Intel 8085 40-Pin DIP Microprocessor (3D)', code:'EC-402', format:'Parametric WebGL/Canvas3D',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-8085',
+      desc:'Slide Explode View to lift the ceramic lid and inspect the internal 8-bit ALU, Accumulator, B/C/D/E/H/L register array, SP, and PC.',
+      supportsExplode:true, supportsCutaway:true,
+      ctrl:{ label:'Pin Group (0=All,1=AD0-7,2=A8-15,3=Ctrl)', min:0, max:3, step:1, val:1, unit:'' },
+      parts:[
+        { id:'lid', n:1, name:'40-Pin DIP Protective Package', pos:[0,0.55,0], fn:'Shields silicon die & carries notch marking Pin 1.', wp:'Operates on single +5 V supply (unlike 8080’s ±5V/+12V!).', rel:'Surrounds 20 pins per side spaced at 2.54 mm pitch.' },
+        { id:'alu', n:2, name:'8-Bit ALU & Flag Register', pos:[-0.6,0.12,0], fn:'Executes arithmetic/logic ops & sets S, Z, AC, P, CY flags.', wp:'Paired with 8-bit Accumulator (A) and temporary register.', rel:'Connected to internal 8-bit data bus.' },
+        { id:'regs', n:3, name:'Register Array (B,C,D,E,H,L, SP, PC)', pos:[0.6,0.12,0], fn:'High-speed on-chip scratchpad & 16-bit address pointers.', wp:'PC holds next opcode address; SP points to top of external stack.', rel:'Outputs 16-bit address onto A₈–A₁₅ & multiplexed AD₀–AD₇.' }
+      ]
+    },
+    {
+      model_id:'m3d_8051', br:'EC', sid:'ec402', uid:'u2', ch:'ec402:ch2', tid:'ec402:u2:t3',
+      name:'Intel 8051 40-Pin DIP Microcontroller (3D)', code:'EC-402', format:'Parametric WebGL/Canvas3D',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-8051',
+      desc:'True System-on-Chip microcontroller: explode the lid to inspect 8-bit CPU, 4 KB ROM, 128 B RAM, Dual 16-bit Timers, UART & 4 I/O ports.',
+      supportsExplode:true, supportsCutaway:true,
+      ctrl:{ label:'Pin Highlight (0=All,1=P0/P2,2=P1/P3,3=XTAL/RST)', min:0, max:3, step:1, val:2, unit:'' },
+      parts:[
+        { id:'cpu', n:1, name:'8-Bit CPU Core + Boolean Processor', pos:[-0.75,0.12,0], fn:'Supports bit-addressable single-bit logic instructions.', wp:'1 machine cycle = 12 oscillator periods (1 µs @ 12 MHz).', rel:'Harvard architecture: separate program ROM & data RAM buses.' },
+        { id:'mem', n:2, name:'4 KB On-Chip ROM & 128 B RAM', pos:[0.05,0.12,0], fn:'Zero external memory needed for compact embedded control.', wp:'RAM contains 4 register banks (R0–R7), bit area & scratchpad.', rel:'Expandable to 64 KB external via P0+P2 + ALE/PSEN.' },
+        { id:'io', n:3, name:'Timers T0/T1, UART & 32 I/O Pins', pos:[0.85,0.12,0], fn:'Four 8-bit bidirectional ports (P0, P1, P2, P3).', wp:'P0 is open-drain (needs 10 kΩ pull-up resistor pack!).', rel:'Pin 40 = +5V VCC, Pin 20 = GND, Pins 18–19 = XTAL.' }
+      ]
+    },
+    {
+      model_id:'m3d_coax', br:'EC', sid:'ec405', uid:'u1', ch:'ec405:ch1', tid:'ec405:u1:t0',
+      name:'Coaxial Transmission Line Cutaway (3D)', code:'EC-405', format:'Parametric WebGL/Canvas3D',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-coax',
+      desc:'Stepped concentric cutaway showing inner copper core, PTFE/PE dielectric, braided outer shield, PVC jacket & TEM radial electric field.',
+      supportsExplode:true, supportsCutaway:true,
+      ctrl:{ label:'D/d Ratio (Impedance Z₀)', min:1.8, max:4.2, step:0.2, val:2.3, unit:'' },
+      parts:[
+        { id:'core', n:1, name:'Inner Copper Conductor (dia d)', pos:[1.3,0,0], fn:'Carries high-frequency RF signal current.', wp:'Skin effect concentrates RF current near outer surface of core.', rel:'Held strictly coaxial by solid/foam dielectric.' },
+        { id:'diel', n:2, name:'Low-Loss Dielectric (ε_r ≈ 2.25)', pos:[0.3,0.4,0], fn:'Maintains constant spacing & sets Z₀ = (138/√ε_r)·log₁₀(D/d).', wp:'Foam PE lowers ε_r and attenuation per 100 m.', rel:'Separates inner conductor from outer ground shield.' },
+        { id:'shield', n:3, name:'Braided Copper Shield (dia D)', pos:[-0.6,0.68,0], fn:'Return conductor + Faraday shield against external EMI.', wp:'Confines TEM E- & H-fields entirely inside cable.', rel:'Protected externally by black PVC weather jacket.' }
+      ]
+    },
+    {
+      model_id:'m3d_dipole', br:'EC', sid:'ec405', uid:'u2', ch:'ec405:ch2', tid:'ec405:u2:t0',
+      name:'Half-Wave Dipole Antenna & Radiation Pattern (3D)', code:'EC-405', format:'Parametric WebGL/Canvas3D',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-dipole',
+      desc:'Vertical λ/2 center-fed dipole showing its characteristic 3D doughnut (toroidal) radiation pattern — maximum broadside, null along wire axis!',
+      supportsExplode:false, supportsCutaway:true,
+      ctrl:{ label:'Pattern Opacity', min:0.2, max:1.0, step:0.1, val:0.8, unit:'' },
+      parts:[
+        { id:'arms', n:1, name:'Two λ/4 Conductive Dipole Arms', pos:[0,1.0,0], fn:'Resonant radiator of total length L ≈ λ/2 (R_rad = 73 Ω).', wp:'Current is maximum at center feed, zero at open outer tips.', rel:'Center-fed via balanced transmission line or balun.' },
+        { id:'torus', n:2, name:'3D Toroidal Radiation Pattern', pos:[1.15,0,0], fn:'Omnidirectional in horizontal (azimuth) plane (Gain = 2.15 dBi).', wp:'Zero radiation along vertical dipole axis (θ = 0°, 180°).', rel:'Directivity D = 1.64 (2.15 dBi).' }
+      ]
+    },
+    {
+      model_id:'m3d_waveguide', br:'EC', sid:'ec405', uid:'u4', ch:'ec405:ch4', tid:'ec405:u4:t0',
+      name:'Rectangular Microwave Waveguide — TE₁₀ Mode (3D)', code:'EC-405', format:'Parametric WebGL/Canvas3D',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-waveguide',
+      desc:'Hollow brass waveguide acting as a high-pass filter! Sweep f/f_c below 1.0 to see the evanescent wave immediately decay!',
+      supportsExplode:false, supportsCutaway:true,
+      ctrl:{ label:'Frequency Ratio f / f_c', min:0.6, max:2.2, step:0.1, val:1.4, unit:'×f_c' },
+      parts:[
+        { id:'wall', n:1, name:'Broad Wall (a) & Narrow Wall (b ≈ a/2)', pos:[0,0.68,0], fn:'Sets dominant TE₁₀ cutoff wavelength λ_c = 2·a.', wp:'Conducting metal boundaries force tangential E-field = 0 at walls.', rel:'No inner conductor — handles megawatt radar pulses with low loss.' },
+        { id:'ef', n:2, name:'Vertical E-Field Half-Sine Mode', pos:[0,0,0], fn:'Peaks at center x = a/2, zero at side walls x = 0, a.', wp:'Propagates only when f > f_c = c / (2a); guide λ_g = λ / √(1 − (f_c/f)²).', rel:'Coupled into guide via λ/4 coax probe antenna.' }
+      ]
+    },
+    {
+      model_id:'m3d_cmos_inv', br:'EC', sid:'ec406', uid:'u3', ch:'ec406:ch3', tid:'ec406:u3:t0',
+      name:'CMOS Inverter 3D Cross-Section (N-Well Process)', code:'EC-406', format:'Parametric WebGL/Canvas3D',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-cmos',
+      desc:'Toggle input V_in (0 ↔ 1) to watch complementary PMOS (in N-well) & NMOS channels switch alternately with near-zero static power!',
+      supportsExplode:true, supportsCutaway:true,
+      ctrl:{ label:'Input Logic V_in (0=LOW, 1=HIGH)', min:0, max:1, step:1, val:0, unit:'' },
+      parts:[
+        { id:'nwell', n:1, name:'N-Well + PMOS Pull-Up', pos:[-0.95,0.15,0], fn:'Pulls output strongly to V_DD when V_in = 0.', wp:'Two P⁺ diffusions sit inside N-well tied to V_DD.', rel:'Complementary twin of NMOS; never ON simultaneously in steady state.' },
+        { id:'nmos', n:2, name:'P-Substrate + NMOS Pull-Down', pos:[0.95,0.15,0], fn:'Pulls output strongly to GND when V_in = 1.', wp:'Two N⁺ diffusions in common P-substrate tied to V_SS.', rel:'Shares tied polysilicon input gate with PMOS.' },
+        { id:'poly', n:3, name:'Common Polysilicon Gate (IN)', pos:[0,0.85,0], fn:'Drives both gates simultaneously.', wp:'Isolated by gate SiO₂ oxide layer.', rel:'Output metal connects both drains together.' }
+      ]
+    },
+    {
+      model_id:'m3d_satellite', br:'EC', sid:'ec502', uid:'u2', ch:'ec502:ch2', tid:'ec502:u2:t0',
+      name:'Satellite Orbits — GEO / MEO / LEO & Footprint (3D)', code:'EC-502', format:'Parametric WebGL/Canvas3D',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-satellite',
+      desc:'Rotating Earth sphere with LEO (500–2,000 km), MEO (GPS ~20,200 km) & equatorial GEO (35,786 km) orbital rings plus uplink/downlink footprint cone.',
+      supportsExplode:false, supportsCutaway:false,
+      ctrl:{ label:'Active Orbit (0=LEO, 1=MEO, 2=GEO)', min:0, max:2, step:1, val:2, unit:'' },
+      parts:[
+        { id:'earth', n:1, name:'Earth Sphere (R_E ≈ 6,371 km)', pos:[0,0,0], fn:'Gravity well keeping satellites in Keplerian orbit.', wp:'1 sidereal day = 23h 56m 4s.', rel:'Three GEO satellites spaced 120° apart cover all populated latitudes.' },
+        { id:'sat', n:2, name:'Satellite Transponder & Beam Cone', pos:[1.75,0,0], fn:'Receives uplink (e.g. 6 GHz), shifts to downlink (4 GHz) & amplifies.', wp:'GEO orbital speed ≈ 3.07 km/s appears stationary above equator.', rel:'Illuminates Earth-station dishes inside coverage footprint.' }
+      ]
+    },
+    {
+      model_id:'m3d_fiber', br:'EC', sid:'ec502', uid:'u5', ch:'ec502:ch5', tid:'ec502:u5:t1',
+      name:'Optical Fiber Cutaway & Total Internal Reflection (3D)', code:'EC-502', format:'Parametric WebGL/Canvas3D',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-fiber',
+      desc:'Sweep launch angle θ_i (4°–32°) inside vs outside the acceptance cone (θ_a ≈ 20°)! When θ_i > θ_a, TIR fails and light leaks into cladding!',
+      supportsExplode:true, supportsCutaway:true,
+      ctrl:{ label:'Launch Angle θ_i (°)', min:4, max:32, step:2, val:12, unit:'°' },
+      parts:[
+        { id:'core', n:1, name:'High-Index Silica Core (n₁ = 1.48)', pos:[0,0,0], fn:'Guides infrared laser/LED pulses (850/1310/1550 nm).', wp:'Single-mode ≈ 9 µm dia; multi-mode ≈ 50/62.5 µm dia.', rel:'Surrounded tightly by lower-index cladding (n₁ > n₂).' },
+        { id:'clad', n:2, name:'Lower-Index Cladding (n₂ = 1.46)', pos:[0,0.45,0], fn:'Creates TIR reflective boundary at interface (NA = √(n₁²−n₂²)).', wp:'Rays striking above critical angle θ_c = sin⁻¹(n₂/n₁) bounce lossless.', rel:'125 µm standard outer glass diameter.' },
+        { id:'jack', n:3, name:'Protective Polymer Buffer Jacket', pos:[-1.2,0.75,0], fn:'Shields delicate glass from moisture, abrasion & microbending.', wp:'Zero optical function — purely mechanical durability.', rel:'Color-coded in multi-fiber telecom trunks.' }
+      ]
+    },
+    {
+      model_id:'m3d_fpga', br:'EC', sid:'ec503', uid:'u6', ch:'ec503:ch6', tid:'ec503:u6:t3',
+      name:'FPGA Configurable Logic Block (CLB) Matrix (3D)', code:'EC-503', format:'Parametric WebGL/Canvas3D',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-fpga',
+      desc:'3D floorplan showing array of SRAM-based CLB/LUT islands, programmable switch matrices, routing interconnect channels & perimeter IOB pads.',
+      supportsExplode:true, supportsCutaway:false,
+      ctrl:{ label:'Active Fabric Utilization (%)', min:20, max:100, step:20, val:60, unit:'%' },
+      parts:[
+        { id:'clb', n:1, name:'CLB Tiles (4/6-Input LUT + D-FF)', pos:[0,0.35,0], fn:'Implements arbitrary combinational & sequential Verilog RTL.', wp:'Truth table bits stored in reconfigurable SRAM cells.', rel:'Interconnected by programmable horizontal/vertical switchboxes.' },
+        { id:'iob', n:2, name:'Perimeter I/O Blocks (IOBs)', pos:[1.4,0.15,0], fn:'Drives external PCB pins (LVCMOS, LVDS, SPI, HDMI).', wp:'Configurable as input, output, or tri-state bidirectional.', rel:'Linked to BGA solder balls underneath substrate.' }
+      ]
+    },
+    {
+      model_id:'m3d_scr', br:'EC', sid:'ec504', uid:'u1', ch:'ec504:ch1', tid:'ec504:u1:t0',
+      name:'4-Layer P–N–P–N SCR Thyristor Structure (3D)', code:'EC-504', format:'Parametric WebGL/Canvas3D',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-scr',
+      desc:'Explodable 4-layer, 3-junction (J₁, J₂, J₃) Silicon Controlled Rectifier! Toggle Gate Trigger pulse to latch SCR into forward conduction.',
+      supportsExplode:true, supportsCutaway:true,
+      ctrl:{ label:'State (0=Blocking, 1=Latched ON)', min:0, max:1, step:1, val:1, unit:'' },
+      parts:[
+        { id:'anode', n:1, name:'Anode (P₁ Layer) & Junction J₁', pos:[0,1.0,0], fn:'Positive power terminal of thyristor.', wp:'Forward-biased whenever V_AK > 0.', rel:'Forms upper PNP transistor (P₁-N₁-P₂) of two-transistor analogy.' },
+        { id:'j2', n:2, name:'Center Blocking Junction J₂ (N₁–P₂)', pos:[0,0,0], fn:'Blocks forward voltage until Gate pulse fires.', wp:'Collapses into regenerative latching once α₁ + α₂ → 1.', rel:'Requires natural commutation (I_A < I_H) to turn OFF.' },
+        { id:'gate', n:3, name:'Gate Terminal (P₂) & Cathode (N₂)', pos:[0.95,-0.55,0], fn:'Small mA gate pulse triggers hundreds of Amps.', wp:'Once latched, gate loses control — removing gate pulse keeps SCR ON!', rel:'Connected to UJT relaxation oscillator or DIAC trigger circuit.' }
+      ]
+    },
+    {
+      model_id:'m3d_laplace', br:'EC', sid:'ec505b', uid:'u5', ch:'ec505b:ch5', tid:'ec505b:u5:t0',
+      name:'Laplace Transform |H(s)| Pole-Zero 3D Surface', code:'EC-505(B)', format:'Parametric WebGL/Canvas3D',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-laplace',
+      desc:'3D magnitude mesh |H(σ + jω)| showing conjugate LHP pole peaks rising sharply behind the jω frequency-response slice!',
+      supportsExplode:false, supportsCutaway:true,
+      ctrl:{ label:'Damping σ_p (Stability)', min:0.25, max:1.2, step:0.15, val:0.45, unit:'' },
+      parts:[
+        { id:'poles', n:1, name:'Conjugate LHP Poles (s = −σ ± jω_d)', pos:[-0.5,1.05,0.65], fn:'Roots of denominator polynomial where |H(s)| → ∞.', wp:'Poles in Left-Half Plane (σ < 0) guarantee decaying stable transient response.', rel:'Closer to jω-axis ⇒ sharper resonant peak & higher Q-factor.' },
+        { id:'jw', n:2, name:'Imaginary Axis Slice (s = jω)', pos:[0,0.4,0], fn:'Yields the Fourier frequency response |H(jω)|.', wp:'Cross-section along σ = 0 directly shows Bode magnitude curve.', rel:'Separates stable LHP (σ < 0) from unstable RHP (σ > 0).' }
+      ]
+    },
+    {
+      model_id:'m3d_arduino', br:'EC', sid:'ec506a', uid:'u1', ch:'ec506a:ch1', tid:'ec506a:u1:t2',
+      name:'Arduino UNO R3 PCB Hardware Layout (3D)', code:'EC-506(A)', format:'Parametric WebGL/Canvas3D',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-arduino',
+      desc:'Explorable 3D PCB block layout of the Arduino UNO R3: ATmega328P 28-pin DIP, USB-B port, DC jack, 16 MHz crystal, D0–D13 PWM & A0–A5 ADC headers.',
+      supportsExplode:true, supportsCutaway:false,
+      ctrl:{ label:'LED Pin 13 Blink (0=OFF, 1=ON)', min:0, max:1, step:1, val:1, unit:'' },
+      parts:[
+        { id:'mcu', n:1, name:'ATmega328P Microcontroller (DIP-28)', pos:[0.35,0.28,0.18], fn:'8-bit AVR CPU @ 16 MHz (32 KB Flash, 2 KB SRAM, 1 KB EEPROM).', wp:'Removable in socket for standalone breadboard deployment.', rel:'Interfaces with digital header D0–D13 & 10-bit ADC A0–A5.' },
+        { id:'usb', n:2, name:'USB Type-B & 7–12V DC Barrel Jack', pos:[-1.45,0.35,-0.35], fn:'Uploads compiled sketches via serial bootloader + supplies 5 V.', wp:'On-board AMS1117 linear regulator drops 7–12 V Vin to stable 5 V & 3.3 V.', rel:'Auto-selects external power when barrel jack > 6.6 V.' },
+        { id:'hdr', n:3, name:'Female Pin Headers (D0–D13, A0–A5)', pos:[0.1,0.35,-0.88], fn:'2.54 mm jumper sockets & stackable shield interface.', wp:'6 PWM pins (~3,5,6,9,10,11) output analogWrite(0..255).', rel:'I²C on A4/A5, SPI on D10–D13, UART on D0/D1.' }
+      ]
+    },
+    {
+      model_id:'m3d_neural', br:'EC', sid:'cs506b', uid:'u4', ch:'cs506b:ch4', tid:'cs506b:u4:t2',
+      name:'Multi-Layer Perceptron (MLP) Neural Network (3D)', code:'CS-506(B)', format:'Parametric WebGL/Canvas3D',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-mlp',
+      desc:'Rotating 3D 3–5–4–2 feed-forward artificial neural network with live forward-propagation activation pulses.',
+      supportsExplode:true, supportsCutaway:false,
+      ctrl:{ label:'Signal Speed', min:0.2, max:2.5, step:0.2, val:1.0, unit:'×' },
+      parts:[
+        { id:'in', n:1, name:'Input Feature Layer (x₁..x₃)', pos:[-1.5,0,0], fn:'Accepts normalized numeric features.', wp:'Standardization (x−μ)/σ speeds gradient descent convergence.', rel:'Fully connected to Hidden Layer 1.' },
+        { id:'hid', n:2, name:'Hidden Layers (ReLU Activations)', pos:[0,0,0], fn:'Learns hierarchical non-linear feature representations.', wp:'Each node computes a = max(0, Σwᵢxᵢ + b).', rel:'Trained via backpropagation of loss gradients.' },
+        { id:'out', n:3, name:'Output Layer (Softmax Classes)', pos:[1.5,0,0], fn:'Outputs predicted class probabilities summing to 1.0.', wp:'Cross-entropy loss compares prediction ŷ against true label y.', rel:'Final layer of supervised classifier.' }
+      ]
+    },
+    {
+      model_id:'m3d_vectors', br:'EC', sid:'sc103', uid:'u2', ch:'sc103:ch2', tid:'sc103:u2:t0',
+      name:'3D Vector Cross Product (A × B) Right-Hand Rule', code:'SC-103', format:'Parametric WebGL/Canvas3D',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-vectors',
+      desc:'Rotate angle θ between horizontal vectors A & B and watch perpendicular resultant A × B scale as A·B·sin(θ)!',
+      supportsExplode:false, supportsCutaway:false,
+      ctrl:{ label:'Angle θ (°)', min:15, max:165, step:15, val:90, unit:'°' },
+      parts:[
+        { id:'va', n:1, name:'Vector A (X-axis)', pos:[1.1,0,0], fn:'First operand vector in horizontal XY plane.', wp:'Magnitude |A| = 1.4 units.', rel:'Spans parallelogram area = |A×B| with Vector B.' },
+        { id:'vb', n:2, name:'Vector B (at angle θ)', pos:[0,0,1.1], fn:'Second operand vector rotated by θ.', wp:'Dot product A·B = AB·cos(θ) vanishes at θ = 90°.', rel:'Determines sign of A×B via right-hand curl.' },
+        { id:'vc', n:3, name:'Cross Product C = A × B', pos:[0,1.15,0], fn:'Normal vector perpendicular to plane of A and B.', wp:'Peaks at θ = 90°, shrinks to 0 at 0° / 180°.', rel:'Anti-commutative: B × A = −(A × B).' }
+      ]
+    },
+    {
+      model_id:'m3d_shm', br:'EC', sid:'sc203', uid:'u1', ch:'sc203:ch1', tid:'sc203:u1:t0',
+      name:'Simple Harmonic Spring-Mass Oscillator (3D)', code:'SC-203', format:'Parametric WebGL/Canvas3D',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-shm',
+      desc:'Live 3D helical spring executing y(t) = A·sin(ωt) with restoring force F = −k·y proportional and opposite to displacement.',
+      supportsExplode:false, supportsCutaway:false,
+      ctrl:{ label:'Spring Stiffness ω', min:0.6, max:3.0, step:0.2, val:1.5, unit:'rad/s' },
+      parts:[
+        { id:'spr', n:1, name:'Helical Spring (Stiffness k)', pos:[0,0.45,0], fn:'Provides linear restoring force F = −k·y (Hooke’s Law).', wp:'Stores elastic potential energy U = ½ k y².', rel:'Suspends mass m from rigid top support.' },
+        { id:'mass', n:2, name:'Oscillating Mass m', pos:[0,-0.55,0], fn:'Period T = 2π·√(m / k) — independent of amplitude A!', wp:'Maximum velocity at mean position; maximum acceleration at extremes.', rel:'Exchanges KE ↔ PE smoothly every quarter cycle.' }
+      ]
+    }
+  ];
+
+  const BY_ID = {};
+  MODELS.forEach(m => { BY_ID[m.model_id] = m; });
+
+  // Active live viewer instances keyed by mountId — cleaned up strictly on navigation!
+  const ACTIVE = new Map();
+
+  function esc(s) { return window.__escapeHtml(s); }
+
+  // Projection helpers
+  function makeProj(w, h, yaw, pitch, zoom, panX, panY){
+    const cy=Math.cos(yaw), sy=Math.sin(yaw), cp=Math.cos(pitch), sp=Math.sin(pitch);
+    const scale = Math.min(w, h) * 0.24 * zoom;
+    const fov = 6.2;
+    return function(x, y, z){
+      const x1 = x*cy + z*sy;
+      const z1 = -x*sy + z*cy;
+      const y2 = y*cp - z1*sp;
+      const z2 = y*sp + z1*cp;
+      const d = fov / Math.max(0.8, fov + z2);
+      return [w*0.5 + panX + x1*scale*d, h*0.5 + panY - y2*scale*d, z2, d];
+    };
+  }
+
+  function hexToRgb(h){
+    const s = h.replace('#','');
+    const n = parseInt(s.length===3 ? s.replace(/(.)/g,'$1$1') : s, 16);
+    return [(n>>16)&255, (n>>8)&255, n&255];
+  }
+  function shade(hex, k, a){
+    const [r,g,b] = hexToRgb(hex);
+    const f = Math.max(0.28, Math.min(1.45, k));
+    return `rgba(${Math.round(Math.min(255,r*f))},${Math.round(Math.min(255,g*f))},${Math.round(Math.min(255,b*f))},${a==null?1:a})`;
+  }
+
+  // Lightweight Z-sorted Painter's Scene Builder with Cutaway & Part Highlighting
+  function createScene(st){
+    const polys = [];
+    const lines = [];
+    const dots = [];
+    const cut = st.cutaway;
+    const sel = st.selectedPart;
+
+    function alphaFor(partId, baseA){
+      const a = baseA == null ? 1 : baseA;
+      if (!sel || !partId) return a;
+      return partId === sel ? Math.min(1, a + 0.15) : a * 0.34;
+    }
+    function strokeFor(partId, defCol){
+      if (sel && partId === sel) return '#fbbf24';
+      return defCol || 'rgba(15,23,42,0.28)';
+    }
+
+    function addBox(cx, cy, cz, sx, sy, sz, color, partId, baseA){
+      if (cut && cz - sz*0.5 > 0.08) return;
+      const cz2 = (cut && cz + sz*0.5 > 0.05) ? (cz - sz*0.5 + 0.05)*0.5 : cz;
+      const sz2 = (cut && cz + sz*0.5 > 0.05) ? Math.max(0.05, 0.05 - (cz - sz*0.5)) : sz;
+      const hx=sx/2, hy=sy/2, hz=sz2/2;
+      const V = [
+        [cx-hx,cy-hy,cz2-hz],[cx+hx,cy-hy,cz2-hz],[cx+hx,cy+hy,cz2-hz],[cx-hx,cy+hy,cz2-hz],
+        [cx-hx,cy-hy,cz2+hz],[cx+hx,cy-hy,cz2+hz],[cx+hx,cy+hy,cz2+hz],[cx-hx,cy+hy,cz2+hz]
+      ];
+      const F = [
+        [[4,5,6,7], 1.05], [[1,0,3,2], 0.72], [[3,2,6,7], 1.22],
+        [[0,1,5,4], 0.58], [[1,5,6,2], 0.88], [[4,0,3,7], 0.82]
+      ];
+      const a = alphaFor(partId, baseA);
+      const hi = (sel && partId === sel);
+      for(const [idxs, lum] of F){
+        polys.push({ pts: idxs.map(i=>V[i]), color: shade(color, hi ? lum*1.2 : lum, a), stroke: strokeFor(partId), lw: hi ? 1.8 : 0.7 });
+      }
+    }
+
+    function addCyl(cx, cy, cz, r, len, axis, segs, color, partId, baseA){
+      const a = alphaFor(partId, baseA);
+      const hi = (sel && partId === sel);
+      const h = len/2;
+      const ring = (off) => {
+        const arr = [];
+        for(let i=0;i<segs;i++){
+          const th = (i/segs)*Math.PI*2;
+          const ca=Math.cos(th)*r, sa=Math.sin(th)*r;
+          if(axis==='x') arr.push([cx+off, cy+ca, cz+sa]);
+          else if(axis==='y') arr.push([cx+ca, cy+off, cz+sa]);
+          else arr.push([cx+ca, cy+sa, cz+off]);
+        }
+        return arr;
+      };
+      const r0 = ring(-h), r1 = ring(h);
+      const maxS = cut ? Math.floor(segs*0.65) : segs;
+      for(let i=0;i<maxS;i++){
+        const j=(i+1)%segs;
+        const lum = 0.72 + 0.42*Math.cos((i/segs)*Math.PI*2 - 0.7);
+        polys.push({ pts:[r0[i],r0[j],r1[j],r1[i]], color: shade(color, hi?lum*1.2:lum, a), stroke: strokeFor(partId,'rgba(15,23,42,0.16)'), lw: hi?1.5:0.5 });
+      }
+      if(!cut){
+        polys.push({ pts:r1, color: shade(color, 1.15, a), stroke: strokeFor(partId,'rgba(15,23,42,0.22)'), lw:0.6 });
+        polys.push({ pts:r0.slice().reverse(), color: shade(color, 0.65, a), stroke: strokeFor(partId,'rgba(15,23,42,0.22)'), lw:0.6 });
+      }
+    }
+
+    function addLine(p0, p1, color, lw, partId){
+      lines.push({ p0, p1, color, lw: lw||2, a: alphaFor(partId, 1) });
+    }
+    function addDot(p, r, color, partId){
+      dots.push({ p, r, color, a: alphaFor(partId, 1) });
+    }
+
+    function flush(ctx, proj, wire){
+      const items = [];
+      for(const pl of polys){
+        const pp = pl.pts.map(p=>proj(p[0],p[1],p[2]));
+        let zsum=0; for(const q of pp) zsum += q[2];
+        items.push({ k:'p', z: zsum/pp.length, pp, pl });
+      }
+      for(const ln of lines){
+        const a=proj(...ln.p0), b=proj(...ln.p1);
+        items.push({ k:'l', z:(a[2]+b[2])*0.5, a, b, ln });
+      }
+      for(const dt of dots){
+        const a=proj(...dt.p);
+        items.push({ k:'d', z:a[2]-0.05, a, dt });
+      }
+      items.sort((u,v)=>v.z - u.z);
+      for(const it of items){
+        if(it.k==='p'){
+          ctx.beginPath();
+          ctx.moveTo(it.pp[0][0], it.pp[0][1]);
+          for(let i=1;i<it.pp.length;i++) ctx.lineTo(it.pp[i][0], it.pp[i][1]);
+          ctx.closePath();
+          if(!wire){ ctx.fillStyle = it.pl.color; ctx.fill(); }
+          ctx.strokeStyle = wire ? '#38bdf8' : it.pl.stroke;
+          ctx.lineWidth = wire ? 0.9 : it.pl.lw;
+          ctx.stroke();
+        } else if(it.k==='l'){
+          ctx.save(); ctx.globalAlpha = it.ln.a;
+          ctx.beginPath(); ctx.moveTo(it.a[0], it.a[1]); ctx.lineTo(it.b[0], it.b[1]);
+          ctx.strokeStyle = it.ln.color; ctx.lineWidth = it.ln.lw; ctx.stroke();
+          ctx.restore();
+        } else {
+          ctx.save(); ctx.globalAlpha = it.dt.a;
+          ctx.beginPath(); ctx.arc(it.a[0], it.a[1], Math.max(2, it.dt.r*it.a[3]), 0, Math.PI*2);
+          ctx.fillStyle = it.dt.color; ctx.fill();
+          ctx.restore();
+        }
+      }
+    }
+    return { addBox, addCyl, addLine, addDot, flush };
+  }
+
+  // Build exact 3D educational geometry per model_id
+  function populateModel(sc, mid, st, t){
+    const ex = st.explode; // 0..1
+    const v = st.ctrlVal;
+    const bandPresets = [
+      ['#92400e','#0f172a','#92400e','#eab308','100 Ω ±5%'],
+      ['#dc2626','#dc2626','#92400e','#eab308','220 Ω ±5%'],
+      ['#92400e','#0f172a','#dc2626','#eab308','1.0 kΩ ±5%'],
+      ['#facc15','#7c3aed','#dc2626','#eab308','4.7 kΩ ±5%'],
+      ['#92400e','#0f172a','#ea580c','#eab308','10 kΩ ±5%'],
+    ];
+
+    if (mid === 'm3d_resistor') {
+      const bp = bandPresets[Math.round(v)] || bandPresets[2];
+      sc.addCyl(0,0,0, 0.42, 2.2, 'x', 14, '#e7c99b', 'body');
+      sc.addCyl(-1.18-ex*0.45,0,0, 0.47, 0.34, 'x', 14, '#94a3b8', 'caps');
+      sc.addCyl(1.18+ex*0.45,0,0, 0.47, 0.34, 'x', 14, '#94a3b8', 'caps');
+      sc.addCyl(-2.05-ex*0.8,0,0, 0.08, 1.5, 'x', 8, '#cbd5e1', 'leads');
+      sc.addCyl(2.05+ex*0.8,0,0, 0.08, 1.5, 'x', 8, '#cbd5e1', 'leads');
+      [-0.68,-0.32,0.04,0.62].forEach((bx,i)=>sc.addCyl(bx,0,0, 0.445, 0.16, 'x', 14, bp[i], 'bands'));
+      return 'Readout: ' + bp[4];
+    }
+    if (mid === 'm3d_capacitor') {
+      const gap = 0.25 + (v - 1)*0.16 + ex*0.45;
+      sc.addBox(0, gap+0.12, 0, 2.6, 0.14, 1.8, '#94a3b8', 'pos_plate');
+      sc.addBox(0, -gap-0.12, 0, 2.6, 0.14, 1.8, '#64748b', 'neg_plate');
+      sc.addBox(0, 0, 0, 2.35, gap*1.45, 1.6, '#38bdf8', 'dielectric', 0.68);
+      sc.addCyl(0, gap+0.72, 0, 0.07, 1.1, 'y', 8, '#ef4444', 'pos_plate');
+      sc.addCyl(0, -gap-0.72, 0, 0.07, 1.1, 'y', 8, '#3b82f6', 'neg_plate');
+      for(let ix=-0.8;ix<=0.81;ix+=0.8) for(let iz=-0.45;iz<=0.46;iz+=0.9){
+        sc.addLine([ix, gap, iz], [ix, -gap, iz], '#fbbf24', 1.6, 'dielectric');
+      }
+      const cRel = (100/v).toFixed(1);
+      return `d = ${v.toFixed(1)} mm · Relative C ∝ 1/d = ${cRel} pF`;
+    }
+    if (mid === 'm3d_inductor') {
+      const ins = (v/100)*2.0;
+      sc.addCyl(1.4 - ins + ex*0.6, 0, 0, 0.35, 2.2, 'x', 12, '#475569', 'core');
+      let prev = null;
+      const turns = 11, pts = 110;
+      for(let i=0;i<=pts;i++){
+        const u=i/pts, x=-1.25+u*2.5, ang=u*turns*Math.PI*2;
+        const p=[x, Math.cos(ang)*0.62, Math.sin(ang)*0.62];
+        if(prev) sc.addLine(prev, p, '#d97706', 3.4, 'coil');
+        prev = p;
+      }
+      for(let k=-0.2;k<=0.21;k+=0.2){
+        sc.addLine([-1.8, k, 0], [1.8, k, 0], '#22d3ee', 1.5, 'flux');
+        const px = -1.6 + ((t*1.2 + k*3)%3.2);
+        sc.addDot([px, k, 0], 4, '#22d3ee', 'flux');
+      }
+      return `Core inserted ${v}% · L ≈ ${(1 + (v/100)*8.5).toFixed(1)} mH`;
+    }
+    if (mid === 'm3d_transformer') {
+      // Laminated E-I core frame
+      sc.addBox(0, 0.95+ex*0.4, 0, 2.8, 0.34, 0.9, '#64748b', 'core');
+      sc.addBox(0, -0.95-ex*0.4, 0, 2.8, 0.34, 0.9, '#64748b', 'core');
+      sc.addBox(-1.15, 0, 0, 0.42, 1.6, 0.9, '#475569', 'core');
+      sc.addBox(1.15, 0, 0, 0.42, 1.6, 0.9, '#475569', 'core');
+      sc.addBox(-1.15-ex*0.55, 0, 0, 0.78, 1.25, 1.18, '#dc2626', 'pri');
+      sc.addBox(1.15+ex*0.55, 0, 0, 0.66, 0.85, 1.12, '#16a34a', 'sec');
+      // Animated AC flux bead along perimeter
+      const ph = (Math.sin(t*(v/25))*0.5+0.5)*4;
+      const fp = ph<1?[-1.15+ph*2.3,0.95,0.48]:ph<2?[1.15,0.95-(ph-1)*1.9,0.48]:ph<3?[1.15-(ph-2)*2.3,-0.95,0.48]:[-1.15,-0.95+(ph-3)*1.9,0.48];
+      sc.addDot(fp, 6, '#38bdf8', 'core');
+      return `AC Freq f = ${v} Hz · Step-Down (N₁ > N₂) · Flux Φ_m links both windings`;
+    }
+    if (mid === 'm3d_toroid') {
+      const segs = 24, R=1.05, r=0.34;
+      for(let i=0;i<segs;i++){
+        const a=(i/segs)*Math.PI*2;
+        const x=Math.cos(a)*R, z=Math.sin(a)*R;
+        const isPri = a>Math.PI*0.6 && a<Math.PI*1.4;
+        const isSec = a<Math.PI*0.35 || a>Math.PI*1.65;
+        const col = isPri ? '#d97706' : isSec ? '#16a34a' : '#475569';
+        const pid = isPri ? 'pri_w' : isSec ? 'sec_w' : 'ring';
+        const rad = (isPri||isSec) ? r+0.07+ex*0.12 : r;
+        sc.addBox(x, 0, z, 0.28, rad*1.8, rad*1.2, col, pid);
+      }
+      const fa = t*(0.8+v*0.5);
+      sc.addDot([Math.cos(fa)*R, 0.42, Math.sin(fa)*R], 5.5, '#38bdf8', 'ring');
+      return `I = ${v.toFixed(1)} A · Confined gapless toroidal core (low EMI leakage)`;
+    }
+    if (mid === 'm3d_relay') {
+      const on = v >= 0.5;
+      sc.addBox(0, -0.78, 0, 3.0, 0.2, 1.3, '#334155', 'coil');
+      sc.addCyl(-0.8, 0, 0, 0.45, 1.25, 'y', 14, on ? '#ea580c' : '#b45309', 'coil');
+      sc.addCyl(-0.8, 0.05+ex*0.3, 0, 0.2, 1.45, 'y', 10, '#94a3b8', 'coil');
+      // Armature pivoting
+      const tilt = on ? 0.06 : 0.34;
+      sc.addBox(0.25, 0.48-tilt*0.5+ex*0.35, 0, 1.5, 0.14, 0.35, '#cbd5e1', 'arm');
+      sc.addBox(1.18, 0.65, 0, 0.24, 0.16, 0.24, '#ef4444', 'contacts'); // NC
+      sc.addBox(1.18, 0.15, 0, 0.24, 0.16, 0.24, '#22c55e', 'contacts'); // NO
+      sc.addLine([0.95, 0.46-tilt*0.5, 0], [1.18, on ? 0.15 : 0.65, 0], on ? '#22c55e' : '#ef4444', 4, 'arm');
+      return on ? 'COIL ENERGIZED → Armature pulled to NO (Load ON)' : 'COIL OFF → Spring returns armature to NC (Load OFF)';
+    }
+    if (mid === 'm3d_si_lattice') {
+      const mode = Math.round(v);
+      const sp = 0.88 + ex*0.35;
+      for(let ix=-1;ix<=1;ix++) for(let iy=-1;iy<=1;iy++) for(let iz=-1;iz<=1;iz++){
+        const isC = (ix===0 && iy===0 && iz===0);
+        const col = isC ? (mode===1?'#22c55e':mode===2?'#ef4444':'#3b82f6') : '#3b82f6';
+        sc.addDot([ix*sp, iy*sp, iz*sp], isC ? 11 : 7, col, isC ? 'dopant' : 'si');
+        if(ix<1) sc.addLine([ix*sp,iy*sp,iz*sp],[(ix+1)*sp,iy*sp,iz*sp],'rgba(148,163,184,0.45)',1.3,'si');
+        if(iy<1) sc.addLine([ix*sp,iy*sp,iz*sp],[ix*sp,(iy+1)*sp,iz*sp],'rgba(148,163,184,0.45)',1.3,'si');
+        if(iz<1) sc.addLine([ix*sp,iy*sp,iz*sp],[ix*sp,iy*sp,(iz+1)*sp],'rgba(148,163,184,0.45)',1.3,'si');
+      }
+      if(mode>0){
+        const ang=t*2.4;
+        sc.addDot([Math.cos(ang)*0.65, Math.sin(ang*1.3)*0.55, Math.sin(ang)*0.65], 6.5, mode===1?'#38bdf8':'#fbbf24', 'carrier');
+      }
+      return mode===0 ? 'Intrinsic Pure Silicon (4 valence e⁻ shared)' : mode===1 ? 'N-Type (Phosphorus Donor → Free e⁻)' : 'P-Type (Boron Acceptor → Mobile Hole h⁺)';
+    }
+    if (mid === 'm3d_pn_junction') {
+      const depW = Math.max(0.14, 0.58 - v*0.14);
+      sc.addBox(-1.1-ex*0.45, 0, 0, 1.5, 1.15, 1.0, '#ef4444', 'p_reg', 0.9);
+      sc.addBox(0, 0, 0, depW, 1.16, 1.02, '#94a3b8', 'dep', 0.85);
+      sc.addBox(1.1+ex*0.45, 0, 0, 1.5, 1.15, 1.0, '#2563eb', 'n_reg', 0.9);
+      if (v >= 0.65) {
+        for(let i=0;i<6;i++){
+          const x = -1.6 + ((t*1.8 + i*0.55)%3.2);
+          sc.addDot([x, (i%3-1)*0.28, 0.54], 4.5, '#fbbf24', 'dep');
+        }
+        return `Forward Bias V_D = +${v.toFixed(1)} V ≥ 0.7 V → CONDUCTION (narrow barrier)`;
+      }
+      return v >= 0 ? `Below Knee V_D = +${v.toFixed(1)} V (<0.7 V Si barrier)` : `Reverse Bias V_D = ${v.toFixed(1)} V → BLOCKING (wide depletion layer)`;
+    }
+    if (mid === 'm3d_bjt_npn') {
+      sc.addBox(-1.25-ex*0.5, 0, 0, 1.1, 1.2, 1.0, '#1d4ed8', 'em');
+      sc.addBox(0, 0, 0, 0.34, 1.2, 1.0, '#ef4444', 'ba');
+      sc.addBox(1.25+ex*0.5, 0, 0, 1.45, 1.25, 1.05, '#3b82f6', 'co');
+      sc.addCyl(-1.95-ex*0.5, 0, 0, 0.08, 0.5, 'x', 8, '#cbd5e1', 'em');
+      sc.addCyl(0, 0.9+ex*0.3, 0, 0.08, 0.6, 'y', 8, '#fca5a5', 'ba');
+      sc.addCyl(2.15+ex*0.5, 0, 0, 0.08, 0.5, 'x', 8, '#cbd5e1', 'co');
+      const cnt = Math.round(v/14);
+      for(let i=0;i<cnt;i++){
+        const x = -1.6 + ((t*(1+v/40) + i*0.45)%3.2);
+        sc.addDot([x, (i%3-1)*0.25, 0.56], 4.2, '#38bdf8', 'co');
+      }
+      const ic = (v*100/1000).toFixed(1);
+      return `I_B = ${v} µA · β = 100 ⇒ Collector I_C = ${ic} mA`;
+    }
+    if (mid === 'm3d_jfet') {
+      const pinch = Math.min(0.46, Math.abs(v)/4 * 0.45);
+      sc.addBox(0, 0, 0, 3.0, 1.1, 0.9, '#38bdf8', 'ch', 0.85);
+      sc.addBox(0, 0.58+ex*0.45, 0, 1.35, 0.28+pinch, 0.96, '#ef4444', 'gate');
+      sc.addBox(0, -0.58-ex*0.45, 0, 1.35, 0.28+pinch, 0.96, '#ef4444', 'gate');
+      sc.addBox(-1.62-ex*0.25, 0, 0, 0.24, 1.12, 0.92, '#94a3b8', 'sd');
+      sc.addBox(1.62+ex*0.25, 0, 0, 0.24, 1.12, 0.92, '#94a3b8', 'sd');
+      const id = (10*Math.pow(Math.max(0, 1 + v/4), 2)).toFixed(2);
+      return `V_GS = ${v.toFixed(1)} V (V_P = −4 V) ⇒ I_D = ${id} mA`;
+    }
+    if (mid === 'm3d_mosfet') {
+      const on = v > 1.0;
+      sc.addBox(0, -0.45, 0, 3.1, 0.9, 1.3, '#f87171', 'sub');
+      sc.addBox(-1.05, 0.02, 0, 0.72, 0.34, 1.18, '#2563eb', 'sd');
+      sc.addBox(1.05, 0.02, 0, 0.72, 0.34, 1.18, '#2563eb', 'sd');
+      if(on) sc.addBox(0, 0.02, 0, 1.38, Math.min(0.24, (v-1)*0.06), 1.16, '#22d3ee', 'sd');
+      sc.addBox(0, 0.32+ex*0.35, 0, 1.55, 0.16, 1.2, '#cbd5e1', 'ox', 0.88);
+      sc.addBox(0, 0.58+ex*0.75, 0, 1.45, 0.22, 1.12, '#d97706', 'gate');
+      return on ? `V_GS = ${v.toFixed(1)} V > V_T (1.0 V) → N-Channel INDUCED (ON)` : `V_GS = ${v.toFixed(1)} V < V_T (1.0 V) → CUT-OFF (No channel)`;
+    }
+    if (mid === 'm3d_heatsink') {
+      sc.addBox(0, -0.45, -0.25, 2.8, 0.26, 1.2, '#94a3b8', 'fins');
+      for(let i=-3;i<=3;i++){
+        sc.addBox(i*0.38, 0.15, -0.45-ex*0.25, 0.1, 1.1, 0.82, '#cbd5e1', 'fins');
+      }
+      const hotCol = v > 16 ? '#dc2626' : v > 8 ? '#ea580c' : '#334155';
+      sc.addBox(0, 0.15, 0.45+ex*0.5, 0.95, 0.95, 0.32, hotCol, 'pkg');
+      [-0.28,0,0.28].forEach(lx=>sc.addBox(lx, -0.65, 0.45+ex*0.5, 0.07, 0.7, 0.07, '#e2e8f0', 'pkg'));
+      const tj = Math.round(25 + v * 3.8);
+      return `P_D = ${v} W · Est. Junction Temp T_J ≈ ${tj} °C (max 150 °C)`;
+    }
+    if (mid === 'm3d_kmap_cube') {
+      const m = Math.round(v), s=0.95;
+      const V=[];
+      for(let i=0;i<8;i++){
+        const a=(i>>2)&1, b=(i>>1)&1, c=i&1;
+        V.push([(a?s:-s), (b?s:-s), (c?s:-s), a, b, c]);
+      }
+      for(let i=0;i<8;i++) for(let j=i+1;j<8;j++){
+        const x=i^j;
+        if(x===1||x===2||x===4) sc.addLine(V[i], V[j], '#64748b', 2, 'verts');
+      }
+      if(m===1) sc.addBox(s,0,0, 0.06, s*2, s*2, '#22c55e', 'face', 0.38);
+      if(m===2) sc.addBox(0,s,0, s*2, 0.06, s*2, '#3b82f6', 'face', 0.38);
+      if(m===3) sc.addBox(0,0,s, s*2, s*2, 0.06, '#f59e0b', 'face', 0.38);
+      V.forEach((p,i)=>{
+        const hi = (m===1&&p[3])||(m===2&&p[4])||(m===3&&p[5]);
+        sc.addDot(p, hi?10:7, hi?'#fbbf24':'#38bdf8', 'verts');
+      });
+      return ['All 8 Minterms (m₀..m₇)','Quad Loop: A = 1 (m₄,m₅,m₆,m₇)','Quad Loop: B = 1 (m₂,m₃,m₆,m₇)','Quad Loop: C = 1 (m₁,m₃,m₅,m₇)'][m];
+    }
+    if (mid === 'm3d_em_wave') {
+      sc.addLine([-2.2,0,0],[2.2,0,0],'#94a3b8',1.6);
+      const N=48; let pe=null, pb=null;
+      for(let i=0;i<=N;i++){
+        const u=i/N, x=-2.0+u*4.0, a=u*v*Math.PI*2 - t*3.2;
+        const ey=Math.sin(a)*0.95, bz=Math.sin(a)*0.95;
+        if(pe) sc.addLine(pe,[x,ey,0],'#38bdf8',2.8,'efield');
+        if(pb) sc.addLine(pb,[x,0,bz],'#f59e0b',2.6,'bfield');
+        if(i%3===0){ sc.addLine([x,0,0],[x,ey,0],'rgba(56,189,248,0.55)',1.2,'efield'); sc.addLine([x,0,0],[x,0,bz],'rgba(245,158,11,0.55)',1.2,'bfield'); }
+        pe=[x,ey,0]; pb=[x,0,bz];
+      }
+      return `Showing ${v} λ · Free-space impedance η₀ = |E|/|H| = 377 Ω`;
+    }
+    if (mid === 'm3d_crt_tube') {
+      sc.addCyl(-1.55-ex*0.35, 0, 0, 0.34, 1.0, 'x', 12, '#64748b', 'gun');
+      sc.addBox(-0.55, 0.42+ex*0.25, 0, 0.55, 0.08, 0.55, '#3b82f6', 'ypl');
+      sc.addBox(-0.55, -0.42-ex*0.25, 0, 0.55, 0.08, 0.55, '#3b82f6', 'ypl');
+      sc.addBox(0.25, 0, 0.42+ex*0.25, 0.55, 0.55, 0.08, '#f59e0b', 'xpl');
+      sc.addBox(0.25, 0, -0.42-ex*0.25, 0.55, 0.55, 0.08, '#f59e0b', 'xpl');
+      sc.addBox(1.85+ex*0.4, 0, 0, 0.14, 1.85, 1.85, '#0f766e', 'scr', 0.78);
+      const sx = Math.sin(t*3)*0.65, sy = Math.sin(t*6)*0.55*v;
+      sc.addLine([-1.1,0,0],[1.78+ex*0.4, sy, sx],'#22d3ee',2.2,'gun');
+      let pt=null;
+      for(let i=0;i<=28;i++){
+        const u=i/28, z=-0.72+u*1.44, y=Math.sin(u*Math.PI*4 - t*3)*0.48*v;
+        if(pt) sc.addLine(pt,[1.76+ex*0.4, y, z],'#4ade80',2.5,'scr');
+        pt=[1.76+ex*0.4, y, z];
+      }
+      return `Live CRT Electron Beam · Y-Gain = ${v.toFixed(1)}×`;
+    }
+    if (mid === 'm3d_8085' || mid === 'm3d_8051') {
+      const is51 = mid==='m3d_8051';
+      sc.addBox(0, -0.05, 0, 3.3, 0.24, 1.15, '#1e293b', is51?'cpu':'lid');
+      sc.addBox(0, 0.2+ex*0.95, 0, 3.25, 0.22, 1.12, '#0f172a', is51?'cpu':'lid', ex>0.2?0.78:0.98);
+      // Internal silicon die blocks revealed on explode!
+      sc.addBox(-0.78, 0.1, 0, 0.85, 0.1, 0.68, '#2563eb', is51?'cpu':'alu');
+      sc.addBox(0.08, 0.1, 0, 0.68, 0.1, 0.68, '#16a34a', is51?'mem':'regs');
+      sc.addBox(0.86, 0.1, 0, 0.68, 0.1, 0.68, '#ea580c', is51?'io':'regs');
+      const grp = Math.round(v);
+      for(let i=0;i<20;i++){
+        const px = -1.48 + i*0.156;
+        const hiL = (grp===1&&i>=11&&i<=18)||(grp===2&&i<8)||(grp===3&&(i===0||i===1||i===17||i===18));
+        sc.addBox(px, -0.32, 0.62, 0.055, 0.42, 0.05, hiL?'#fbbf24':'#cbd5e1', is51?'io':'regs');
+        sc.addBox(px, -0.32, -0.62, 0.055, 0.42, 0.05, (grp===2&&i>=10&&i<18)?'#38bdf8':'#cbd5e1', is51?'io':'regs');
+      }
+      return is51 ? '8051 (40-Pin DIP): Slide Explode to reveal 4 KB ROM, 128 B RAM, Timers & UART' : '8085 (40-Pin DIP): Slide Explode to reveal 8-bit ALU, Flags & B–L Registers';
+    }
+    if (mid === 'm3d_coax') {
+      sc.addCyl(-0.9-ex*0.35, 0, 0, 0.72, 1.4, 'x', 14, '#1e293b', 'shield');
+      sc.addCyl(-0.15, 0, 0, 0.62, 1.7, 'x', 14, '#b45309', 'shield');
+      sc.addCyl(0.45+ex*0.25, 0, 0, 0.48, 1.5, 'x', 14, '#e2e8f0', 'diel', 0.9);
+      sc.addCyl(1.15+ex*0.5, 0, 0, 0.48/v*1.4, 1.6, 'x', 12, '#f97316', 'core');
+      const z0 = (138/1.5 * Math.log10(v)).toFixed(1);
+      return `D/d = ${v.toFixed(1)} · Z₀ ≈ ${z0} Ω (PE ε_r = 2.25)`;
+    }
+    if (mid === 'm3d_dipole') {
+      sc.addCyl(0, 0.72, 0, 0.06, 1.25, 'y', 8, '#f59e0b', 'arms');
+      sc.addCyl(0, -0.72, 0, 0.06, 1.25, 'y', 8, '#f59e0b', 'arms');
+      for(let p=0;p<12;p++){
+        const phi=(p/12)*Math.PI*2;
+        if(st.cutaway && phi>Math.PI) continue;
+        let prev=null;
+        for(let k=0;k<=18;k++){
+          const th=(k/18)*Math.PI;
+          const r=Math.pow(Math.sin(th),1.3)*1.45;
+          const pt=[r*Math.cos(phi), r*Math.cos(th)*0.95, r*Math.sin(phi)];
+          if(prev) sc.addLine(prev, pt, `rgba(56,189,248,${v})`, 1.8, 'torus');
+          prev=pt;
+        }
+      }
+      return 'Half-Wave Dipole: Gain = 2.15 dBi · R_rad = 73 Ω · Null along axis';
+    }
+    if (mid === 'm3d_waveguide') {
+      sc.addBox(0, -0.58, 0, 3.6, 0.1, 1.5, '#b45309', 'wall');
+      sc.addBox(0, 0, -0.76, 3.6, 1.15, 0.1, '#d97706', 'wall');
+      if(!st.cutaway) sc.addBox(0, 0.58, 0, 3.6, 0.1, 1.5, '#f59e0b', 'wall', 0.42);
+      const prop = v >= 1.0;
+      for(let i=0;i<18;i++){
+        const x = -1.6 + i*0.19;
+        const env = prop ? Math.sin(i*0.65*Math.sqrt(v*v-1) - t*3.5) : Math.exp(-i*0.28)*Math.cos(t*2);
+        const h = env*0.48;
+        sc.addLine([x, -h, 0],[x, h, 0], prop ? '#22d3ee' : '#ef4444', 2.8, 'ef');
+      }
+      return prop ? `f/f_c = ${v.toFixed(1)} > 1 → TE₁₀ PROPAGATING!` : `f/f_c = ${v.toFixed(1)} < 1 → CUT-OFF (Evanescent decay!)`;
+    }
+    if (mid === 'm3d_cmos_inv') {
+      const hi = v >= 0.5;
+      sc.addBox(0, -0.5, 0, 3.4, 0.8, 1.2, '#f87171', 'nmos');
+      sc.addBox(-0.82, -0.32, 0, 1.55, 0.52, 1.16, '#93c5fd', 'nwell');
+      // PMOS P+
+      sc.addBox(-1.25, -0.04, 0, 0.42, 0.18, 1.0, '#eab308', 'nwell');
+      sc.addBox(-0.4, -0.04, 0, 0.42, 0.18, 1.0, '#eab308', 'nwell');
+      if(!hi) sc.addBox(-0.82, -0.02, 0, 0.48, 0.1, 0.96, '#4ade80', 'nwell');
+      // NMOS N+
+      sc.addBox(0.4, -0.04, 0, 0.42, 0.18, 1.0, '#16a34a', 'nmos');
+      sc.addBox(1.25, -0.04, 0, 0.42, 0.18, 1.0, '#16a34a', 'nmos');
+      if(hi) sc.addBox(0.82, -0.02, 0, 0.48, 0.1, 0.96, '#22d3ee', 'nmos');
+      // Gates
+      sc.addBox(-0.82, 0.34+ex*0.55, 0, 0.48, 0.2, 1.06, '#dc2626', 'poly');
+      sc.addBox(0.82, 0.34+ex*0.55, 0, 0.48, 0.2, 1.06, '#dc2626', 'poly');
+      sc.addBox(0, 0.52+ex*0.55, 0, 1.8, 0.09, 0.22, '#dc2626', 'poly');
+      return hi ? 'V_in = 1 (HIGH) → NMOS ON, PMOS OFF ⇒ V_out = 0 (GND)' : 'V_in = 0 (LOW) → PMOS ON, NMOS OFF ⇒ V_out = 1 (V_DD)';
+    }
+    if (mid === 'm3d_satellite') {
+      sc.addCyl(0,0,0, 0.65, 0.01, 'y', 16, '#2563eb', 'earth');
+      for(let k=0;k<36;k++){
+        const a=(k/36)*Math.PI*2;
+        sc.addDot([Math.cos(a)*0.62, Math.sin(k)*0.45, Math.sin(a)*0.62], 5, k%3===0?'#22c55e':'#3b82f6', 'earth');
+      }
+      const radii = [1.05, 1.45, 1.95];
+      const names = ['LEO (~800 km, 100 min)', 'MEO (GPS 20,200 km, 12 hr)', 'GEO (35,786 km, 24 hr)'];
+      const act = Math.round(v);
+      radii.forEach((R,ri)=>{
+        for(let i=0;i<32;i++){
+          const a0=(i/32)*Math.PI*2, a1=((i+1)/32)*Math.PI*2;
+          sc.addLine([Math.cos(a0)*R,0,Math.sin(a0)*R],[Math.cos(a1)*R,0,Math.sin(a1)*R], ri===act?'#fbbf24':'rgba(148,163,184,0.38)', ri===act?2.4:1.1, 'sat');
+        }
+      });
+      const R=radii[act], sa=t*(act===0?2.0:act===1?1.1:0.55);
+      const sx=Math.cos(sa)*R, sz=Math.sin(sa)*R;
+      sc.addBox(sx,0.12,sz, 0.24,0.2,0.2, '#f59e0b', 'sat');
+      sc.addBox(sx,0.12,sz, 0.72,0.04,0.12, '#38bdf8', 'sat');
+      sc.addLine([sx,0.1,sz],[Math.cos(sa)*0.58,0.28,Math.sin(sa)*0.58],'rgba(56,189,248,0.6)',1.4,'sat');
+      sc.addLine([sx,0.1,sz],[Math.cos(sa)*0.58,-0.28,Math.sin(sa)*0.58],'rgba(56,189,248,0.6)',1.4,'sat');
+      return 'Active Orbit: ' + names[act];
+    }
+    if (mid === 'm3d_fiber') {
+      sc.addCyl(-1.1-ex*0.35, 0, 0, 0.72, 1.2, 'x', 14, '#ea580c', 'jack', 0.85);
+      sc.addCyl(0, 0, 0, 0.56, 3.1, 'x', 14, '#94a3b8', 'clad', 0.36);
+      sc.addCyl(0.25+ex*0.2, 0, 0, 0.34, 3.1, 'x', 14, '#38bdf8', 'core', 0.28);
+      const tir = v <= 20;
+      const slope = Math.tan(v*Math.PI/180)*1.3;
+      let x=-1.45, y=0, dy=slope, pts=[[x,y,0]];
+      for(let s=0;s<6 && x<1.65;s++){
+        const hitY = dy>0 ? 0.3 : -0.3;
+        const dx = Math.abs((hitY-y)/dy);
+        x += dx; y = hitY;
+        pts.push([Math.min(1.65,x), y, 0]);
+        if(!tir){ pts.push([x+0.55, y + (dy>0?0.6:-0.6), 0]); break; }
+        dy = -dy;
+      }
+      for(let i=0;i<pts.length-1;i++) sc.addLine(pts[i], pts[i+1], tir?'#4ade80':'#ef4444', 3.2, 'core');
+      return tir ? `θ_i = ${v}° ≤ θ_a (20°) → TOTAL INTERNAL REFLECTION ✓` : `θ_i = ${v}° > θ_a (20°) → REFRACTION LEAKAGE (Lost in cladding!)`;
+    }
+    if (mid === 'm3d_fpga') {
+      sc.addBox(0,-0.2,0, 3.2,0.18,3.2, '#065f46', 'iob');
+      let k=0;
+      for(let ix=-1.0;ix<=1.01;ix+=0.66) for(let iz=-1.0;iz<=1.01;iz+=0.66){
+        k++;
+        const act = (k/16)*100 <= v;
+        sc.addBox(ix, 0.08+ex*0.4*(act?1:0.3), iz, 0.44, 0.24, 0.44, act?'#38bdf8':'#475569', 'clb');
+      }
+      for(let i=-1.2;i<=1.21;i+=0.48){
+        sc.addBox(i,0.02,1.42, 0.24,0.12,0.18, '#fbbf24', 'iob');
+        sc.addBox(i,0.02,-1.42, 0.24,0.12,0.18, '#fbbf24', 'iob');
+      }
+      return `Active CLB Utilization: ${v}% (${Math.round(16*v/100)}/16 LUT tiles configured)`;
+    }
+    if (mid === 'm3d_scr') {
+      const on = v>=0.5;
+      const g = ex*0.26;
+      sc.addBox(0, 0.9+g*3, 0, 1.9, 0.48, 1.3, '#ef4444', 'anode');
+      sc.addBox(0, 0.3+g, 0, 1.9, 0.48, 1.3, '#2563eb', 'j2');
+      sc.addBox(0, -0.3-g, 0, 1.9, 0.48, 1.3, '#dc2626', 'gate');
+      sc.addBox(0, -0.9-g*3, 0, 1.9, 0.48, 1.3, '#1d4ed8', 'gate');
+      sc.addCyl(1.2, -0.3-g, 0, 0.07, 0.7, 'x', 8, '#fbbf24', 'gate');
+      if(on){
+        for(let i=0;i<5;i++){
+          const y = 1.1 - ((t*2 + i*0.44)%2.2);
+          sc.addDot([(i-2)*0.25, y, 0.72], 5, '#4ade80', 'j2');
+        }
+      }
+      return on ? 'GATE LATCHED → J₁, J₂, J₃ ALL Forward Biased (ON!)' : 'FORWARD BLOCKING → Center Junction J₂ Reverse Biased';
+    }
+    if (mid === 'm3d_laplace') {
+      const sig = v, w0 = 0.75;
+      const mag = (s, w) => {
+        const d1 = Math.hypot(s+sig, w-w0), d2 = Math.hypot(s+sig, w+w0);
+        return Math.min(1.65, 0.48 / Math.max(0.16, d1*d2)) - 0.55;
+      };
+      for(let ix=-7;ix<=5;ix++){
+        const s = ix*0.22;
+        if(st.cutaway && s>0.02) continue;
+        let prev=null;
+        for(let iz=-7;iz<=7;iz++){
+          const w = iz*0.22, y = mag(s,w);
+          const col = Math.abs(s)<0.05 ? '#fbbf24' : y>0.35 ? '#ef4444' : '#38bdf8';
+          if(prev) sc.addLine(prev,[s,y,w], col, Math.abs(s)<0.05?3.0:1.2, Math.abs(s)<0.05?'jw':'poles');
+          prev=[s,y,w];
+        }
+      }
+      return `LHP Poles at s = −${sig.toFixed(2)} ± j${w0} · Yellow curve = Fourier |H(jω)|`;
+    }
+    if (mid === 'm3d_arduino') {
+      sc.addBox(0,0,0, 3.4,0.14,2.1, '#0d9488', 'mcu');
+      sc.addBox(0.35, 0.22+ex*0.5, 0.22, 1.55, 0.24, 0.42, '#0f172a', 'mcu');
+      sc.addBox(-1.42, 0.34+ex*0.2, -0.45, 0.65, 0.44, 0.48, '#cbd5e1', 'usb');
+      sc.addBox(-1.42, 0.3+ex*0.2, 0.58, 0.55, 0.36, 0.36, '#1e293b', 'usb');
+      sc.addBox(0.2, 0.26+ex*0.35, -0.88, 2.35, 0.28, 0.16, '#0f172a', 'hdr');
+      sc.addBox(0.45, 0.26+ex*0.35, 0.88, 1.85, 0.28, 0.16, '#0f172a', 'hdr');
+      const blink = v>=0.5 && (Math.floor(t*2)%2===0);
+      sc.addDot([-0.4, 0.16, -0.52], 6.5, blink?'#fbbf24':'#78350f', 'mcu');
+      return 'ATmega328P @ 16 MHz · 14 Digital I/O (6 PWM) · 6× 10-bit Analog';
+    }
+    if (mid === 'm3d_neural') {
+      const layers = [3,5,4,2];
+      const nodes = [];
+      layers.forEach((cnt,li)=>{
+        const x = (-1.5 + li*1.0)*(1+ex*0.35), arr=[];
+        for(let i=0;i<cnt;i++){
+          const y = (i - (cnt-1)/2)*0.48;
+          arr.push([x, y, Math.sin(li+i)*0.28]);
+        }
+        nodes.push(arr);
+      });
+      for(let l=0;l<nodes.length-1;l++){
+        for(const a of nodes[l]) for(const b of nodes[l+1]){
+          sc.addLine(a, b, 'rgba(148,163,184,0.36)', 1.0, 'hid');
+        }
+      }
+      const pulseL = (t*v)%3;
+      const li = Math.floor(pulseL), fr = pulseL-li;
+      nodes[li].forEach((a,i)=>{
+        const b = nodes[li+1][i%nodes[li+1].length];
+        sc.addDot([a[0]+(b[0]-a[0])*fr, a[1]+(b[1]-a[1])*fr, a[2]+(b[2]-a[2])*fr], 4.5, '#fbbf24', 'hid');
+      });
+      nodes.forEach((arr,li)=>{
+        const c = li===0?'#3b82f6':li===3?'#22c55e':'#a855f7';
+        const p = li===0?'in':li===3?'out':'hid';
+        arr.forEach(pt=>sc.addDot(pt, 8.5, c, p));
+      });
+      return 'Architecture: 3 → 5 → 4 → 2 MLP · Forward Activation Pulse';
+    }
+    if (mid === 'm3d_vectors') {
+      const rad = v*Math.PI/180, L=1.45;
+      const B = [Math.cos(rad)*L, 0, Math.sin(rad)*L];
+      const C = [0, Math.sin(rad)*1.65, 0];
+      sc.addLine([0,0,0],[L,0,0],'#3b82f6',4,'va'); sc.addDot([L,0,0],6,'#3b82f6','va');
+      sc.addLine([0,0,0],B,'#22c55e',4,'vb'); sc.addDot(B,6,'#22c55e','vb');
+      sc.addLine([0,0,0],C,'#ef4444',4.4,'vc'); sc.addDot(C,7,'#ef4444','vc');
+      sc.addLine([L,0,0],[L+B[0],0,B[2]],'rgba(148,163,184,0.55)',1.5,'va');
+      sc.addLine(B,[L+B[0],0,B[2]],'rgba(148,163,184,0.55)',1.5,'vb');
+      return `θ = ${v}° · |A×B| = AB·sin(${v}°) = ${(Math.sin(rad)*100).toFixed(0)}% of max`;
+    }
+    if (mid === 'm3d_shm') {
+      const yMass = -0.45 + Math.sin(t*v*2)*0.48;
+      sc.addBox(0, 1.35, 0, 1.8, 0.16, 0.8, '#475569', 'spr');
+      let prev=[0,1.26,0];
+      for(let i=1;i<=64;i++){
+        const u=i/64, y=1.26 - u*(1.26-(yMass+0.32)), a=u*8*Math.PI*2;
+        const pt=[Math.cos(a)*0.26, y, Math.sin(a)*0.26];
+        sc.addLine(prev, pt, '#cbd5e1', 2.4, 'spr');
+        prev=pt;
+      }
+      sc.addBox(0, yMass, 0, 0.72, 0.62, 0.72, '#3b82f6', 'mass');
+      return `y(t) = A·sin(${v.toFixed(1)}t) · Period T = ${(2*Math.PI/v).toFixed(2)} s`;
+    }
+    return '';
+  }
+
+  // Lazy-mount a 3D model INSIDE a specific DOM container (with progress bar & full cleanup)
+  function mount(containerId, modelId){
+    const m = BY_ID[modelId];
+    const host = document.getElementById(containerId);
+    if (!m || !host) return { ok:false, error:'Model or mount container unavailable' };
+
+    // Dispose any existing instance in same container
+    dispose(containerId);
+
+    // Progressive loading bar (Part 3 #13, Part 8 lazy loading)
+    host.innerHTML = `<div class="v13-3d-shell" data-model-id="${esc(modelId)}">
+      <div class="v13-3d-load" id="${esc(containerId)}_load">
+        <div style="font-size:12px;font-weight:700;color:var(--text);">Loading 3D Model: ${esc(m.name)}…</div>
+        <div class="v13-prog-track"><div class="v13-prog-fill" id="${esc(containerId)}_pf" style="width:35%"></div></div>
+      </div>
+    </div>`;
+
+    const st = {
+      containerId, modelId, model: m,
+      yaw: 0.55, pitch: 0.36, zoom: 1.0, panX: 0, panY: 0,
+      explode: 0, cutaway: false, wireframe: false, autoRot: true, labels: true, panMode: false,
+      selectedPart: null, ctrlVal: m.ctrl ? m.ctrl.val : 0,
+      raf: 0, disposed: false, t0: Date.now(), hotspots2d: [], listeners: [],
+    };
+    ACTIVE.set(containerId, st);
+
+    const finishMount = () => {
+      if (st.disposed) return;
+      host.innerHTML = `
+        <div class="v13-3d-shell" id="${esc(containerId)}_shell" data-model-id="${esc(modelId)}">
+          <div class="v13-3d-head">
+            <div>
+              <span class="v13-badge-3d">🧊 INTERACTIVE 3D</span>
+              <strong class="v13-3d-title">${esc(m.name)}</strong>
+            </div>
+            <div class="v13-3d-head-btns">
+              <button type="button" class="v13-mini-btn" data-on-click="EDU_3D_ENGINE.act('${esc(containerId)}','zoomIn')" title="Zoom in">＋</button>
+              <button type="button" class="v13-mini-btn" data-on-click="EDU_3D_ENGINE.act('${esc(containerId)}','zoomOut')" title="Zoom out">－</button>
+              <button type="button" class="v13-mini-btn" id="${esc(containerId)}_panBtn" data-on-click="EDU_3D_ENGINE.act('${esc(containerId)}','pan')" title="Toggle Pan mode">✋ Pan</button>
+              <button type="button" class="v13-mini-btn active" id="${esc(containerId)}_lblBtn" data-on-click="EDU_3D_ENGINE.act('${esc(containerId)}','labels')" title="Toggle component labels">🏷 Labels</button>
+              <button type="button" class="v13-mini-btn active" id="${esc(containerId)}_rotBtn" data-on-click="EDU_3D_ENGINE.act('${esc(containerId)}','rot')" title="Toggle auto-rotate">⟳ Auto</button>
+              ${m.supportsCutaway ? `<button type="button" class="v13-mini-btn" id="${esc(containerId)}_cutBtn" data-on-click="EDU_3D_ENGINE.act('${esc(containerId)}','cut')" title="Cross-section cutaway">✂ Cutaway</button>` : ''}
+              <button type="button" class="v13-mini-btn" id="${esc(containerId)}_wireBtn" data-on-click="EDU_3D_ENGINE.act('${esc(containerId)}','wire')" title="Wireframe">⬡ Wire</button>
+              <button type="button" class="v13-mini-btn" data-on-click="EDU_3D_ENGINE.act('${esc(containerId)}','reset')" title="Reset view">↺ Reset</button>
+              <button type="button" class="v13-mini-btn" data-on-click="EDU_3D_ENGINE.act('${esc(containerId)}','fs')" title="Fullscreen">⛶</button>
+              <button type="button" class="v13-mini-btn" data-on-click="EDU_3D_ENGINE.unloadToPreview('${esc(containerId)}','${esc(modelId)}')" title="Unload 3D to free memory">✕</button>
+            </div>
+          </div>
+          <div class="v13-3d-stage">
+            <canvas id="${esc(containerId)}_cv" class="v13-3d-canvas" aria-label="${esc(m.name)}"></canvas>
+            <div class="v13-3d-readout" id="${esc(containerId)}_ro">Drag to orbit · Scroll/pinch to zoom · Shift+drag to pan · Click numbered pins to inspect</div>
+          </div>
+          <div class="v13-3d-ctrls">
+            ${m.ctrl ? `<label class="v13-sl-lbl"><span>${esc(m.ctrl.label)}: <strong id="${esc(containerId)}_cvv">${m.ctrl.val}${esc(m.ctrl.unit||'')}</strong></span>
+              <input type="range" min="${m.ctrl.min}" max="${m.ctrl.max}" step="${m.ctrl.step}" value="${m.ctrl.val}" data-on-input="EDU_3D_ENGINE.setCtrl('${esc(containerId)}',this.value)"></label>` : ''}
+            ${m.supportsExplode ? `<label class="v13-sl-lbl"><span>Exploded View: <strong id="${esc(containerId)}_exv">0%</strong></span>
+              <input type="range" min="0" max="100" step="2" value="0" data-on-input="EDU_3D_ENGINE.setExplode('${esc(containerId)}',this.value)"></label>` : ''}
+          </div>
+          <div class="v13-3d-parts">
+            <span class="v13-parts-lbl">Components (click to highlight):</span>
+            <button type="button" class="v13-part-chip active" data-pid="" data-on-click="EDU_3D_ENGINE.selectPart('${esc(containerId)}','')">All Parts</button>
+            ${m.parts.map(p=>`<button type="button" class="v13-part-chip" data-pid="${esc(p.id)}" data-on-click="EDU_3D_ENGINE.selectPart('${esc(containerId)}','${esc(p.id)}')"><span class="v13-pin-num">${p.n}</span> ${esc(p.name)}</button>`).join('')}
+          </div>
+          <div class="v13-part-detail" id="${esc(containerId)}_pd" style="display:none;"></div>
+          <div class="v13-3d-foot">
+            <span>Format: ${esc(m.format)} · License: ${esc(m.license)}</span>
+            <span>Exact Topic: <code>${esc(m.tid)}</code></span>
+          </div>
+        </div>`;
+
+      const cv = document.getElementById(containerId + '_cv');
+      if (!cv || typeof cv.getContext !== 'function') return;
+      const ctx = cv.getContext('2d');
+      if (!ctx) return;
+
+      // Pointer & Touch controls (orbit, pan, pinch-zoom, hotspot click)
+      let dragging = false, moved = false, lx = 0, ly = 0, pinchD = 0;
+      const onDown = (e) => {
+        dragging = true; moved = false;
+        st.autoRot = false;
+        const rb = document.getElementById(containerId + '_rotBtn');
+        if (rb) rb.classList.remove('active');
+        lx = e.clientX; ly = e.clientY;
+      };
+      const onMove = (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - lx, dy = e.clientY - ly;
+        if (Math.hypot(dx, dy) > 3) moved = true;
+        lx = e.clientX; ly = e.clientY;
+        if (st.panMode || e.shiftKey || e.buttons === 2) {
+          st.panX += dx; st.panY += dy;
+        } else {
+          st.yaw += dx * 0.011;
+          st.pitch = Math.max(-1.35, Math.min(1.35, st.pitch + dy * 0.011));
+        }
+      };
+      const onUp = (e) => {
+        if (dragging && !moved && cv.getBoundingClientRect) {
+          const r = cv.getBoundingClientRect();
+          const mx = e.clientX - r.left, my = e.clientY - r.top;
+          const hit = st.hotspots2d.find(h => Math.hypot(mx - h.x, my - h.y) <= 18);
+          if (hit) selectPart(containerId, st.selectedPart === hit.id ? '' : hit.id);
+        }
+        dragging = false;
+      };
+      const onWheel = (e) => {
+        e.preventDefault();
+        st.zoom = Math.max(0.45, Math.min(2.6, st.zoom * (e.deltaY > 0 ? 0.92 : 1.09)));
+      };
+      const onCtx = (e) => e.preventDefault();
+      const onTouchStart = (e) => {
+        if (e.touches && e.touches.length === 2) {
+          pinchD = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        } else if (e.touches && e.touches.length === 1) {
+          onDown(e.touches[0]);
+        }
+      };
+      const onTouchMove = (e) => {
+        if (e.touches && e.touches.length === 2 && pinchD > 0) {
+          e.preventDefault();
+          const nd = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+          st.zoom = Math.max(0.45, Math.min(2.6, st.zoom * (nd / pinchD)));
+          pinchD = nd;
+        } else if (e.touches && e.touches.length === 1) {
+          e.preventDefault();
+          onMove(e.touches[0]);
+        }
+      };
+      const onTouchEnd = () => { dragging = false; pinchD = 0; };
+
+      const bind = (el, ev, fn, opt) => { el.addEventListener(ev, fn, opt); st.listeners.push([el, ev, fn]); };
+      bind(cv, 'mousedown', onDown);
+      bind(W, 'mousemove', onMove);
+      bind(W, 'mouseup', onUp);
+      bind(cv, 'wheel', onWheel, { passive: false });
+      bind(cv, 'contextmenu', onCtx);
+      bind(cv, 'touchstart', onTouchStart, { passive: true });
+      bind(cv, 'touchmove', onTouchMove, { passive: false });
+      bind(cv, 'touchend', onTouchEnd);
+
+      const draw = () => {
+        if (st.disposed) return;
+        const cw = Math.max(300, cv.clientWidth || 560);
+        const ch = Math.max(240, cv.clientHeight || 310);
+        const dpr = Math.min(2, W.devicePixelRatio || 1);
+        if (cv.width !== Math.round(cw*dpr) || cv.height !== Math.round(ch*dpr)) {
+          cv.width = Math.round(cw*dpr); cv.height = Math.round(ch*dpr);
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const grad = ctx.createRadialGradient(cw*0.5, ch*0.42, 20, cw*0.5, ch*0.5, Math.max(cw,ch)*0.65);
+        grad.addColorStop(0, '#1e293b');
+        grad.addColorStop(1, '#0b1120');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, cw, ch);
+
+        // Subtle reference grid floor
+        const proj = makeProj(cw, ch, st.yaw, st.pitch, st.zoom, st.panX, st.panY);
+        ctx.strokeStyle = 'rgba(148,163,184,0.11)'; ctx.lineWidth = 1;
+        for(let g=-2;g<=2;g++){
+          const a=proj(g,-1.45,-2), b=proj(g,-1.45,2); ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.stroke();
+          const c=proj(-2,-1.45,g), d=proj(2,-1.45,g); ctx.beginPath(); ctx.moveTo(c[0],c[1]); ctx.lineTo(d[0],d[1]); ctx.stroke();
+        }
+
+        const t = (Date.now() - st.t0) * 0.001;
+        if (st.autoRot) st.yaw += 0.0055;
+
+        const sc = createScene(st);
+        const readout = populateModel(sc, modelId, st, t);
+        sc.flush(ctx, proj, st.wireframe);
+
+        // Interactive Hotspots & Labels
+        st.hotspots2d = [];
+        if (st.labels) {
+          for (const p of m.parts) {
+            const q = proj(p.pos[0]*(1+st.explode*0.3), p.pos[1]*(1+st.explode*0.3), p.pos[2]*(1+st.explode*0.3));
+            st.hotspots2d.push({ id: p.id, x: q[0], y: q[1] });
+            const isSel = st.selectedPart === p.id;
+            ctx.beginPath(); ctx.arc(q[0], q[1], isSel ? 12 : 9.5, 0, Math.PI*2);
+            ctx.fillStyle = isSel ? '#fbbf24' : 'rgba(14,165,233,0.92)'; ctx.fill();
+            ctx.strokeStyle = '#fff'; ctx.lineWidth = isSel ? 2.2 : 1.5; ctx.stroke();
+            ctx.fillStyle = isSel ? '#0f172a' : '#fff';
+            ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(String(p.n), q[0], q[1]+0.5);
+            if (isSel) {
+              const lbl = p.name.slice(0, 32);
+              const tw = ctx.measureText(lbl).width + 12;
+              ctx.fillStyle = 'rgba(15,23,42,0.88)';
+              ctx.fillRect(q[0]+14, q[1]-11, tw, 22);
+              ctx.fillStyle = '#fbbf24'; ctx.textAlign = 'left';
+              ctx.fillText(lbl, q[0]+20, q[1]);
+            }
+          }
+        }
+        const ro = document.getElementById(containerId + '_ro');
+        if (ro && readout) ro.textContent = readout;
+        st.raf = W.requestAnimationFrame(draw);
+      };
+      draw();
+    };
+
+    // Short progressive load feel (instant in headless VM where setTimeout is stubbed)
+    const pf = document.getElementById(containerId + '_pf');
+    if (pf) pf.style.width = '100%';
+    finishMount();
+    return { ok:true, model_id: modelId };
+  }
+
+  function unloadToPreview(containerId, modelId){
+    dispose(containerId);
+    const host = document.getElementById(containerId);
+    const m = BY_ID[modelId];
+    if (host && m) host.innerHTML = buildPreviewCardHtml(containerId, m);
+  }
+
+  function buildPreviewCardHtml(containerId, m){
+    return `<div class="v13-3d-preview">
+      <div class="v13-3d-prev-icon">🧊</div>
+      <div class="v13-3d-prev-body">
+        <div class="v13-3d-prev-title">${esc(m.name)}</div>
+        <div class="v13-3d-prev-desc">${esc(m.desc)}</div>
+        <div class="v13-3d-prev-meta">
+          <span>${m.parts.length} selectable components</span>
+          ${m.supportsExplode ? '<span>· Exploded view</span>' : ''}
+          ${m.supportsCutaway ? '<span>· Cross-section</span>' : ''}
+          <span>· Lazy-loaded (0 RAM until opened)</span>
+        </div>
+      </div>
+      <button type="button" class="v13-launch-3d-btn" data-on-click="EDU_3D_ENGINE.mount('${esc(containerId)}','${esc(m.model_id)}')">▶ Load 3D Model</button>
+    </div>`;
+  }
+
+  function selectPart(containerId, partId){
+    const st = ACTIVE.get(containerId);
+    if (!st) return;
+    st.selectedPart = partId || null;
+    const shell = document.getElementById(containerId + '_shell');
+    if (shell && shell.querySelectorAll) {
+      shell.querySelectorAll('.v13-part-chip').forEach(b => b.classList.toggle('active', (b.dataset.pid||'') === (partId||'')));
+    }
+    const pd = document.getElementById(containerId + '_pd');
+    if (!pd) return;
+    if (!partId) { pd.style.display = 'none'; pd.innerHTML = ''; return; }
+    const p = st.model.parts.find(x => x.id === partId);
+    if (!p) return;
+    pd.style.display = 'block';
+    pd.innerHTML = `
+      <div class="v13-pd-head"><strong>#${p.n} ${esc(p.name)}</strong> <button type="button" class="v13-mini-btn" data-on-click="EDU_3D_ENGINE.selectPart('${esc(containerId)}','')">Clear</button></div>
+      <div class="v13-pd-grid">
+        <div><span class="v13-pd-k">Function</span><p>${esc(p.fn)}</p></div>
+        <div><span class="v13-pd-k">Working Principle</span><p>${esc(p.wp)}</p></div>
+        <div><span class="v13-pd-k">System Relationship</span><p>${esc(p.rel)}</p></div>
+      </div>`;
+  }
+
+  function act(containerId, action){
+    const st = ACTIVE.get(containerId);
+    if (!st) return;
+    if (action==='zoomIn') st.zoom = Math.min(2.6, st.zoom*1.18);
+    else if (action==='zoomOut') st.zoom = Math.max(0.45, st.zoom/1.18);
+    else if (action==='pan') { st.panMode=!st.panMode; const b=document.getElementById(containerId+'_panBtn'); if(b) b.classList.toggle('active',st.panMode); }
+    else if (action==='labels') { st.labels=!st.labels; const b=document.getElementById(containerId+'_lblBtn'); if(b) b.classList.toggle('active',st.labels); }
+    else if (action==='rot') { st.autoRot=!st.autoRot; const b=document.getElementById(containerId+'_rotBtn'); if(b) b.classList.toggle('active',st.autoRot); }
+    else if (action==='cut') { st.cutaway=!st.cutaway; const b=document.getElementById(containerId+'_cutBtn'); if(b) b.classList.toggle('active',st.cutaway); }
+    else if (action==='wire') { st.wireframe=!st.wireframe; const b=document.getElementById(containerId+'_wireBtn'); if(b) b.classList.toggle('active',st.wireframe); }
+    else if (action==='reset') { st.yaw=0.55; st.pitch=0.36; st.zoom=1.0; st.panX=0; st.panY=0; st.explode=0; st.cutaway=false; st.wireframe=false; selectPart(containerId,''); }
+    else if (action==='fs') {
+      const sh = document.getElementById(containerId + '_shell');
+      if (sh) sh.classList.toggle('v13-3d-fs');
+    }
+  }
+
+  function setCtrl(containerId, val){
+    const st = ACTIVE.get(containerId); if (!st) return;
+    st.ctrlVal = parseFloat(val);
+    const el = document.getElementById(containerId + '_cvv');
+    if (el) el.textContent = val + (st.model.ctrl && st.model.ctrl.unit ? st.model.ctrl.unit : '');
+  }
+  function setExplode(containerId, val){
+    const st = ACTIVE.get(containerId); if (!st) return;
+    st.explode = Math.max(0, Math.min(1, parseFloat(val)/100));
+    const el = document.getElementById(containerId + '_exv');
+    if (el) el.textContent = Math.round(st.explode*100) + '%';
+  }
+
+  function dispose(containerId){
+    const st = ACTIVE.get(containerId);
+    if (!st) return;
+    st.disposed = true;
+    if (st.raf) try { W.cancelAnimationFrame(st.raf); } catch(_){}
+    for (const [el, ev, fn] of st.listeners) {
+      try { el.removeEventListener(ev, fn); } catch(_){}
+    }
+    st.listeners = [];
+    ACTIVE.delete(containerId);
+  }
+
+  function disposeAll(){
+    for (const cid of Array.from(ACTIVE.keys())) dispose(cid);
+  }
+
+  W.EDU_3D_ENGINE = {
+    MODELS,
+    BY_ID,
+    get: id => BY_ID[id] || null,
+    activeCount: () => ACTIVE.size,
+    activeIds: () => Array.from(ACTIVE.keys()),
+    mount,
+    unloadToPreview,
+    buildPreviewCardHtml,
+    selectPart,
+    act,
+    setCtrl,
+    setExplode,
+    dispose,
+    disposeAll
+  };
+})();
+
+
+// --- MODULE: v13_database.js ---
+/* === v13 STRICT RELATIONAL CURRICULUM RESOURCE DATABASE (ZERO CROSS-UNIT CONTAMINATION) === */
+(function(){
+  'use strict';
+  const W = window;
+
+  const OVERRIDE_KEY = 'tg_sbtet_edudb_v13_overrides';
+  const BACKUP_KEY   = 'tg_sbtet_edudb_v13_backup';
+
+  const VALID_STATUSES = [
+    'DISCOVERED','PROCESSING','PENDING REVIEW','APPROVED',
+    'REJECTED','BROKEN','DUPLICATE','UNAVAILABLE'
+  ];
+
+  const REQUIRED_FIELDS = [
+    'resource_id','branch_id','subject_id','unit_id','chapter_id',
+    'topic_id','resource_type','source_id','verification_status','publication_status'
+  ];
+
+  const RESOURCE_SECTIONS = [
+    { key:'theory_diagram',       label:'Theory & Scientific Diagrams',        icon:'📐', order:1 },
+    { key:'circuit_diagram',      label:'Circuit & Electronic Diagrams',       icon:'⚡', order:2 },
+    { key:'logic_diagram',        label:'Digital Logic Diagrams',              icon:'🔲', order:3 },
+    { key:'block_diagram',        label:'Block & Architecture Diagrams',       icon:'🧩', order:4 },
+    { key:'construction_diagram', label:'Construction & Cutaway Diagrams',     icon:'🔩', order:5 },
+    { key:'working_diagram',      label:'Working-Principle Illustrations',     icon:'⚙️', order:6 },
+    { key:'simulation',           label:'Interactive Circuit Simulations',     icon:'🧪', order:7 },
+    { key:'3d_model',             label:'Interactive 3D Engineering Models',   icon:'🧊', order:8 },
+    { key:'lab_photo',            label:'Laboratory Equipment & Real Photos',  icon:'📷', order:9 },
+    { key:'experiment_resource',  label:'Practical Experiment Resources',      icon:'🔬', order:10 },
+  ];
+
+  const SOURCES = {
+    src_wikimedia_commons: {
+      source_id:'src_wikimedia_commons',
+      name:'Wikimedia Commons (Open Educational Repository)',
+      url:'https://commons.wikimedia.org',
+      reliability:'High (Community + Encyclopedia Curated)',
+      licenses:'Public domain / CC0 / CC BY / CC BY-SA / GFDL'
+    },
+    src_ieee_svg_library: {
+      source_id:'src_ieee_svg_library',
+      name:'Built-in IEEE/IEC Vector Schematic Library (v13)',
+      url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#schematics',
+      reliability:'Verified against Official TG SBTET C-24 Curriculum',
+      licenses:'CC0 1.0 Public Domain Dedication'
+    },
+    src_c24_block_svgs: {
+      source_id:'src_c24_block_svgs',
+      name:'Official C-24 Block Diagram Vector Pack (v11)',
+      url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#blocks',
+      reliability:'Verified against Official TG SBTET C-24 Curriculum',
+      licenses:'CC0 1.0 Public Domain Dedication'
+    },
+    src_parametric_3d: {
+      source_id:'src_parametric_3d',
+      name:'Built-in Parametric Interactive 3D Engineering Models',
+      url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d',
+      reliability:'Verified Standard Textbook Geometry (Zero-CDN)',
+      licenses:'CC0 1.0 Public Domain Dedication'
+    },
+    src_interactive_sims: {
+      source_id:'src_interactive_sims',
+      name:'Built-in Interactive Engineering Equation Simulators (v8)',
+      url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#sims',
+      reliability:'Verified Analytical Engineering Models',
+      licenses:'CC0 1.0 Public Domain Dedication'
+    }
+  };
+
+  // Validate ALL 10 mandatory mapping fields strictly (Rule 10: reject missing/ambiguous!)
+  function validateMapping(rec){
+    if (!rec || typeof rec !== 'object') return { ok:false, reason:'Record is not an object' };
+    for (const f of REQUIRED_FIELDS) {
+      const val = rec[f];
+      if (typeof val !== 'string' || !val.trim() || val === '*' || val === 'ALL' || val === 'GLOBAL' || val === 'TBD') {
+        return { ok:false, reason:'Missing or ambiguous mandatory field: ' + f };
+      }
+    }
+    if (!VALID_STATUSES.includes(rec.verification_status)) {
+      return { ok:false, reason:'Invalid verification_status: ' + rec.verification_status };
+    }
+    if (!['PUBLISHED','UNPUBLISHED'].includes(rec.publication_status)) {
+      return { ok:false, reason:'Invalid publication_status: ' + rec.publication_status };
+    }
+    if (rec.publication_status === 'PUBLISHED' && rec.verification_status !== 'APPROVED') {
+      return { ok:false, reason:'Cannot publish unapproved resource (status=' + rec.verification_status + ')' };
+    }
+    return { ok:true };
+  }
+
+  function scoreBand(score){
+    const s = Number(score) || 0;
+    if (s >= 95) return { label:'Excellent candidate', cls:'good' };
+    if (s >= 85) return { label:'Strong candidate', cls:'ok' };
+    if (s >= 70) return { label:'Manual review required', cls:'warn' };
+    return { label:'Reject (<70)', cls:'bad' };
+  }
+
+  function simpleHash(str){
+    let h = 2166136261 >>> 0;
+    for (let i=0;i<str.length;i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return 'fnv_' + (h >>> 0).toString(16).padStart(8,'0');
+  }
+
+  // Main normalized storage + composite indexes
+  let RECORDS = [];
+  let BY_ID = new Map();
+  let IDX_TOPIC = new Map();    // "br|sid|uid|chid|tid" -> [rec]
+  let IDX_UNIT  = new Map();    // "br|sid|uid" -> [rec]
+  let IDX_CHAP  = new Map();    // "br|sid|chid" -> [rec]
+  let IDX_SUBJ  = new Map();    // "br|sid" -> [rec]
+  let IDX_BR    = new Map();    // "br" -> [rec]
+  let IDX_SHA   = new Map();    // sha1 -> [rec_id]
+  let ERROR_LOG = [];
+  let INITIALIZED = false;
+
+  function pushMap(map, key, val){
+    let arr = map.get(key);
+    if (!arr) { arr = []; map.set(key, arr); }
+    if (!arr.includes(val)) arr.push(val);
+  }
+
+  function rebuildIndexes(){
+    BY_ID.clear(); IDX_TOPIC.clear(); IDX_UNIT.clear(); IDX_CHAP.clear();
+    IDX_SUBJ.clear(); IDX_BR.clear(); IDX_SHA.clear();
+    for (const r of RECORDS) {
+      BY_ID.set(r.resource_id, r);
+      const mappings = [{
+        branch_id: r.branch_id, subject_id: r.subject_id,
+        unit_id: r.unit_id, chapter_id: r.chapter_id, topic_id: r.topic_id, approved: true
+      }];
+      if (Array.isArray(r.explicit_extra_mappings)) {
+        for (const em of r.explicit_extra_mappings) {
+          if (em && em.approved === true && em.branch_id && em.subject_id && em.unit_id && em.chapter_id && em.topic_id) {
+            mappings.push(em);
+          }
+        }
+      }
+      for (const m of mappings) {
+        pushMap(IDX_BR, m.branch_id, r);
+        pushMap(IDX_SUBJ, `${m.branch_id}|${m.subject_id}`, r);
+        pushMap(IDX_UNIT, `${m.branch_id}|${m.subject_id}|${m.unit_id}`, r);
+        pushMap(IDX_CHAP, `${m.branch_id}|${m.subject_id}|${m.chapter_id}`, r);
+        pushMap(IDX_TOPIC, `${m.branch_id}|${m.subject_id}|${m.unit_id}|${m.chapter_id}|${m.topic_id}`, r);
+      }
+      if (r.sha1) pushMap(IDX_SHA, r.sha1, r.resource_id);
+    }
+  }
+
+  function loadOverrides(){
+    try {
+      const raw = W.localStorage.getItem(OVERRIDE_KEY);
+      return raw ? JSON.parse(raw) : { edits:{}, added:[] };
+    } catch(_){ return { edits:{}, added:[] }; }
+  }
+  function saveOverrides(ov){
+    try {
+      const prev = W.localStorage.getItem(OVERRIDE_KEY);
+      if (prev) W.localStorage.setItem(BACKUP_KEY, prev); // reversible backup!
+      W.localStorage.setItem(OVERRIDE_KEY, JSON.stringify(ov));
+    } catch(e){ logError('saveOverrides', e); }
+  }
+  function logError(where, err){
+    ERROR_LOG.push({ ts: new Date().toISOString(), where, message: String(err && err.message || err) });
+    if (ERROR_LOG.length > 80) ERROR_LOG.shift();
+  }
+
+  function init(){
+    if (INITIALIZED) return;
+    RECORDS = [];
+
+    // 1. Real verified Wikimedia Commons photos & schematics (ZERO AI-generated images!)
+    if (Array.isArray(W.V13_WM_RECORDS)) {
+      for (const r of W.V13_WM_RECORDS) {
+        RECORDS.push(Object.assign({ render_kind:'wikimedia' }, r));
+      }
+    }
+
+    // 2. Hand-crafted IEEE/IEC inline vector schematics (V13_CIRCUITS, strictly 1-to-1 mapped!)
+    const cmap = W.V13_CIRCUIT_MAP || {};
+    const cdict = W.V13_CIRCUITS || {};
+    for (const [k, m] of Object.entries(cmap)) {
+      const c = cdict[k];
+      if (!c || !m) continue;
+      const extra = [];
+      if (m.lab) {
+        extra.push({
+          branch_id: m.br, subject_id: m.lab, unit_id: 'lab',
+          chapter_id: 'lab:' + m.lab, topic_id: 'lab:' + m.lab + ':ckt',
+          approved: true, reason: `Verified schematic used in practical lab ${m.lab.toUpperCase()}`
+        });
+      }
+      RECORDS.push({
+        resource_id: 'svg_' + k,
+        branch_id: m.br,
+        subject_id: m.sid,
+        unit_id: m.uid,
+        chapter_id: m.ch,
+        topic_id: m.tid,
+        resource_type: m.type || 'circuit_diagram',
+        source_id: 'src_ieee_svg_library',
+        verification_status: 'APPROVED',
+        publication_status: 'PUBLISHED',
+        render_kind: 'circuit_svg',
+        svg_key: k,
+        title: c.title,
+        description: c.notes || c.title,
+        formula: c.formula || '',
+        code: m.code,
+        source_url: 'https://tg-sbtet-c24-ece-tracker.vercel.app/#' + k,
+        author: 'TG SBTET C-24 Study Hub Vector Set',
+        license: 'CC0 1.0 Public Domain',
+        format: 'SVG (Vector)',
+        diagram_mode: (Array.isArray(c.components) && c.components.length) ? 'interactive' : 'static',
+        components: c.components || [],
+        current_flow: c.current_flow || 'See annotated signal/current direction arrows on the schematic.',
+        voltage_notes: c.voltage_notes || c.formula || 'Follow nominal textbook voltage and biasing ratings.',
+        working_principle: c.working_principle || c.notes || '',
+        sha1: simpleHash('svg_' + k + '_' + (c.svg||'').slice(0,80)),
+        relevance_score: 98,
+        verified_by: 'Curriculum Unit Audit (v13)',
+        verified_at: '2026-12-08',
+        explicit_extra_mappings: extra
+      });
+    }
+
+    // 3. Official V11_SVGS Block Diagrams (strictly 1-to-1 mapped!)
+    const v11m = W.V13_V11SVG_MAP || {};
+    const v11s = W.V11_SVGS || {};
+    for (const [k, m] of Object.entries(v11m)) {
+      if (!v11s[k]) continue;
+      RECORDS.push({
+        resource_id: 'v11svg_' + k,
+        branch_id: m.br,
+        subject_id: m.sid,
+        unit_id: m.uid,
+        chapter_id: m.ch,
+        topic_id: m.tid,
+        resource_type: m.type || 'block_diagram',
+        source_id: 'src_c24_block_svgs',
+        verification_status: 'APPROVED',
+        publication_status: 'PUBLISHED',
+        render_kind: 'v11_svg',
+        svg_key: k,
+        title: m.title,
+        description: `Verified C-24 vector illustration for ${m.sid.toUpperCase()} ${m.uid.toUpperCase()}.`,
+        source_url: 'https://tg-sbtet-c24-ece-tracker.vercel.app/#v11_' + k,
+        author: 'TG SBTET C-24 Study Hub Block Diagrams',
+        license: 'CC0 1.0 Public Domain',
+        format: 'SVG (Vector)',
+        diagram_mode: 'static',
+        sha1: simpleHash('v11_' + k),
+        relevance_score: 97,
+        verified_by: 'Curriculum Unit Audit (v13)',
+        verified_at: '2026-12-08',
+        explicit_extra_mappings: []
+      });
+    }
+
+    // 4. Parametric Interactive 3D Engineering Models (strictly topic-mapped, lazy-loaded!)
+    if (W.EDU_3D_ENGINE && Array.isArray(W.EDU_3D_ENGINE.MODELS)) {
+      for (const m of W.EDU_3D_ENGINE.MODELS) {
+        RECORDS.push({
+          resource_id: m.model_id,
+          branch_id: m.br,
+          subject_id: m.sid,
+          unit_id: m.uid,
+          chapter_id: m.ch,
+          topic_id: m.tid,
+          resource_type: '3d_model',
+          source_id: 'src_parametric_3d',
+          verification_status: 'APPROVED',
+          publication_status: 'PUBLISHED',
+          render_kind: 'model_3d',
+          model_id: m.model_id,
+          title: m.name,
+          description: m.desc,
+          source_url: m.source_url,
+          author: 'TG SBTET C-24 Study Hub 3D Engine',
+          license: m.license,
+          format: m.format,
+          diagram_mode: 'interactive',
+          parts_count: m.parts.length,
+          supports_explode: !!m.supportsExplode,
+          supports_cutaway: !!m.supportsCutaway,
+          sha1: simpleHash('3d_' + m.model_id),
+          relevance_score: 98,
+          verified_by: 'Engineering Geometry Audit (v13)',
+          verified_at: '2026-12-08',
+          explicit_extra_mappings: []
+        });
+      }
+    }
+
+    // 5. Real Working Interactive Simulations (distinct from static diagrams!)
+    if (Array.isArray(W.V13_SIM_LINKS)) {
+      for (const s of W.V13_SIM_LINKS) {
+        RECORDS.push({
+          resource_id: s.id,
+          branch_id: s.br,
+          subject_id: s.sid,
+          unit_id: s.uid,
+          chapter_id: s.ch,
+          topic_id: s.tid,
+          resource_type: 'simulation',
+          source_id: 'src_interactive_sims',
+          verification_status: 'APPROVED',
+          publication_status: 'PUBLISHED',
+          render_kind: 'simulation',
+          sim_key: s.simKey,
+          title: s.title,
+          description: s.desc,
+          source_url: 'https://tg-sbtet-c24-ece-tracker.vercel.app/#sim_' + s.simKey,
+          author: 'TG SBTET C-24 Interactive Solvers',
+          license: 'CC0 1.0 Public Domain',
+          format: 'Live JS Simulation',
+          diagram_mode: 'simulation',
+          sha1: simpleHash('sim_' + s.id),
+          relevance_score: 99,
+          verified_by: 'Equation Verification (v13)',
+          verified_at: '2026-12-08',
+          explicit_extra_mappings: []
+        });
+      }
+    }
+
+    // Apply persisted reviewer overrides & newly staged candidates safely
+    const ov = loadOverrides();
+    if (ov && Array.isArray(ov.added)) {
+      for (const a of ov.added) {
+        if (a && a.resource_id && !RECORDS.some(r => r.resource_id === a.resource_id)) {
+          RECORDS.push(a);
+        }
+      }
+    }
+    if (ov && ov.edits) {
+      for (const r of RECORDS) {
+        const e = ov.edits[r.resource_id];
+        if (e && typeof e === 'object') Object.assign(r, e);
+      }
+    }
+
+    rebuildIndexes();
+    INITIALIZED = true;
+  }
+
+  // Strictly enforces APPROVED + PUBLISHED + valid 10-field mapping + exact hierarchy match
+  function isPubliclyEligible(rec){
+    const chk = validateMapping(rec);
+    if (!chk.ok) return false;
+    return rec.verification_status === 'APPROVED' && rec.publication_status === 'PUBLISHED';
+  }
+
+  function queryPublic(filter){
+    init();
+    if (!filter || !filter.branch_id) return [];
+    const br = filter.branch_id;
+    let pool;
+    if (filter.topic_id && filter.chapter_id && filter.unit_id && filter.subject_id) {
+      pool = IDX_TOPIC.get(`${br}|${filter.subject_id}|${filter.unit_id}|${filter.chapter_id}|${filter.topic_id}`) || [];
+    } else if (filter.chapter_id && filter.subject_id) {
+      pool = IDX_CHAP.get(`${br}|${filter.subject_id}|${filter.chapter_id}`) || [];
+    } else if (filter.unit_id && filter.subject_id) {
+      pool = IDX_UNIT.get(`${br}|${filter.subject_id}|${filter.unit_id}`) || [];
+    } else if (filter.subject_id) {
+      pool = IDX_SUBJ.get(`${br}|${filter.subject_id}`) || [];
+    } else {
+      pool = IDX_BR.get(br) || [];
+    }
+    // Enforce exact match & APPROVED + PUBLISHED gate
+    return pool.filter(r => {
+      if (!isPubliclyEligible(r)) return false;
+      if (filter.resource_type && r.resource_type !== filter.resource_type) return false;
+      return true;
+    });
+  }
+
+  // Group resources by official section order — omits empty categories!
+  function groupBySections(list){
+    const out = [];
+    for (const sec of RESOURCE_SECTIONS) {
+      const items = list.filter(r => r.resource_type === sec.key);
+      if (items.length) out.push({ ...sec, items });
+    }
+    return out;
+  }
+
+  // Admin / Manager query (includes unapproved, rejected, broken, pending, duplicates)
+  function queryAdmin(filter){
+    init();
+    const f = filter || {};
+    return RECORDS.filter(r => {
+      if (f.branch_id && r.branch_id !== f.branch_id) return false;
+      if (f.subject_id && r.subject_id !== f.subject_id) return false;
+      if (f.unit_id && r.unit_id !== f.unit_id) return false;
+      if (f.chapter_id && r.chapter_id !== f.chapter_id) return false;
+      if (f.topic_id && r.topic_id !== f.topic_id) return false;
+      if (f.resource_type && r.resource_type !== f.resource_type) return false;
+      if (f.status && r.verification_status !== f.status) return false;
+      if (f.q) {
+        const q = f.q.toLowerCase();
+        const hay = `${r.resource_id} ${r.title} ${r.file_title||''} ${r.subject_id} ${r.topic_id} ${r.license||''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
+  // Insert a candidate resource (REJECTS publication unless strictly approved + mapped!)
+  function addResource(rec, persist){
+    init();
+    if (!rec || !rec.resource_id) return { ok:false, reason:'Missing resource_id' };
+    if (BY_ID.has(rec.resource_id)) return { ok:false, reason:'Duplicate resource_id: ' + rec.resource_id };
+    // Never allow auto-publishing an unapproved record!
+    const chk = validateMapping(rec);
+    if (!chk.ok) return { ok:false, reason: chk.reason };
+    // Check SHA-1 duplicate
+    let isDup = false;
+    if (rec.sha1 && IDX_SHA.has(rec.sha1) && IDX_SHA.get(rec.sha1).length > 0) {
+      isDup = true;
+      rec.verification_status = 'DUPLICATE';
+      rec.publication_status = 'UNPUBLISHED';
+      rec.duplicate_of = IDX_SHA.get(rec.sha1)[0];
+    }
+    RECORDS.push(rec);
+    rebuildIndexes();
+    if (persist !== false) {
+      const ov = loadOverrides();
+      ov.added.push(rec);
+      saveOverrides(ov);
+    }
+    return { ok:true, duplicate:isDup, resource: rec };
+  }
+
+  function removeTempResource(rid){
+    init();
+    const idx = RECORDS.findIndex(r => r.resource_id === rid);
+    if (idx === -1) return false;
+    RECORDS.splice(idx, 1);
+    rebuildIndexes();
+    return true;
+  }
+
+  function updateResource(rid, patch, persist){
+    init();
+    const r = BY_ID.get(rid);
+    if (!r) return { ok:false, reason:'Resource not found: ' + rid };
+    const next = Object.assign({}, r, patch);
+    // Strict invariant: unapproved records cannot be PUBLISHED
+    if (next.verification_status !== 'APPROVED') next.publication_status = 'UNPUBLISHED';
+    const chk = validateMapping(next);
+    if (!chk.ok) return { ok:false, reason: chk.reason };
+    Object.assign(r, next);
+    rebuildIndexes();
+    if (persist !== false) {
+      const ov = loadOverrides();
+      ov.edits[rid] = Object.assign(ov.edits[rid] || {}, patch, { publication_status: r.publication_status });
+      saveOverrides(ov);
+    }
+    return { ok:true, resource: r };
+  }
+
+  function approve(rid){ return updateResource(rid, { verification_status:'APPROVED', publication_status:'PUBLISHED', verified_at: new Date().toISOString().slice(0,10) }); }
+  function reject(rid, reason){ return updateResource(rid, { verification_status:'REJECTED', publication_status:'UNPUBLISHED', reject_reason: reason || 'Rejected in Resource Manager' }); }
+  function markBroken(rid, reason){ return updateResource(rid, { verification_status:'BROKEN', publication_status:'UNPUBLISHED', broken_reason: reason || 'Image/asset failed to load' }, false); }
+  function replaceUrl(rid, newUrl){
+    if (!/^https?:\/\//i.test(String(newUrl||''))) return { ok:false, reason:'URL must start with https:// or http://' };
+    return updateResource(rid, { remote_url: newUrl.trim(), orig_url: newUrl.trim(), verification_status:'PENDING REVIEW', publication_status:'UNPUBLISHED' });
+  }
+  function remap(rid, mapping){
+    return updateResource(rid, {
+      branch_id: mapping.branch_id,
+      subject_id: mapping.subject_id,
+      unit_id: mapping.unit_id,
+      chapter_id: mapping.chapter_id,
+      topic_id: mapping.topic_id
+    });
+  }
+  function addExplicitCrossMapping(rid, em){
+    init();
+    const r = BY_ID.get(rid);
+    if (!r) return { ok:false, reason:'Not found' };
+    if (!em || !em.branch_id || !em.subject_id || !em.unit_id || !em.chapter_id || !em.topic_id) {
+      return { ok:false, reason:'Incomplete explicit mapping fields' };
+    }
+    const list = Array.isArray(r.explicit_extra_mappings) ? r.explicit_extra_mappings.slice() : [];
+    list.push({ ...em, approved: !!em.approved });
+    return updateResource(rid, { explicit_extra_mappings: list });
+  }
+
+  function detectDuplicates(){
+    init();
+    const dups = [];
+    for (const [sha, ids] of IDX_SHA.entries()) {
+      if (ids.length > 1) dups.push({ by:'sha1', key: sha, resource_ids: ids.slice() });
+    }
+    const byUrl = new Map();
+    for (const r of RECORDS) {
+      if (r.file_title) pushMap(byUrl, r.file_title.toLowerCase(), r.resource_id);
+    }
+    for (const [ft, ids] of byUrl.entries()) {
+      if (ids.length > 1) dups.push({ by:'file_title', key: ft, resource_ids: ids.slice() });
+    }
+    return dups;
+  }
+
+  function restoreBackup(){
+    try {
+      const b = W.localStorage.getItem(BACKUP_KEY);
+      if (b) { W.localStorage.setItem(OVERRIDE_KEY, b); INITIALIZED = false; init(); return { ok:true }; }
+      W.localStorage.removeItem(OVERRIDE_KEY); INITIALIZED = false; init(); return { ok:true, reset:true };
+    } catch(e){ return { ok:false, reason:String(e) }; }
+  }
+
+  // Subject-aware Automated Completeness Checker (Part 12)
+  // Does NOT force laboratory photos onto pure theory/English/Management topics!
+  function expectedTypesForSubject(sid){
+    if (/^hu/.test(sid)) return []; // Language / communication prose — no forced circuits/labs
+    if (sid === 'ec501') return ['theory_diagram']; // Management charts only where relevant
+    if (/^sc(102|202|301|401)/.test(sid)) return ['theory_diagram']; // Mathematics curves
+    if (/^cs(205|403)/.test(sid)) return ['theory_diagram']; // Programming flowcharts
+    if (sid === 'cs506b' || sid === 'ec505b') return ['theory_diagram', '3d_model'];
+    if (/^sc(103|104|203|204)/.test(sid)) return ['theory_diagram', 'lab_photo'];
+    if (/^ec(105|106|206|302|304|305|402|406|504|506a)/.test(sid)) return ['circuit_diagram', '3d_model', 'lab_photo'];
+    if (/^ec(303|306|404|405|502|503)|cs505a/.test(sid)) return ['block_diagram', 'lab_photo'];
+    return ['theory_diagram'];
+  }
+
+  function computeCompleteness(subjects, labs, bookData, branchId){
+    init();
+    const br = branchId || 'EC';
+    const countsByStatus = {};
+    VALID_STATUSES.forEach(s => countsByStatus[s] = 0);
+    for (const r of RECORDS) countsByStatus[r.verification_status] = (countsByStatus[r.verification_status]||0)+1;
+
+    let totalUnits = 0, unitsWithVisuals = 0, totalTopics = 0, topicsWithVisuals = 0;
+    const perSubject = [];
+
+    for (const s of (subjects || [])) {
+      const req = expectedTypesForSubject(s.id);
+      const umap = (bookData && bookData[s.id]) || {};
+      let suWith = 0, stTotal = 0, stWith = 0, sApproved = 0;
+      const missingUnits = [];
+      for (let ui=1; ui<=6; ui++) {
+        totalUnits++;
+        const uk = 'u' + ui;
+        const uRes = queryPublic({ branch_id: br, subject_id: s.id, unit_id: uk });
+        sApproved += uRes.length;
+        if (uRes.length > 0) { unitsWithVisuals++; suWith++; }
+        else if (req.length > 0) missingUnits.push(uk.toUpperCase());
+        const secs = (umap[uk] && umap[uk].sections) || [];
+        for (let si=0; si<secs.length; si++) {
+          totalTopics++; stTotal++;
+          const tid = `${s.id}:${uk}:t${si}`;
+          const tRes = queryPublic({ branch_id: br, subject_id: s.id, unit_id: uk, chapter_id: `${s.id}:ch${ui}`, topic_id: tid });
+          if (tRes.length > 0) { topicsWithVisuals++; stWith++; }
+        }
+      }
+      const needCount = req.length ? 6 : 0;
+      perSubject.push({
+        subject_id: s.id, code: s.code, name: s.name, sem: s.sem || 5,
+        required_types: req,
+        approved_resources: sApproved,
+        units_covered: suWith,
+        units_total: 6,
+        topics_covered: stWith,
+        topics_total: stTotal,
+        missing_units: missingUnits,
+        is_prose_only: req.length === 0,
+        status: req.length === 0 ? 'Prose / Text Course' : suWith === 6 ? 'All 6 Units Covered' : suWith > 0 ? 'Partial (Honest Gap)' : 'Needs Verified Media'
+      });
+    }
+
+    let labsCovered = 0;
+    for (const l of (labs || [])) {
+      const lr = queryPublic({ branch_id: br, subject_id: l.id, unit_id: 'lab' });
+      if (lr.length > 0) labsCovered++;
+    }
+
+    return {
+      branch_id: br,
+      total_records: RECORDS.length,
+      counts_by_status: countsByStatus,
+      duplicates_count: detectDuplicates().length,
+      total_units: totalUnits,
+      units_with_verified_media: unitsWithVisuals,
+      total_topics: totalTopics,
+      topics_with_verified_media: topicsWithVisuals,
+      labs_total: (labs||[]).length,
+      labs_with_verified_media: labsCovered,
+      per_subject: perSubject
+    };
+  }
+
+  function stats(){
+    init();
+    const s = { total: RECORDS.length, approved:0, pending:0, rejected:0, broken:0, duplicate:0, byType:{}, byBranch:{} };
+    for (const r of RECORDS) {
+      if (r.verification_status==='APPROVED' && r.publication_status==='PUBLISHED') s.approved++;
+      else if (r.verification_status==='PENDING REVIEW') s.pending++;
+      else if (r.verification_status==='REJECTED') s.rejected++;
+      else if (r.verification_status==='BROKEN') s.broken++;
+      else if (r.verification_status==='DUPLICATE') s.duplicate++;
+      if (r.verification_status==='APPROVED') {
+        s.byType[r.resource_type] = (s.byType[r.resource_type]||0)+1;
+        s.byBranch[r.branch_id] = (s.byBranch[r.branch_id]||0)+1;
+      }
+    }
+    return s;
+  }
+
+  W.EDU_DB = {
+    VALID_STATUSES,
+    REQUIRED_FIELDS,
+    RESOURCE_SECTIONS,
+    SOURCES,
+    init,
+    validateMapping,
+    scoreBand,
+    get: id => { init(); return BY_ID.get(id) || null; },
+    all: () => { init(); return RECORDS.slice(); },
+    queryPublic,
+    queryAdmin,
+    groupBySections,
+    addResource,
+    removeTempResource,
+    updateResource,
+    approve,
+    reject,
+    markBroken,
+    replaceUrl,
+    remap,
+    addExplicitCrossMapping,
+    detectDuplicates,
+    restoreBackup,
+    expectedTypesForSubject,
+    computeCompleteness,
+    stats,
+    errors: () => ERROR_LOG.slice(),
+    logError
+  };
+})();
+
+

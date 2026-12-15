@@ -1,0 +1,218 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const ROOT = path.resolve(__dirname, '..');
+
+function makeStorage() {
+  const map = new Map();
+  return {
+    getItem: (k) => (map.has(k) ? map.get(k) : null),
+    setItem: (k, v) => { map.set(k, String(v)); },
+    removeItem: (k) => { map.delete(k); },
+    clear: () => { map.clear(); }
+  };
+}
+
+function makeFakeElement() {
+  return {
+    style: { setProperty() {}, removeProperty() {}, getPropertyValue() { return ''; } },
+    dataset: {},
+    classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } },
+    attributes: {},
+    innerHTML: '',
+    textContent: '',
+    value: '',
+    children: [],
+    parentNode: null,
+    appendChild(child) { this.children.push(child); child.parentNode = this; return child; },
+    insertBefore(child) { this.children.push(child); child.parentNode = this; return child; },
+    removeChild() {},
+    setAttribute(k, v) { this.attributes[k] = String(v); },
+    getAttribute(k) { return this.attributes[k] ?? null; },
+    removeAttribute(k) { delete this.attributes[k]; },
+    addEventListener() {},
+    removeEventListener() {},
+    querySelector() { return null; },
+    querySelectorAll() { return []; },
+    getBoundingClientRect() { return { top: 0, left: 0, width: 0, height: 0 }; },
+    contains() { return false; },
+    closest() { return null; },
+    focus() {},
+    scrollIntoView() {}
+  };
+}
+
+test('slim index.html uses lazy branch loading, WebP thumbnails, and a11y landmarks', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  assert.ok(Buffer.byteLength(html, 'utf8') < 60 * 1024, 'index.html should stay slim (<60 KB)');
+  assert.match(html, /<link rel="stylesheet" href="\/assets\/styles\.css">/);
+  assert.match(html, /<script src="\/assets\/data\/v19-ec\.js"><\/script>/);
+  assert.equal(html.includes('v19-sections.js'), false, 'monolithic v19-sections.js must be replaced by lazy loading');
+  assert.equal(html.includes('data:image/jpeg;base64,'), false, 'base64 JPEG blobs must not be inlined in index.html');
+  assert.match(html, /class="skip-link"/);
+  assert.match(html, /id="mainContent"/);
+});
+
+test('all extracted data scripts and app.js execute without errors and enforce fixes', async () => {
+  const localStorage = makeStorage();
+  const sessionStorage = makeStorage();
+
+  localStorage.setItem('tg_sbtet_ctx_v4', JSON.stringify({
+    scheme: 'C-24',
+    branch: 'EC',
+    aiProvider: 'gemini',
+    aiKey: 'legacy-secret-key'
+  }));
+
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const htmlIds = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]));
+  const elById = new Map();
+  const getOrCreateEl = (id) => {
+    if (!htmlIds.has(id)) return null;
+    if (!elById.has(id)) {
+      const el = makeFakeElement();
+      el.id = id;
+      elById.set(id, el);
+    }
+    return elById.get(id);
+  };
+
+  const document = {
+    body: makeFakeElement(),
+    head: makeFakeElement(),
+    documentElement: makeFakeElement(),
+    readyState: 'complete',
+    activeElement: null,
+    getElementById(id) { return getOrCreateEl(id); },
+    querySelector() { return null; },
+    querySelectorAll() { return []; },
+    createElement() { return makeFakeElement(); },
+    createElementNS() { return makeFakeElement(); },
+    createTextNode(t) { return { textContent: t }; },
+    addEventListener() {},
+    removeEventListener() {}
+  };
+
+  let lastFetchUrl = '';
+  let lastFetchBody = null;
+  const mockFetch = async (url, opts) => {
+    lastFetchUrl = url;
+    if (String(url).startsWith('/assets/data/v19/ai.json')) {
+      const payload = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/data/v19/ai.json'), 'utf8'));
+      return { ok: true, json: async () => payload };
+    }
+    lastFetchBody = opts && opts.body ? JSON.parse(opts.body) : null;
+    return {
+      ok: true,
+      json: async () => ({ text: 'Mocked proxy reply', provider: 'gemini-server' })
+    };
+  };
+
+  const sandbox = {
+    console: { log() {}, warn() {}, error() {} },
+    localStorage,
+    sessionStorage,
+    document,
+    navigator: { userAgent: 'node-test' },
+    location: { href: 'https://tg-sbtet-c24-ece-tracker.vercel.app/', hash: '', search: '', pathname: '/', hostname: 'tg-sbtet-c24-ece-tracker.vercel.app', protocol: 'https:', origin: 'https://tg-sbtet-c24-ece-tracker.vercel.app' },
+    history: { replaceState() {}, pushState() {} },
+    fetch: mockFetch,
+    URL,
+    URLSearchParams,
+    AbortController,
+    Intl,
+    setTimeout: () => 0,
+    clearTimeout() {},
+    setInterval: () => 0,
+    clearInterval() {},
+    requestAnimationFrame: () => 0,
+    cancelAnimationFrame() {},
+    matchMedia: () => ({ matches: false, addEventListener() {}, addListener() {} }),
+    addEventListener() {},
+    removeEventListener() {},
+    scrollTo() {},
+    scrollY: 0,
+    innerWidth: 1280,
+    innerHeight: 800,
+    devicePixelRatio: 1
+  };
+  sandbox.window = sandbox;
+  sandbox.globalThis = sandbox;
+  sandbox.self = sandbox;
+
+  const scriptSrcs = [...html.matchAll(/<script src="(\/assets\/[^"]+)"><\/script>/g)].map(m => m[1]);
+  assert.ok(scriptSrcs.length >= 10, 'expected modular script tags in index.html');
+
+  for (const src of scriptSrcs) {
+    const full = path.join(ROOT, src.replace(/^\//, ''));
+    const code = fs.readFileSync(full, 'utf8');
+    vm.runInNewContext(code, sandbox, { filename: src });
+  }
+
+  // Canonical escape helper escapes all 5 HTML special characters
+  assert.equal(sandbox.__escapeHtml(`<a href="x">'&'</a>`), '&lt;a href=&quot;x&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;');
+  assert.equal(sandbox.t4Esc(`'test'`), '&#39;test&#39;');
+
+  // Extracted globals populated cleanly (EC-only on initial boot)
+  assert.equal(Object.keys(sandbox.V13_WM_THUMBS).length, 70);
+  assert.equal(Object.keys(sandbox.V19_SECTIONS).length, 1);
+  assert.ok(Object.keys(sandbox.V20_KNOW).length > 0);
+  assert.ok(Object.keys(sandbox.V20_GLOSS).length > 0);
+  assert.ok(sandbox.V21_BOARDS);
+  assert.equal(sandbox.V20_VERSION, 'v21.2');
+
+  // Delegated CSP event dispatcher parses safe literals, objects, and blocks prototypes
+  let captured = null;
+  let stopped = false;
+  sandbox.__testTarget = (a, b, c, d) => { captured = { a, b, c, d }; };
+  sandbox.__dispatchEventExpr(
+    "event.stopPropagation();__testTarget('hi', -42.5, {sid:'ec105', ok:true}, this.value)",
+    { value: 'abc' },
+    { stopPropagation() { stopped = true; } }
+  );
+  assert.equal(stopped, true);
+  assert.equal(JSON.stringify(captured), JSON.stringify({ a: 'hi', b: -42.5, c: { sid: 'ec105', ok: true }, d: 'abc' }));
+  captured = null;
+  sandbox.__dispatchEventExpr('constructor.constructor("return 1")()', {}, {});
+  assert.equal(captured, null);
+
+  // Lazy-loading AI branch populates V19_SECTIONS dynamically
+  const loadRes = await sandbox.__loadV19Branch('AI');
+  assert.equal(loadRes.loaded, true);
+  assert.equal(loadRes.courses, 6);
+  assert.equal(Object.keys(sandbox.V19_SECTIONS).length, 7);
+
+  // Legacy aiKey migrated from localStorage -> sessionStorage
+  assert.equal(sandbox.T4_CTX.aiKey, 'legacy-secret-key');
+  assert.equal(sessionStorage.getItem('tg_sbtet_ai_key_session_v1'), 'legacy-secret-key');
+  assert.equal(JSON.parse(localStorage.getItem('tg_sbtet_ctx_v4')).aiKey, undefined);
+
+  // Saving new aiKey keeps localStorage clean
+  sandbox.T4_CTX.aiKey = 'new-session-key';
+  sandbox.t4SaveCtx();
+  assert.equal(sessionStorage.getItem('tg_sbtet_ai_key_session_v1'), 'new-session-key');
+  assert.equal(JSON.parse(localStorage.getItem('tg_sbtet_ctx_v4')).aiKey, undefined);
+
+  // Wikimedia URL validator blocks spoofing and non-HTTPS schemes
+  assert.equal(sandbox.__isWikimediaUrl('https://commons.wikimedia.org/wiki/File:Test.jpg'), true);
+  assert.equal(sandbox.__isWikimediaUrl('https://evil.example/?ref=wikimedia.org'), false);
+  assert.equal(sandbox.__isWikimediaUrl('javascript:alert("wikimedia.org")'), false);
+  assert.equal(sandbox.__isWikimediaUrl('http://commons.wikimedia.org/wiki/File:Test.jpg'), false);
+
+  // v13CallFreeOnlineAi sends question + systemPrompt + messages to /api/ai
+  sandbox.T4_CTX.aiProvider = 'vercel';
+  sandbox.T4_CTX.aiModel = 'gemini-2.5-flash';
+  const reply = await sandbox.v13CallFreeOnlineAi('Tutor system prompt', 'What is a PN junction?', []);
+  assert.equal(lastFetchUrl, '/api/ai');
+  assert.equal(lastFetchBody.question, 'What is a PN junction?');
+  assert.equal(lastFetchBody.systemPrompt, 'Tutor system prompt');
+  assert.equal(lastFetchBody.model, 'gemini-2.5-flash');
+  assert.ok(Array.isArray(lastFetchBody.messages));
+  assert.equal(reply.text, 'Mocked proxy reply');
+  assert.equal(reply.provider, 'gemini-server');
+});
