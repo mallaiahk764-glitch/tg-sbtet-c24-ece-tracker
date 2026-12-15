@@ -2313,8 +2313,8 @@ body.dark .t4-ai-status,[data-theme="dark"] .t4-ai-status{color:#34d399}
   box-shadow: 0 2px 14px rgba(0, 0, 0, .28);
 }
 
-/* Simple Sidebar Mode (ON by default, preserves ALL 15 tab-* panels in DOM!) */
-body.v13-simple .nav .nav-btn[data-tab]:not([data-tab="book"]):not([data-tab="ai"]):not([data-tab="papers"]):not([data-tab="labs"]):not([data-tab="boost"]):not([data-tab="curriculum"]):not([data-tab="overview"]) {
+/* Simple Sidebar Mode (ON by default, preserves ALL 16 tab-* panels in DOM!) */
+body.v13-simple .nav .nav-btn[data-tab]:not([data-tab="book"]):not([data-tab="ai"]):not([data-tab="papers"]):not([data-tab="labs"]):not([data-tab="boost"]):not([data-tab="curriculum"]):not([data-tab="overview"]):not([data-tab="media"]) {
   display: none !important;
 }
 body.v13-simple .nav .nav-label.v13-extra-lbl { display: none !important; }

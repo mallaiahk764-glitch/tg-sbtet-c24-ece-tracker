@@ -16002,7 +16002,7 @@ window.__v14GetRecordSvg = function(rec){ try { return getRecordSvg(rec); } catc
     const sb = document.getElementById('sidebarBranch');
     if (sb) sb.textContent = `${W.T4_CTX.branch} · TG SBTET C-24`;
     CURRENT_FOCUS_TOPIC = null;
-    if (typeof W.saveT4Ctx === 'function') try { W.saveT4Ctx(); } catch(_){}
+    if (typeof W.t4SaveCtx === 'function') try { W.t4SaveCtx(); } catch(_){}
     if (typeof W.renderBook === 'function') W.renderBook();
     if (typeof W.renderLabs === 'function') W.renderLabs();
     syncTopbar();
@@ -16894,9 +16894,9 @@ window.__v14GetRecordSvg = function(rec){ try { return getRecordSvg(rec); } catc
     const isS = document.body.classList.toggle('v13-simple');
     try { W.localStorage.setItem(SIMPLE_KEY, isS ? '1' : '0'); } catch(_){}
     const btn = document.getElementById('v13MoreBtn');
-    if (btn) btn.innerHTML = isS ? '<span>Show All 15 Tools</span><span>▾</span>' : '<span>Simple View (7 Core)</span><span>▴</span>';
+    if (btn) btn.innerHTML = isS ? '<span>Show All 16 Tools</span><span>▾</span>' : '<span>Simple View (8 Core)</span><span>▴</span>';
     const tp = document.getElementById('v13SimplePill');
-    if (tp) tp.textContent = isS ? '✨ Simple' : '⊞ All 15';
+    if (tp) tp.textContent = isS ? '✨ Simple' : '⊞ All 16';
   };
 
   function syncTopbar(){
@@ -16955,7 +16955,7 @@ window.__v14GetRecordSvg = function(rec){ try { return getRecordSvg(rec); } catc
 
       const tg = document.createElement('button');
       tg.id = 'v13MoreBtn'; tg.type = 'button'; tg.className = 'v13-more-toggle';
-      tg.innerHTML = wantSimple ? '<span>Show All 15 Tools</span><span>▾</span>' : '<span>Simple View (7 Core)</span><span>▴</span>';
+      tg.innerHTML = wantSimple ? '<span>Show All 16 Tools</span><span>▾</span>' : '<span>Simple View (8 Core)</span><span>▴</span>';
       tg.onclick = W.v13ToggleSimple;
       if (nav.appendChild) nav.appendChild(tg);
     }
@@ -16970,7 +16970,7 @@ window.__v14GetRecordSvg = function(rec){ try { return getRecordSvg(rec); } catc
       mgrP.textContent = '🗂 Media'; mgrP.onclick = () => W.openV13Manager('browse');
       const simP = document.createElement('button');
       simP.id = 'v13SimplePill'; simP.type = 'button'; simP.className = 'v13-top-pill';
-      simP.textContent = wantSimple ? '✨ Simple' : '⊞ All 15'; simP.onclick = W.v13ToggleSimple;
+      simP.textContent = wantSimple ? '✨ Simple' : '⊞ All 16'; simP.onclick = W.v13ToggleSimple;
       safePrepend(tb, simP); safePrepend(tb, mgrP); safePrepend(tb, aiP);
       syncTopbar();
     }
@@ -17657,7 +17657,7 @@ window.__v14GetRecordSvg = function(rec){ try { return getRecordSvg(rec); } catc
         <div class="v14g-chips" id="v14gChips"></div>
         <div class="v14g-grid" id="v14gGrid"></div>
       </div>`;
-    document.body.appendChild(panel);
+    (document.getElementById('mainContent') || document.body).appendChild(panel);
 
     // register in the nav
     try {
@@ -17665,7 +17665,7 @@ window.__v14GetRecordSvg = function(rec){ try { return getRecordSvg(rec); } catc
       if (nav && nav.insertAdjacentHTML) {
         nav.insertAdjacentHTML('beforeend', `
           <div class="nav-label">Explore</div>
-          <button class="nav-btn" data-tab="media" onclick="switchTab('media')" id="v14gNavBtn">
+          <button type="button" class="nav-btn" data-tab="media" onclick="switchTab('media')" id="v14gNavBtn">
             <span style="font-size:16px">🧊</span> Media Gallery <span class="nav-badge" id="v14gNavBadge">—</span>
           </button>`);
       }

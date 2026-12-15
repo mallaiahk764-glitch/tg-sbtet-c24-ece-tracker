@@ -33,7 +33,7 @@ test.describe('TG SBTET Study Hub E2E Smoke Suite', () => {
     await expect(page.locator('#tab-book')).toBeVisible();
 
     await page.locator('.nav-btn[data-tab="media"]').click();
-    await expect(page.locator('#tab-media')).toBeVisible();
+    await expect(page.locator('#mainContent #tab-media')).toBeVisible();
 
     await page.locator('.nav-btn[data-tab="papers"]').click();
     await expect(page.locator('#tab-papers')).toBeVisible();
