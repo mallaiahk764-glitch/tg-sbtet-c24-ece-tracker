@@ -16,6 +16,7 @@ const PRECACHE_URLS = [
   '/assets/modules/04-v16-v21-engines.js',
   '/assets/modules/05-topic-studio.js',
   '/assets/modules/06-topic-studio-pro.js',
+  '/assets/modules/07-topic-studio-extras.js',
   '/assets/data/core-data.js',
   '/assets/data/v6-data.js',
   '/assets/data/v11-official-syllabus.js',

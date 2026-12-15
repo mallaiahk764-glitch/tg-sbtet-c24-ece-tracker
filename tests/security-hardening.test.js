@@ -137,7 +137,8 @@ function bootTopicStudioSandbox(seedLocalStorage) {
     'assets/modules/03-v13-v14-ui.js',
     'assets/modules/04-v16-v21-engines.js',
     'assets/modules/05-topic-studio.js',
-    'assets/modules/06-topic-studio-pro.js'
+    'assets/modules/06-topic-studio-pro.js',
+    'assets/modules/07-topic-studio-extras.js'
   ];
   for (const f of files) {
     vm.runInNewContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), sandbox, { filename: f });
@@ -397,4 +398,23 @@ test('Topic Studio Pro features: fuzzy typeahead, vs compare, calculators, live 
   sandbox.topicStudioSearch('PN Junction Diode', 'tsInlineResults');
   sandbox.topicStudioPulse(1, 'tsInlineResults');
   assert.ok(Object.keys(sandbox.__tsProPrefs().reviews).length >= 1, 'Expected spaced-repetition review scheduled');
+
+  // Extras: flashcards deck, i18n, portable sync round-trip & prototype-pollution guard, assets
+  assert.ok(sandbox.__tsExBuildDeck().length >= 10);
+  sandbox.tsExSetLang('te');
+  assert.equal(sandbox.__tsExTranslate('searchBtn'), 'వెతకండి');
+  sandbox.tsExSetLang('hi');
+  assert.equal(sandbox.__tsExTranslate('searchBtn'), 'खोजें');
+  sandbox.tsExSetLang('en');
+  assert.equal(sandbox.__tsExTranslate('searchBtn'), 'Search');
+
+  const poisoned = JSON.parse('{"schema":"topic-studio-sync-v1","pro":{"level":"deep","bookmarks":[{"q":"Diode","title":"Diode"}],"__proto__":{"polluted":true}},"extras":{"lang":"hi"}}');
+  assert.equal(sandbox.__tsExApplySnapshot(poisoned), true);
+  assert.equal(({}).polluted, undefined);
+  assert.equal(sandbox.__tsExTranslate('searchBtn'), 'खोजें');
+  assert.equal(fs.existsSync(path.join(ROOT, '404.html')), true);
+  assert.equal(fs.existsSync(path.join(ROOT, 'favicon.ico')), true);
+  const ogBuf = fs.readFileSync(path.join(ROOT, 'og-image.png'));
+  assert.equal(ogBuf.readUInt32BE(16), 1200);
+  assert.equal(ogBuf.readUInt32BE(20), 630);
 });

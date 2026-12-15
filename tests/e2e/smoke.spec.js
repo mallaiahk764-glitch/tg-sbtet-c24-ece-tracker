@@ -50,6 +50,18 @@ test.describe('Topic Studio Hard E2E & Protection Suite', () => {
       data: { type: 'missing_topic', query: 'e2e test topic', hits: 0, tag: '', rating: 0 }
     });
     expect(fbPost.status()).toBe(202);
+
+    const healthResp = await request.get('/api/health');
+    expect(healthResp.status()).toBe(200);
+    const healthJson = await healthResp.json();
+    expect(healthJson.status).toBe('ok');
+
+    const favResp = await request.get('/favicon.ico');
+    expect(favResp.status()).toBe(200);
+
+    const nfResp = await request.get('/does-not-exist-check');
+    expect(nfResp.status()).toBe(404);
+    expect(await nfResp.text()).toContain('Topic Studio');
   });
 
   test('loads simple SBTET-free Topic Studio with all legacy chrome hidden', async ({ page }) => {
@@ -261,6 +273,38 @@ test.describe('Topic Studio Hard E2E & Protection Suite', () => {
 
     // Topic of the day chip exists and is clickable
     await expect(page.locator('#tsTotd')).toBeVisible();
+
+    // Extras: Flashcards flip + Quick Quiz score
+    await page.locator('#tsExtrasBar').getByRole('button', { name: /Flashcards/i }).click();
+    await expect(page.locator('#tsExModal.open .ts-flashcard')).toBeVisible();
+    await page.locator('#tsExModal .ts-flashcard').click();
+    await expect(page.locator('#tsExModal .ts-fc-ans')).toBeVisible();
+    await page.locator('#tsExModal').getByRole('button', { name: /Quick Quiz/i }).click();
+    await page.locator('#tsExModal .ts-quiz-opt').first().click();
+    await expect(page.locator('#tsExModal .ts-quiz-exp')).toBeVisible();
+    await page.locator('#tsExModal').getByRole('button', { name: /Close/i }).click();
+
+    // Extras: Multi-language UI switch (EN -> తెలుగు -> हिन्दी -> EN)
+    await page.locator('.ts-lang-btn[data-lang="te"]').click();
+    await expect(page.locator('#tsHomeWidget h1')).toContainText('నేర్చుకోవాలనుకుంటున్నారు');
+    await page.locator('.ts-lang-btn[data-lang="hi"]').click();
+    await expect(page.locator('#tsHomeWidget h1')).toContainText('सीखना चाहते हैं');
+    await page.locator('.ts-lang-btn[data-lang="en"]').click();
+    await expect(page.locator('#tsHomeWidget h1')).toContainText('What do you want to learn today?');
+
+    // Extras: Sync modal + Footer Shortcuts, Privacy, About & Live Status
+    await page.locator('#tsExtrasBar').getByRole('button', { name: /Sync/i }).click();
+    await expect(page.locator('#tsSyncCode')).toBeVisible();
+    await page.locator('#tsExModal').getByRole('button', { name: /Close/i }).click();
+    await page.locator('#tsFooter').getByRole('button', { name: /Shortcuts/i }).click();
+    await expect(page.locator('#tsExModalBody')).toContainText('Ctrl+K');
+    await page.locator('#tsExModal').getByRole('button', { name: /Close/i }).click();
+    await page.locator('#tsFooter').getByRole('button', { name: /Privacy/i }).click();
+    await expect(page.locator('#tsExModalBody')).toContainText('OFF by default');
+    await page.locator('#tsExModal').getByRole('button', { name: /Close/i }).click();
+    await page.locator('#tsFooter').getByRole('button', { name: /About/i }).click();
+    await expect(page.locator('#tsHealthBox')).toContainText(/Status:\s*ok/i);
+    await page.locator('#tsExModal').getByRole('button', { name: /Close/i }).click();
 
     expect(errors).toEqual([]);
     expect(await page.evaluate(() => window.__cspViolations)).toEqual([]);

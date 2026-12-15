@@ -10,8 +10,8 @@ const { createRateLimiter } = require('./_rate-limit');
 const MAX_BODY_BYTES = 4096;
 const MAX_QUERY_LEN = 120;
 const MAX_BUCKETS = 500;
-const ALLOWED_TYPES = new Set(['search_gap', 'pulse', 'needs_3d', 'needs_depth', 'needs_circuit', 'wrong_match', 'missing_topic']);
-const ALLOWED_TAGS = new Set(['', 'Needs 3D', 'More detail', 'Needs circuit', 'Wrong match']);
+const ALLOWED_TYPES = new Set(['search_gap', 'pulse', 'needs_3d', 'needs_depth', 'needs_circuit', 'wrong_match', 'missing_topic', 'client_error']);
+const ALLOWED_TAGS = new Set(['', 'Needs 3D', 'More detail', 'Needs circuit', 'Wrong match', 'runtime_error']);
 
 const limiter = createRateLimiter({ namespace: 'feedback', windowMs: 60 * 1000, max: 20, maxKeys: 2000 });
 const aggregates = new Map();
@@ -91,6 +91,41 @@ async function recordUpstash(entry) {
   }
 }
 
+async function readUpstash() {
+  const baseUrl = (process.env.UPSTASH_REDIS_REST_URL || '').replace(/\/+$/, '');
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN || '';
+  if (!baseUrl || !token) return null;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 2000);
+  try {
+    const r = await fetch(`${baseUrl}/pipeline`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify([['ZREVRANGE', 'ts:feedback:counts', '0', '49', 'WITHSCORES']]),
+      signal: ctrl.signal
+    });
+    if (!r.ok) return null;
+    const data = await r.json();
+    const raw = data && Array.isArray(data[0] && data[0].result) ? data[0].result : [];
+    const items = [];
+    for (let i = 0; i < raw.length - 1; i += 2) {
+      const parts = String(raw[i] || '').split('|');
+      items.push({
+        type: parts[0] || 'unknown',
+        query: parts[1] || '',
+        tag: parts[2] || '',
+        count: Number(raw[i + 1]) || 0,
+        source: 'redis'
+      });
+    }
+    return items;
+  } catch (_) {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function handler(req, res) {
   res.setHeader('Allow', 'POST, GET, OPTIONS');
   res.setHeader('Cache-Control', 'no-store');
@@ -105,10 +140,14 @@ async function handler(req, res) {
     if (!adminToken || auth !== `Bearer ${adminToken}`) {
       return res.status(403).json({ error: 'Forbidden' });
     }
+    const redisItems = await readUpstash();
+    if (redisItems && redisItems.length >= 0) {
+      return res.status(200).json({ count: redisItems.length, source: 'redis', items: redisItems });
+    }
     const items = Array.from(aggregates.values())
       .sort((a, b) => b.count - a.count)
       .slice(0, 50);
-    return res.status(200).json({ count: items.length, items });
+    return res.status(200).json({ count: items.length, source: 'memory', items });
   }
 
   if (req.method !== 'POST') {

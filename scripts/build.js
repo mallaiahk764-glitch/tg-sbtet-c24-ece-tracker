@@ -72,7 +72,7 @@ async function build() {
   copyDirRecursive(path.join(ROOT, 'assets', 'data', 'v19'), path.join(DIST, 'assets', 'data', 'v19'));
 
   // 4. Copy static root assets
-  for (const file of ['manifest.webmanifest', 'robots.txt', 'sitemap.xml', 'icon-192.png', 'icon-512.png', 'og-image.png']) {
+  for (const file of ['manifest.webmanifest', 'robots.txt', 'sitemap.xml', 'icon-192.png', 'icon-512.png', 'favicon.ico', 'og-image.png', '404.html']) {
     fs.copyFileSync(path.join(ROOT, file), path.join(DIST, file));
   }
 

@@ -17,6 +17,7 @@ const HOST = process.env.HOST || '0.0.0.0';
 const apiRoutes = {
   '/api/ai': require(path.join(ROOT, 'api', 'ai.js')),
   '/api/feedback': require(path.join(ROOT, 'api', 'feedback.js')),
+  '/api/health': require(path.join(ROOT, 'api', 'health.js')),
   '/api/news': require(path.join(ROOT, 'api', 'news.js'))
 };
 
@@ -32,6 +33,7 @@ const MIME_TYPES = {
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
   '.webp': 'image/webp',
+  '.ico': 'image/x-icon',
   '.svg': 'image/svg+xml'
 };
 
@@ -158,6 +160,12 @@ const server = http.createServer(async (req, res) => {
 
   fs.stat(safePath, (err, stat) => {
     if (err || !stat.isFile()) {
+      const notFoundHtml = path.join(SERVE_DIR, '404.html');
+      if (req.method === 'GET' && fs.existsSync(notFoundHtml) && !pathname.startsWith('/api/')) {
+        applySecurityHeaders(res, '.html');
+        res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' });
+        return fs.createReadStream(notFoundHtml).pipe(res);
+      }
       applySecurityHeaders(res, '');
       res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
       return res.end('Not Found');

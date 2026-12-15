@@ -1508,11 +1508,17 @@
     if (W.showToast) W.showToast('Local search patterns & feedback cleared');
   };
 
+  let _aiRevealTimer = null;
+  function cancelAiReveal() {
+    if (_aiRevealTimer) { clearInterval(_aiRevealTimer); _aiRevealTimer = null; }
+  }
+
   W.topicStudioAskAi = async function (targetId) {
     const tid = targetId || 'tsInlineResults';
     const res = STATE.results;
     const q = STATE.query || (res && res.query) || '';
     if (!q) return;
+    cancelAiReveal();
     const primary = res && res.topics && res.topics[STATE.activeTopicIdx];
     recordEvent('ask_ai', { q: q, sid: primary ? primary.sid + ':' + primary.uk : '', branch: primary ? primary.branch : '' });
 
@@ -1529,17 +1535,35 @@
     STATE.aiLoading = true;
     STATE.aiText = '';
     renderStudioBody(tid);
+    let fullText = '';
     try {
       const reply = await W.v13CallFreeOnlineAi(sys, 'Explain "' + q + '" step by step with full details.', []);
       STATE.aiLoading = false;
-      STATE.aiText = (reply && reply.text) ? String(reply.text) : 'No response returned. Open the Study AI Drawer to configure a provider.';
+      fullText = (reply && reply.text) ? String(reply.text) : 'No response returned. Open the Study AI Drawer to configure a provider.';
       STATE.aiSource = (reply && reply.provider) ? reply.provider : 'Live AI';
     } catch (_) {
       STATE.aiLoading = false;
-      STATE.aiText = 'Live AI is unavailable right now (offline or API key not configured). All matched textbook explanations, SVG diagrams, and 3D models above work offline!';
+      fullText = 'Live AI is unavailable right now (offline or API key not configured). All matched textbook explanations, SVG diagrams, and 3D models above work offline!';
       STATE.aiSource = 'Offline Notice';
     }
+    const reduced = W.matchMedia && W.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced || fullText.length < 80 || typeof setInterval !== 'function') {
+      STATE.aiText = fullText;
+      renderStudioBody(tid);
+      return;
+    }
+    const words = fullText.split(/(\s+)/);
+    const step = Math.max(4, Math.ceil(words.length / 18));
+    let idx = step;
+    STATE.aiText = words.slice(0, idx).join('');
     renderStudioBody(tid);
+    _aiRevealTimer = setInterval(function () {
+      if (STATE.query !== q) { cancelAiReveal(); return; }
+      idx = Math.min(words.length, idx + step);
+      STATE.aiText = words.slice(0, idx).join('');
+      renderStudioBody(tid);
+      if (idx >= words.length) cancelAiReveal();
+    }, 32);
   };
 
   /* ---------------- Full-screen Modal Studio (reachable from any tab / Ctrl+K) ---------------- */
