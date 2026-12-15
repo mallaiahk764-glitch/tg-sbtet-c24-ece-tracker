@@ -102,8 +102,8 @@ test('all extracted data scripts and app.js execute without errors and enforce f
   let lastFetchBody = null;
   const mockFetch = async (url, opts) => {
     lastFetchUrl = url;
-    if (String(url).startsWith('/assets/data/v19/ai.json')) {
-      const payload = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/data/v19/ai.json'), 'utf8'));
+    if (String(url).startsWith('/assets/data/v19/')) {
+      const payload = JSON.parse(fs.readFileSync(path.join(ROOT, String(url).replace(/^\//, '')), 'utf8'));
       return { ok: true, json: async () => payload };
     }
     lastFetchBody = opts && opts.body ? JSON.parse(opts.body) : null;
@@ -181,11 +181,68 @@ test('all extracted data scripts and app.js execute without errors and enforce f
   sandbox.__dispatchEventExpr('constructor.constructor("return 1")()', {}, {});
   assert.equal(captured, null);
 
-  // Lazy-loading AI branch populates V19_SECTIONS dynamically
+  // Lazy-loading AI branch fetches both AI (6) and shared CS (17) courses
   const loadRes = await sandbox.__loadV19Branch('AI');
   assert.equal(loadRes.loaded, true);
   assert.equal(loadRes.courses, 6);
-  assert.equal(Object.keys(sandbox.V19_SECTIONS).length, 7);
+  assert.equal(Object.keys(sandbox.V19_SECTIONS).length, 24);
+  const aiCourses = sandbox.t4GetBranchCourses('AI', 0);
+  const aiMissing = aiCourses.filter((c) => {
+    const b = sandbox.__v13BookData()[c.id];
+    return !b || Object.keys(b).length === 0;
+  });
+  assert.equal(aiCourses.length, 30);
+  assert.equal(aiMissing.length, 0);
+
+  // EC includes all 32 official courses (including CS-403 Python Programming)
+  const ecCourses = sandbox.t4GetBranchCourses('EC', 0);
+  assert.equal(ecCourses.length, 32);
+  assert.ok(ecCourses.some((c) => c.id === 'cs403'));
+
+  // v13SetBranch triggers lazy load and updates v14 search index
+  sandbox.v14SearchTopics('lathe', 5);
+  sandbox.v13SetBranch('ME');
+  await new Promise((r) => setTimeout(r, 30));
+  const meHits = sandbox.v14SearchTopics('lathe', 5).map((r) => r.code);
+  assert.ok(meHits.some((code) => code.startsWith('ME-')), `Expected ME hit for "lathe", got ${meHits.join(',')}`);
+
+  // All remaining branches load cleanly and renderBook never crashes or shows "Custom Added Unit"
+  await sandbox.__loadAllV19Branches();
+  for (const [br, sid, expectSec] of [
+    ['EC', 'ec105', true],
+    ['EC', 'cs403', true],
+    ['ME', 'me302', true],
+    ['EE', 'ee302', true],
+    ['CE', 'ce302', true],
+    ['CS', 'cs302', true],
+    ['AI', 'ai401', true],
+    ['CH', 'ch302', false],
+    ['AME', 'ame105', false]
+  ]) {
+    sandbox.T4_CTX.branch = br;
+    sandbox.selectBookUnit(sid, 0);
+    const pane = document.getElementById('bookReaderPane').innerHTML;
+    assert.ok(pane.length > 200, `Empty reader pane for ${br}/${sid}`);
+    assert.equal(pane.includes('Custom Added Unit'), false, `Unexpected Custom Added Unit for ${br}/${sid}`);
+    if (expectSec) {
+      assert.ok(pane.includes('class="book-section"'), `Missing book sections for ${br}/${sid}`);
+    } else {
+      assert.ok(pane.includes('Syllabus Topics'), `Missing syllabus outline topics for ${br}/${sid}`);
+    }
+  }
+
+  // v14OpenTopic lands on the requested subject & unit (not ec501 unit 1)
+  sandbox.T4_CTX.branch = 'ME';
+  sandbox.v14OpenTopic('me302', 2, 0);
+  const jumpedPane = document.getElementById('bookReaderPane').innerHTML;
+  assert.ok(jumpedPane.includes('ME-302') || jumpedPane.includes('me302'));
+  assert.ok(/UNIT 3/i.test(jumpedPane));
+
+  // No data-on-* attribute uses raw JSON.stringify (double-quote break)
+  for (const file of ['index.html', ...fs.readdirSync(path.join(ROOT, 'assets/modules')).filter((f) => f.endsWith('.js')).map((f) => path.join('assets/modules', f))]) {
+    const src = fs.readFileSync(path.join(ROOT, file), 'utf8');
+    assert.equal(/data-on-[a-z]+="[^"]*JSON\.stringify/.test(src), false, `Nested JSON.stringify inside data-on-* in ${file}`);
+  }
 
   // Legacy aiKey migrated from localStorage -> sessionStorage
   assert.equal(sandbox.T4_CTX.aiKey, 'legacy-secret-key');

@@ -65,6 +65,43 @@ test.describe('TG SBTET Study Hub E2E Smoke Suite', () => {
     expect(after).not.toBe(before);
   });
 
+  test('loads ME, AI, and provisional CH branch units without crashes or Custom Added Unit', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto('/');
+    await page.locator('.nav-btn[data-tab="book"]').click();
+    await expect(page.locator('#tab-book')).toBeVisible();
+
+    await page.evaluate(async () => {
+      window.v13SetBranch('ME');
+      await window.__loadV19Branch('ME');
+      window.selectBookUnit('me302', 0);
+    });
+    await expect(page.locator('#bookReaderPane .book-section').first()).toBeVisible();
+    await expect(page.locator('#bookReaderPane')).not.toContainText('Custom Added Unit');
+
+    const aiStats = await page.evaluate(async () => {
+      await window.__loadV19Branch('AI');
+      const cs = window.t4GetBranchCourses('AI', 0);
+      const bd = window.__v13BookData();
+      return {
+        total: cs.length,
+        missing: cs.filter((c) => !bd[c.id] || Object.keys(bd[c.id]).length === 0).length
+      };
+    });
+    expect(aiStats).toEqual({ total: 30, missing: 0 });
+
+    await page.evaluate(() => {
+      window.v13SetBranch('CH');
+      window.selectBookUnit('ch302', 0);
+    });
+    await expect(page.locator('#bookReaderPane')).toContainText('Syllabus Topics');
+    await expect(page.locator('#bookReaderPane')).not.toContainText('Custom Added Unit');
+
+    expect(errors).toEqual([]);
+  });
+
   test('serves /api/news with valid bulletin JSON', async ({ request }) => {
     const resp = await request.get('/api/news');
     expect(resp.status()).toBe(200);

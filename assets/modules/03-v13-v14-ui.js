@@ -64,7 +64,12 @@
     if (sb) sb.textContent = `${W.T4_CTX.branch} · TG SBTET C-24`;
     CURRENT_FOCUS_TOPIC = null;
     if (typeof W.t4SaveCtx === 'function') try { W.t4SaveCtx(); } catch(_){}
+    if (typeof W.t4RenderCtxBar === 'function') try { W.t4RenderCtxBar(); } catch(_){}
+    if (typeof W.__loadV19Branch === 'function') {
+      try { W.__loadV19Branch(W.T4_CTX.branch); } catch(_){}
+    }
     if (typeof W.renderBook === 'function') W.renderBook();
+    if (typeof W.renderSubjects === 'function') W.renderSubjects();
     if (typeof W.renderLabs === 'function') W.renderLabs();
     syncTopbar();
   };
@@ -1506,17 +1511,16 @@
   // Deep-link into the book at an exact topic
   W.v14OpenTopic = function (sid, unitIdx, si) {
     try {
-      if (typeof W.switchTab === 'function') W.switchTab('book');
-      if (typeof W.selectBookSubject === 'function') W.selectBookSubject(sid);
-      else if (typeof W.selectBookSubj === 'function') W.selectBookSubj(sid);
       const uIdx = parseInt(unitIdx, 10) || 0;
-      if (typeof W.selectBookUnit === 'function') W.selectBookUnit(uIdx);
+      if (typeof W.switchTab === 'function') W.switchTab('book');
+      if (typeof W.selectBookUnit === 'function') W.selectBookUnit(sid, uIdx);
+      else if (typeof W.selectBookSubject === 'function') W.selectBookSubject(sid);
       // focus the topic after render
       setTimeout(() => {
         try {
           const pane = document.getElementById('bookReaderPane');
           if (!pane) return;
-          const heads = pane.querySelectorAll('h3, .book-topic, [data-topic-idx]');
+          const heads = pane.querySelectorAll('.book-sec-title, .book-section, h3, .book-topic, [data-topic-idx]');
           const target = heads[si] || null;
           if (target && target.scrollIntoView) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
           if (target && target.setAttribute) target.setAttribute('data-v14-flash', '1');
@@ -1526,8 +1530,19 @@
     } catch (e) { console.warn('[v14] openTopic', e); }
   };
 
+  W.__v14InvalidateSearchIndex = function () {
+    INDEX = null;
+    if (modalEl && modalEl.classList.contains('open')) {
+      const inp = document.getElementById('v14SearchInput');
+      renderResults(inp ? inp.value : '');
+    }
+  };
+
   W.v14OpenSearch = function (prefill) {
     ensureModal();
+    if (typeof W.__loadAllV19Branches === 'function') {
+      try { W.__loadAllV19Branches(); } catch (_) {}
+    }
     const input = document.getElementById('v14SearchInput');
     if (input) { input.value = prefill || ''; }
     modalEl.classList.add('open');
@@ -1547,7 +1562,7 @@
       <div class="v14-search-dialog" role="dialog" aria-modal="true" aria-label="Search all syllabus topics">
         <div class="v14-search-head">
           <span class="v14-search-icon">🔎</span>
-          <input id="v14SearchInput" type="search" autocomplete="off" placeholder="Search 565 topics & 2,133 SLOs — e.g. zener, PLC scan, Huffman, MQTT…"
+          <input id="v14SearchInput" type="search" autocomplete="off" placeholder="Search all syllabus topics & SLOs — e.g. zener, PLC scan, thermodynamics, Python…"
                  data-on-input="v14SearchInput(this.value)" data-on-keydown="v14SearchKey(event)">
           <button class="v14-search-close" data-on-click="v14CloseSearch()" title="Close (Esc)">✕</button>
         </div>

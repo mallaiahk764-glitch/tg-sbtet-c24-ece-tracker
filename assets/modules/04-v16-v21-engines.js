@@ -1158,12 +1158,24 @@ window.v18Coverage = function(rows){
     if (!BD) return 0;
     var added = 0;
     for (var cid in V19) {
-      if (BD[cid]) continue;
+      if (BD[cid]) {
+        for (var exU in BD[cid]) {
+          if (BD[cid][exU]) {
+            if (!Array.isArray(BD[cid][exU].qa)) BD[cid][exU].qa = [];
+            if (!Array.isArray(BD[cid][exU].cards)) BD[cid][exU].cards = [];
+            if (!Array.isArray(BD[cid][exU].quiz)) BD[cid][exU].quiz = [];
+          }
+        }
+        continue;
+      }
       BD[cid] = {};
       for (var u in V19[cid]) {
         BD[cid][u] = {
           title: 'Unit ' + u.replace('u', ''),
-          sections: V19[cid][u].map(function (s) { return s; })
+          sections: V19[cid][u].map(function (s) { return s; }),
+          qa: [],
+          cards: [],
+          quiz: []
         };
       }
       added++;
@@ -1171,41 +1183,80 @@ window.v18Coverage = function(rows){
     return added;
   }
 
+  var V19_DEPS = {
+    ai: ['ai', 'cs']
+  };
+  var v19LoadingSet = {};
+
   function run() {
     var s = registerSubjects();
     var b = registerBooks();
     window.__v19Adapter = { subjectsAdded: s, booksAdded: b, at: Date.now() };
     if (typeof window.v19MergeNow === 'function') { try { window.v19MergeNow(); } catch (_) {} }
+    if (typeof window.__v14InvalidateSearchIndex === 'function') { try { window.__v14InvalidateSearchIndex(); } catch (_) {} }
     if ((s || b) && typeof window.__appRenderAll === 'function') { try { window.__appRenderAll(); } catch (_) {} }
     return window.__v19Adapter;
   }
 
-  window.__loadV19Branch = function (branchCode) {
-    var br = String(branchCode || '').trim().toLowerCase();
+  function loadSingleV19Json(br) {
     if (!V19_LAZY_BRANCHES[br]) return Promise.resolve({ loaded: false, branch: br });
     if (v19LoadPromises[br]) return v19LoadPromises[br];
     if (typeof fetch !== 'function') return Promise.resolve({ loaded: false, branch: br });
+    v19LoadingSet[br] = true;
     v19LoadPromises[br] = fetch('/assets/data/v19/' + br + '.json')
       .then(function (r) {
         if (!r.ok) throw new Error('Branch data HTTP ' + r.status);
         return r.json();
       })
       .then(function (data) {
+        delete v19LoadingSet[br];
         var V19 = getV19();
         if (data && typeof data === 'object') {
           Object.assign(V19, data);
         }
-        run();
-        if (typeof window.t4RenderPapers === 'function') { try { window.t4RenderPapers(); } catch (_) {} }
-        if (typeof window.t4RenderCirculars === 'function') { try { window.t4RenderCirculars(); } catch (_) {} }
-        if (typeof window.t4RenderSolvers === 'function') { try { window.t4RenderSolvers(); } catch (_) {} }
         return { loaded: true, branch: br, courses: Object.keys(data || {}).length };
       })
       .catch(function (err) {
+        delete v19LoadingSet[br];
         delete v19LoadPromises[br];
         return { loaded: false, branch: br, error: String(err && err.message || err) };
       });
     return v19LoadPromises[br];
+  }
+
+  window.__isV19BranchLoading = function (branchCode) {
+    var br = String(branchCode || '').trim().toLowerCase();
+    var deps = V19_DEPS[br] || [br];
+    return deps.some(function (d) { return !!v19LoadingSet[d]; });
+  };
+
+  window.__loadV19Branch = function (branchCode) {
+    var br = String(branchCode || '').trim().toLowerCase();
+    var deps = (V19_DEPS[br] || [br]).filter(function (d) { return !!V19_LAZY_BRANCHES[d]; });
+    if (!deps.length) return Promise.resolve({ loaded: false, branch: br });
+    return Promise.all(deps.map(loadSingleV19Json)).then(function (results) {
+      run();
+      if (typeof window.t4RenderPapers === 'function') { try { window.t4RenderPapers(); } catch (_) {} }
+      if (typeof window.t4RenderCirculars === 'function') { try { window.t4RenderCirculars(); } catch (_) {} }
+      if (typeof window.t4RenderSolvers === 'function') { try { window.t4RenderSolvers(); } catch (_) {} }
+      if (typeof window.v14RenderHome === 'function') { try { window.v14RenderHome(); } catch (_) {} }
+      if (typeof window.v14ExamRender === 'function') { try { window.v14ExamRender(); } catch (_) {} }
+      var primary = results.find(function (r) { return r.branch === br; }) || results[0];
+      return {
+        loaded: results.every(function (r) { return r.loaded; }),
+        branch: br,
+        courses: primary ? primary.courses : 0,
+        deps: results
+      };
+    });
+  };
+
+  window.__loadAllV19Branches = function () {
+    var all = Object.keys(V19_LAZY_BRANCHES);
+    return Promise.all(all.map(loadSingleV19Json)).then(function (results) {
+      run();
+      return results;
+    });
   };
 
   window.v19AdaptNow = run;
@@ -1213,6 +1264,14 @@ window.v18Coverage = function(rows){
   if (window.T4_CTX && window.T4_CTX.branch) {
     var initialBr = String(window.T4_CTX.branch).toLowerCase();
     if (V19_LAZY_BRANCHES[initialBr]) window.__loadV19Branch(initialBr);
+  }
+  // Idle-prefetch remaining branches so search & branch switching are instant without slowing initial EC boot
+  if (typeof window.addEventListener === 'function' && typeof setTimeout === 'function' && window.location && /^https?:$/.test(window.location.protocol)) {
+    window.addEventListener('load', function () {
+      var prefetch = function () { try { window.__loadAllV19Branches(); } catch (_) {} };
+      if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(prefetch, { timeout: 2500 });
+      else setTimeout(prefetch, 1500);
+    });
   }
 
   /* ---- 3. branch coverage report ---- */
@@ -3834,7 +3893,7 @@ window.V20_KNOW_COUNT=function(){var n=0;for(var s in window.V20_KNOW)n+=Object.
               '<button class="v21-btn" data-on-click="v21Zoom(\'' + id + '\',1)" title="Zoom in">+</button>' +
               '<button class="v21-btn" data-on-click="v21Reset(\'' + id + '\')" title="Reset view">⟲</button>' +
               '<button class="v21-btn" data-on-click="v21Spin(\'' + id + '\')" title="Auto-rotate">▶</button>' +
-              '<button class="v21-btn dl" data-on-click="v21Save(' + JSON.stringify(kind) + ')" title="Download schematic">⭳ SVG</button>' +
+              '<button class="v21-btn dl" data-on-click="v21Save(\'' + String(kind).replace(/[^a-zA-Z0-9_-]/g, '') + '\')" title="Download schematic">⭳ SVG</button>' +
             '</span>' +
           '</div>' +
           '<div class="v21-stage" id="' + id + 'st" data-rx="-14" data-ry="-24" data-z="1" data-sw="' + spanW.toFixed(0) + '" data-sh="' + spanH.toFixed(0) + '">' +
@@ -4736,7 +4795,7 @@ window.V20_KNOW_COUNT=function(){var n=0;for(var s in window.V20_KNOW)n+=Object.
             '<button class="v21-btn" data-on-click="v21FigZoom(this,-1)" title="Zoom out">−</button>' +
             '<button class="v21-btn" data-on-click="v21FigZoom(this,1)" title="Zoom in">+</button>' +
             '<button class="v21-btn" data-on-click="v21FigReset(this)" title="Reset">⟲</button>' +
-            '<button class="v21-btn dl" data-on-click="v21Save(' + JSON.stringify(kind) + ')">⭳ SVG</button>' +
+            '<button class="v21-btn dl" data-on-click="v21Save(\'' + String(kind).replace(/[^a-zA-Z0-9_-]/g, '') + '\')">⭳ SVG</button>' +
             '<button class="v21-btn dl" data-on-click="v21SavePNG(this)">⭳ PNG</button>' +
           '</div></div>'
       : '';

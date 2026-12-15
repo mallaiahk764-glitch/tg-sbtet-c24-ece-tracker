@@ -3219,10 +3219,49 @@
 
     let bodyHtml = '';
     if (!ch) {
-      bodyHtml = `<div class="book-hook">
-        <div class="book-hook-lbl">Custom Added Unit</div>
-        <p>This is a custom unit you added to <strong>${escapeHtml(subj.code)}</strong>. Click <strong>+ Add Book / Note</strong> to attach full chapter notes here, or use the scratchpad below.</p>
-      </div>`;
+      const curBr = (window.T4_CTX && window.T4_CTX.branch) ? String(window.T4_CTX.branch).toUpperCase() : 'EC';
+      const isLoadingBr = typeof window.__isV19BranchLoading === 'function' && window.__isV19BranchLoading(curBr);
+      const bMeta = ((window.T4_SBTET && window.T4_SBTET.branches) || []).find(x => x.code === curBr);
+      if (isLoadingBr) {
+        bodyHtml = `<div class="book-hook">
+          <div class="book-hook-lbl">⏳ Loading ${escapeHtml(curBr)} Chapters &amp; Topics…</div>
+          <p>Fetching official textbook sections for <strong>${escapeHtml(subj.code)} — ${escapeHtml(subj.name)}</strong>. This view will update automatically.</p>
+        </div>`;
+      } else if (subj.isAuthored || subj.isOutline || (u && (u.topics || u.body))) {
+        const badgeLbl = (bMeta && bMeta.isNew26)
+          ? 'C-26 Syllabus Pending Official Release'
+          : (subj.syllabusStatus === 'provisional' || subj.isAuthored)
+            ? 'Drafted Syllabus Outline'
+            : 'Official Syllabus Unit Outline';
+        const rawTopics = String((u && u.topics) || '').trim();
+        const topicItems = rawTopics
+          ? rawTopics.split(/[;\n•]+/).map(t => t.replace(/^\d+[\.\)]\s*/, '').trim()).filter(Boolean)
+          : [];
+        bodyHtml = `<div class="book-hook">
+          <div class="book-hook-lbl">📋 ${escapeHtml(badgeLbl)}</div>
+          ${u && u.body ? `<p>${escapeHtml(u.body)}</p>` : ''}
+          <p>${bMeta && bMeta.isNew26
+            ? 'TG SBTET has not yet published the full official C-26 chapter notes for this branch. Use the unit outline below or Ask Study AI for guided explanations.'
+            : 'Full textbook prose for this branch course is not bundled yet. Below is the unit syllabus outline — click Ask AI next to any topic for an instant step-by-step lesson, or attach your own PDF/notes.'}</p>
+        </div>
+        ${topicItems.length ? `<article class="book-section">
+          <div class="book-sec-head"><h2 class="book-sec-title">Unit ${bookUidx + 1} Syllabus Topics (${topicItems.length})</h2></div>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">
+            ${topicItems.map((tp, ti) => {
+              const safeAsk = escapeHtml(String(subj.code + ' Unit ' + (bookUidx + 1) + ': ' + tp).replace(/['\\\n\r]/g, ''));
+              return `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);">
+                <span style="font-size:13.5px;line-height:1.45;"><strong>${ti + 1}.</strong> ${escapeHtml(tp)}</span>
+                <button type="button" class="book-ask-mini" data-on-click="openAiDrawer('${safeAsk}','${escapeHtml(subj.id)}')">Ask AI ✦</button>
+              </div>`;
+            }).join('')}
+          </div>
+        </article>` : ''}`;
+      } else {
+        bodyHtml = `<div class="book-hook">
+          <div class="book-hook-lbl">Custom Added Unit</div>
+          <p>This is a custom unit you added to <strong>${escapeHtml(subj.code)}</strong>. Click <strong>+ Add Book / Note</strong> to attach full chapter notes here, or use the scratchpad below.</p>
+        </div>`;
+      }
     } else {
       const showQuick = bookMode === 'quick';
       const showSections = bookMode === 'all';
@@ -3438,9 +3477,9 @@
             <button class="mode-pill ${bookMode === 'all' ? 'active' : ''}" data-on-click="setBookMode('all')">📖 Full Chapter</button>
             <button class="mode-pill ${bookMode === 'quick' ? 'active v6-mode-quick-active' : ''}" data-on-click="setBookMode('quick')">⚡ 1-Min Quick Revision</button>
             <button class="mode-pill ${bookMode === 'formulas' ? 'active' : ''}" data-on-click="setBookMode('formulas')">∑ Formulas &amp; Tables</button>
-            <button class="mode-pill ${bookMode === 'qa' ? 'active' : ''}" data-on-click="setBookMode('qa')">📝 Q&amp;As (${ch ? ch.qa.length : 0})</button>
-            <button class="mode-pill ${bookMode === 'cards' ? 'active' : ''}" data-on-click="setBookMode('cards')">🃏 Cards (${ch ? ch.cards.length : 0})</button>
-            <button class="mode-pill ${bookMode === 'quiz' ? 'active' : ''}" data-on-click="setBookMode('quiz')">⚡ Quiz (${ch ? ch.quiz.length : 0})</button>
+            <button class="mode-pill ${bookMode === 'qa' ? 'active' : ''}" data-on-click="setBookMode('qa')">📝 Q&amp;As (${ch && Array.isArray(ch.qa) ? ch.qa.length : 0})</button>
+            <button class="mode-pill ${bookMode === 'cards' ? 'active' : ''}" data-on-click="setBookMode('cards')">🃏 Cards (${ch && Array.isArray(ch.cards) ? ch.cards.length : 0})</button>
+            <button class="mode-pill ${bookMode === 'quiz' ? 'active' : ''}" data-on-click="setBookMode('quiz')">⚡ Quiz (${ch && Array.isArray(ch.quiz) ? ch.quiz.length : 0})</button>
           </div>
           <div style="display:flex;gap:5px;align-items:center;">
             <button class="btn btn-sm" data-on-click="stepBookFont(-1)" title="Smaller text">A−</button>
@@ -5592,7 +5631,7 @@ const T4_BUNDLE = window.__CORE_DATA.T4_BUNDLE;
     3: ['sc301',['ec302','EC-302','Digital Electronics'],['ec303','EC-303','Communication Systems'],
         ['ec304','EC-304','Network Analysis'],['ec305','EC-305','Linear Integrated Circuits & Apps'],
         ['ec306','EC-306','Electronic Measuring Instruments']],
-    4: ['sc401',['ec402','EC-402','Microprocessors & Microcontrollers'],
+    4: ['sc401',['ec402','EC-402','Microprocessors & Microcontrollers'],'cs403',
         ['ec404','EC-404','Data Comm. & Computer Networks'],['ec405','EC-405','Microwave Communication'],
         ['ec406','EC-406','Semiconductor Technology']],
     5: ['ec501','ec502','ec503','ec504','ec505b','ec506a','cs505a','cs506b']
