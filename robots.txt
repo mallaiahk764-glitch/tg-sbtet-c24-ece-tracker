@@ -1,2 +1,4 @@
 User-agent: *
-Disallow: /
+Allow: /
+
+Sitemap: https://tg-sbtet-c24-ece-tracker.vercel.app/sitemap.xml
