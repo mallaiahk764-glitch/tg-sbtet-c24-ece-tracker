@@ -3648,6 +3648,45 @@ body.v13-simple .nav .nav-label.v13-extra-lbl { display: none !important; }
 [data-theme="dark"] .v21-chartnote { color: #94a3b8; }
 [data-theme="dark"] .v21-comps { background: #0f172a; }
 [data-theme="dark"] .v21-comp { color: #e2e8f0; border-color: rgba(148,163,184,.2); }
+/* 3D Carrier Flow Legend & Operating Mode Case Cards */
+.v13-3d-legend { display: flex; flex-wrap: wrap; gap: 12px; padding: 8px 12px; font-size: 11.5px; font-weight: 600; color: var(--text-2, #475569); background: rgba(15,23,42,.03); border-top: 1px solid rgba(148,163,184,.2); }
+.v13-3d-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.v13-dot-e, .v13-dot-h, .v13-dot-b { display: inline-block; width: 9px; height: 9px; border-radius: 999px; }
+.v13-dot-e { background: #38bdf8; box-shadow: 0 0 0 2px rgba(56,189,248,.22); }
+.v13-dot-h { background: #fbbf24; box-shadow: 0 0 0 2px rgba(251,191,36,.24); }
+.v13-dot-b { background: #94a3b8; border: 1.5px solid #f59e0b; }
+.v13-3d-modes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 12px 6px; border-top: 1px solid rgba(148,163,184,.2); }
+.v13-modes-lbl { font-size: 11.5px; font-weight: 700; color: var(--text-2, #475569); margin-right: 4px; }
+.v13-mode-btn { appearance: none; border: 1px solid rgba(148,163,184,.4); background: var(--surface, #fff); color: var(--text, #0f172a); padding: 5px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 700; cursor: pointer; transition: all .15s; }
+.v13-mode-btn:hover { border-color: #2563eb; color: #1d4ed8; }
+.v13-mode-btn.active { background: #2563eb; color: #fff; border-color: #2563eb; }
+.v13-cases-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; padding: 6px 12px 12px; }
+.v13-case-card { appearance: none; text-align: left; border: 1px solid rgba(148,163,184,.32); border-radius: 10px; padding: 9px 10px; background: var(--surface, #fff); color: var(--text, #0f172a); cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.v13-case-card:hover { border-color: #60a5fa; }
+.v13-case-card.active { border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37,99,235,.16); background: rgba(37,99,235,.04); }
+.v13-case-hd { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 4px; font-size: 12px; }
+.v13-case-pill { padding: 1px 7px; border-radius: 999px; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .03em; }
+.v13-st-on { background: rgba(16,185,129,.16); color: #047857; }
+.v13-st-block { background: rgba(100,116,139,.18); color: #334155; }
+.v13-st-brk { background: rgba(239,68,68,.16); color: #b91c1c; }
+.v13-st-warn { background: rgba(245,158,11,.18); color: #b45309; }
+.v13-case-cond { font-size: 10.5px; color: var(--text-2, #475569); margin-bottom: 4px; }
+.v13-case-cond code { font-size: 10.5px; font-weight: 700; color: #1d4ed8; }
+.v13-case-path { font-size: 10.5px; color: var(--text, #0f172a); margin-bottom: 4px; }
+.v13-case-desc { margin: 0; font-size: 11px; line-height: 1.42; color: var(--text-2, #475569); }
+[data-theme="dark"] .v13-3d-legend { background: rgba(15,23,42,.55); color: #cbd5e1; border-color: rgba(148,163,184,.22); }
+[data-theme="dark"] .v13-3d-modes { border-color: rgba(148,163,184,.22); }
+[data-theme="dark"] .v13-mode-btn { background: #1e293b; color: #e2e8f0; border-color: rgba(148,163,184,.3); }
+[data-theme="dark"] .v13-mode-btn.active { background: #3b82f6; border-color: #3b82f6; color: #fff; }
+[data-theme="dark"] .v13-case-card { background: #0f172a; color: #f1f5f9; border-color: rgba(148,163,184,.26); }
+[data-theme="dark"] .v13-case-card.active { background: rgba(59,130,246,.14); border-color: #60a5fa; }
+[data-theme="dark"] .v13-case-cond, [data-theme="dark"] .v13-case-desc { color: #cbd5e1; }
+[data-theme="dark"] .v13-case-cond code { color: #93c5fd; }
+[data-theme="dark"] .v13-case-path { color: #e2e8f0; }
+[data-theme="dark"] .v13-st-on { background: rgba(16,185,129,.22); color: #6ee7b7; }
+[data-theme="dark"] .v13-st-block { background: rgba(148,163,184,.22); color: #cbd5e1; }
+[data-theme="dark"] .v13-st-brk { background: rgba(239,68,68,.24); color: #fca5a5; }
+[data-theme="dark"] .v13-st-warn { background: rgba(245,158,11,.24); color: #fcd34d; }
 .ts-none {
   font-size: 13px;
   color: var(--text-2, #475569);
