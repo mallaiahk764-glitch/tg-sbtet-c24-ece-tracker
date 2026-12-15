@@ -511,4 +511,60 @@ test('Topic Studio Pro features: fuzzy typeahead, vs compare, calculators, live 
   assert.equal(lpfRes.topics[0].sec.title, 'RC Low-Pass Filter');
   assert.ok(lpfRes.topics[0].sec.svgRaw && lpfRes.topics[0].sec.svgRaw.includes('<svg'));
   assert.ok(lpfRes.models.some((m) => m.model.model_id === 'm3d_capacitor'));
+
+  // 3D & schematic diagram accuracy, library coverage, dark mode, and clean footer checks
+  const mustHaveSvg = [
+    'RC Low-Pass Filter',
+    'RC High-Pass Filter',
+    'Op-Amp Inverting Amplifier',
+    'PN Junction Diode',
+    'BJT CE Amplifier',
+    'Resistor Color Code',
+    'IC 555 Timer',
+    'CMOS Inverter',
+    'MOSFET',
+    'Transformer',
+    'Wheatstone Bridge',
+    'Optical Fiber',
+    'Superheterodyne Receiver',
+    'RLC Resonance',
+    'AM Modulation',
+    'Waveguide',
+    'Fourier Series'
+  ];
+  for (const q of mustHaveSvg) {
+    sandbox.topicStudioSearch(q, 'tsInlineResults');
+    const html = makeEl('tsInlineResults').innerHTML;
+    assert.ok(/Circuit \/ Diagram Available/.test(html), `Expected schematic diagram for "${q}"`);
+    assert.equal(/y1="-10"/.test(html), false, `Clipped capacitor artifact leaked for "${q}"`);
+    assert.equal(/Exact Topic:\s*<code>/.test(html), false, `Raw internal tid leaked for "${q}"`);
+  }
+  const checkKind = (q) => {
+    sandbox.topicStudioSearch(q, 'tsInlineResults');
+    const m = makeEl('tsInlineResults').innerHTML.match(/data-kind="([^"]+)"/);
+    return m ? m[1] : 'none';
+  };
+  assert.notEqual(checkKind('RC Low-Pass Filter'), 'rc');
+  assert.notEqual(checkKind('RC High-Pass Filter'), 'rc');
+  assert.notEqual(checkKind('Wheatstone Bridge'), 'vcCycle');
+  assert.notEqual(checkKind('Fourier Series'), 'rc');
+  assert.notEqual(checkKind('Laplace Transform'), 'rc');
+  assert.notEqual(checkKind('AM Modulation'), 'rlc');
+  assert.notEqual(checkKind('Waveguide'), 'rlc');
+  assert.notEqual(checkKind('Three Phase'), 'rectifierHW');
+  assert.equal(checkKind('IC 555 Timer'), 'timer555');
+  assert.equal(checkKind('Transformer'), 'xformer');
+  assert.equal(sandbox.__topicStudioSearchAll('PN Junction Diode').topics[0].sec.title, 'PN Junction Diode');
+  assert.ok(Object.keys(sandbox.V13_CIRCUITS).length >= 55);
+  assert.ok(Object.keys(sandbox.V11_SVGS).length >= 16);
+  for (const m of sandbox.EDU_3D_ENGINE.MODELS) {
+    const id = 'stage_chk_' + m.model_id;
+    sandbox.EDU_3D_ENGINE.mount(id, m.model_id);
+    const out = makeEl(id).innerHTML;
+    assert.ok(out.includes('v13-3d-canvas'), `3D model failed to mount: ${m.model_id}`);
+    assert.equal(/Exact Topic:\s*<code>/.test(out), false, `Raw tid leaked in 3D model: ${m.model_id}`);
+  }
+  const stylesCss = fs.readFileSync(path.join(ROOT, 'assets/styles.css'), 'utf8');
+  assert.ok(/\[data-theme="dark"\]\s*\.v21-page/.test(stylesCss));
+  assert.ok(/\[data-theme="dark"\]\s*\.ts-fig/.test(stylesCss));
 });

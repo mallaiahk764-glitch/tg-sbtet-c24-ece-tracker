@@ -1577,8 +1577,7 @@ window.v18Coverage = function(rows){
     const W = 470, H = 265;
     let s = title('Series RLC — resonance at f₀', W);
     s += L(90, 55, 130, 55) + resH(170, 55, 60, 'R') + L(205, 55, 255, 55) + indH(295, 55, 70, 'L') + L(340, 55, 390, 55) + L(390, 55, 390, 105);
-    s += capH(285, 0, 0, '');
-    // vertical capacitor at x=285,y=140
+    // vertical capacitor at x=300, y=128..136
     s += L(390, 105, 390, 140) + L(390, 140, 300, 140) + L(300, 140, 300, 128) + `<line x1="288" y1="128" x2="312" y2="128" stroke="${C.comp}" stroke-width="2.6"/>` + `<line x1="288" y1="136" x2="312" y2="136" stroke="${C.comp}" stroke-width="2.6"/>` + L(300, 136, 300, 160) + L(300, 160, 220, 160) + L(220, 160, 220, 215) + L(220, 215, 90, 215);
     s += batt(90, 135, 115) + L(90, 55, 90, 78) + L(90, 193, 90, 215) + dot(90, 55) + dot(90, 215);
     s += T(300, 195, 'f₀ = 1 / (2π√(LC))', { fs: 11, c: C.accent, fw: 700 });
@@ -4281,6 +4280,11 @@ window.V20_KNOW_COUNT=function(){var n=0;for(var s in window.V20_KNOW)n+=Object.
     if (isNon3dContext(ctx)) return null;
     /* targeted corrections that must beat the general matcher */
     const t0 = ' ' + String(ctx.title || '').toLowerCase().replace(/[^a-z0-9 \-]+/g, ' ') + ' ';
+    if (/\b(?:rc\s+)?(?:low[- ]?pass|high[- ]?pass|band[- ]?pass|band[- ]?stop|notch)\s+filter\b/.test(t0)) return null;
+    if (/\b(?:wheatstone|maxwell\s+bridge|hay\s+bridge|schering|wien\s+bridge)\b/.test(t0)) return null;
+    if (/\b(?:waveguides?|optical\s+fib(?:er|re)s?|why\s+modulation|am\s+modulation|fm\s+modulation|amplitude\s+modulation|frequency\s+modulation|fourier|laplace)\b/.test(t0)) return null;
+    if (/\b(?:three[- ]?phase|3[- ]?phase)\b/.test(t0) && !/rectif|bridge/.test(t0)) return { kind: 'threePhase', sch: null };
+    if (/\b(?:three[- ]?phase|3[- ]?phase)\b/.test(t0) && /rectif|bridge/.test(t0)) return { kind: 'rectifierFW', sch: null };
     if (/half wave|half-wave/.test(t0) && /rectif/.test(t0)) return { kind: 'rectifierHW', sch: null };
     if (/zener|avalanche|pn junction|depletion|barrier potential|knee voltage|diode characteristic|ideal diode|clipping|clamping/.test(t0) &&
         !/rectif|bridge|converter/.test(t0)) return { kind: 'diodeCurve', sch: null };
@@ -4310,13 +4314,19 @@ window.V20_KNOW_COUNT=function(){var n=0;for(var s in window.V20_KNOW)n+=Object.
            [/dc motor|dc machine|dc generator|armature|back emf/, 'dcMotor'], [/resonance|resonant|rlc|q factor|bandwidth|selectivity|tuning/, 'rlc'],
            [/divider|potentiometer/, 'divider'], [/parallel/, 'parallel'], [/transient|time constant|charging|discharging/, 'rc'],
            [/inductor|self induct|mutual induct/, 'rl'], [/series|resistance|ohm|current|voltage/, 'series']],
-      ec: [[/half wave/, 'rectifierHW'],
+      ec: [[/three phase/, 'threePhase'],
+           [/half wave/, 'rectifierHW'],
+           [/astable|monostable|555|timer/, 'timer555'],
+           [/transformer|winding|turns ratio|emf equation/, 'xformer'],
+           [/non invert|voltage follower/, 'opampNon'],
            [/resonance|resonant|rlc|q factor|bandwidth|selectivity|tuning/, 'rlc'],
-           [/transfer function|laplace|fourier|response/, 'rc'],
+           [/rc charging|rc discharging|time constant|rc transient/, 'rc'],
            [/rectifier|diode|semiconductor|junction|zener/, 'diodeCurve'],
            [/number system|binary|boolean|logic gate|flip flop|adder|register|counter|k map/, 'gates'],
            [/8085|8086|8051|microprocessor|microcontroller|architecture|instruction/, 'computerBlock'],
-           [/modulation|antenna|waveguide|communication|filter|oscillator|tuned/, 'rlc'],
+           [/oscillator|tuned amplifier/, 'rlc'],
+           [/dc motor|dc machine|dc generator|armature|back emf/, 'dcMotor'],
+           [/induction motor|slip|rotor/, 'inductionMotor'],
            [/common emitter|common base|common collector|\bbjt\b|voltage divider bias|ce amp/, 'bjtCE'],
            [/op ?amp|operational|instrumentation/, 'opampInv'],
            [/sensor|transducer|thermistor|thermocouple|strain gauge/, 'divider'],
