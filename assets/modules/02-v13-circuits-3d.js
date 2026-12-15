@@ -1680,7 +1680,7 @@
           <text x="396" y="176" text-anchor="middle" fill="#ea580c" font-size="10.5" font-weight="800">Parabola (e = 1)</text>
           <path d="M510 62 Q546 112 510 162 M584 62 Q548 112 584 162" stroke="#7c3aed" stroke-width="2.8"/>
           <text x="547" y="176" text-anchor="middle" fill="#7c3aed" font-size="10.5" font-weight="800">Hyperbola (e &gt; 1)</text>
-          <text x="320" y="198" text-anchor="middle" fill="#64748b" font-size="9.5">Engineering uses: Elliptical satellite orbits (EC-502), Parabolic microwave dish antennas (EC-405)</text>
+          <text x="320" y="198" text-anchor="middle" fill="#64748b" font-size="9.5">Engineering uses: Elliptical satellite orbits, parabolic microwave dish antennas &amp; radar reflectors</text>
         </g>
       </svg>`,
       notes: 'Parabolic dishes focus incoming parallel RF rays directly onto the focus F(a, 0).',
@@ -2231,7 +2231,7 @@
     {
       model_id:'m3d_resistor', br:'EC', sid:'ec105', uid:'u1', ch:'ec105:ch1', tid:'ec105:u1:t1',
       name:'4-Band Axial Carbon-Film Resistor (3D)', code:'EC-105', format:'Parametric WebGL/Canvas3D',
-      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-resistor',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://topic-studio.vercel.app/#3d-resistor',
       desc:'Cylindrical axial carbon-film resistor with helical resistive track inside ceramic rod, end-caps, tinned copper leads, and live 4-band colour code.',
       supportsExplode:true, supportsCutaway:true, hasBias:false,
       ctrl:{ label:'Band 1–3 Multiplier Preset', min:0, max:4, step:1, val:2, unit:'' },
@@ -2245,7 +2245,7 @@
     {
       model_id:'m3d_capacitor', br:'EC', sid:'ec105', uid:'u2', ch:'ec105:ch2', tid:'ec105:u2:t0',
       name:'Parallel-Plate Dielectric Capacitor (3D)', code:'EC-105', format:'Parametric WebGL/Canvas3D',
-      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-capacitor',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://topic-studio.vercel.app/#3d-capacitor',
       desc:'Explore how plate separation d and dielectric slab polarization determine C = ε₀·ε_r·A / d and electrostatic field energy ½CV².',
       supportsExplode:true, supportsCutaway:true,
       ctrl:{ label:'Plate Separation d (mm)', min:1, max:5, step:0.2, val:2.2, unit:'mm' },
@@ -2258,7 +2258,7 @@
     {
       model_id:'m3d_inductor', br:'EC', sid:'ec105', uid:'u3', ch:'ec105:ch3', tid:'ec105:u3:t0',
       name:'Copper Solenoid Air/Ferrite Inductor (3D)', code:'EC-105', format:'Parametric WebGL/Canvas3D',
-      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-inductor',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://topic-studio.vercel.app/#3d-inductor',
       desc:'Multi-turn enameled copper solenoid showing internal magnetic core insertion and axial flux lines B = μ₀·μ_r·(N·I)/l.',
       supportsExplode:true, supportsCutaway:true,
       ctrl:{ label:'Core Insertion (%)', min:0, max:100, step:5, val:65, unit:'%' },
@@ -2271,7 +2271,7 @@
     {
       model_id:'m3d_transformer', br:'EC', sid:'ec105', uid:'u3', ch:'ec105:ch3', tid:'ec105:u3:t1',
       name:'E-I Laminated Core Step-Down Transformer (3D)', code:'EC-105', format:'Parametric WebGL/Canvas3D',
-      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-transformer',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://topic-studio.vercel.app/#3d-transformer',
       desc:'Single-phase laminated silicon-steel shell transformer with primary coil N₁, secondary coil N₂, and animated mutual flux path Φ_m.',
       supportsExplode:true, supportsCutaway:true,
       ctrl:{ label:'AC Frequency f (Hz)', min:25, max:100, step:5, val:50, unit:'Hz' },
@@ -2284,7 +2284,7 @@
     {
       model_id:'m3d_toroid', br:'EC', sid:'ec105', uid:'u3', ch:'ec105:ch3', tid:'ec105:u3:t1',
       name:'Toroidal Core Transformer / Choke (3D)', code:'EC-105', format:'Parametric WebGL/Canvas3D',
-      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-toroid',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://topic-studio.vercel.app/#3d-toroid',
       desc:'Second 3D model for EC-105 U3 (Transformers): closed doughnut ferrite/steel core confining magnetic flux with minimal EMI leakage.',
       supportsExplode:true, supportsCutaway:true,
       ctrl:{ label:'Winding Current I (A)', min:0.2, max:5, step:0.2, val:2, unit:'A' },
@@ -2297,7 +2297,7 @@
     {
       model_id:'m3d_relay', br:'EC', sid:'ec105', uid:'u4', ch:'ec105:ch4', tid:'ec105:u4:t1',
       name:'Electromechanical SPDT Relay (3D)', code:'EC-105', format:'Parametric WebGL/Canvas3D',
-      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-relay',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://topic-studio.vercel.app/#3d-relay',
       desc:'Toggle coil excitation to watch the soft-iron electromagnet pull the hinged armature from NC (Normally Closed) to NO (Normally Open).',
       supportsExplode:true, supportsCutaway:true,
       ctrl:{ label:'Coil Energize (0=OFF, 1=ON)', min:0, max:1, step:1, val:1, unit:'' },
@@ -2310,7 +2310,7 @@
     {
       model_id:'m3d_si_lattice', br:'EC', sid:'ec106', uid:'u1', ch:'ec106:ch1', tid:'ec106:u1:t1',
       name:'Silicon Crystal Covalent Lattice — N/P Doping (3D)', code:'EC-106', format:'Parametric WebGL/Canvas3D',
-      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-silicon',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://topic-studio.vercel.app/#3d-silicon',
       desc:'3D cubic Silicon semiconductor matrix illustrating intrinsic covalent bonds vs pentavalent donor (N-type) and trivalent acceptor (P-type) doping.',
       supportsExplode:true, supportsCutaway:false,
       ctrl:{ label:'Mode (0=Intrinsic, 1=N-type, 2=P-type)', min:0, max:2, step:1, val:1, unit:'' },
@@ -2323,7 +2323,7 @@
     {
       model_id:'m3d_pn_junction', br:'EC', sid:'ec106', uid:'u2', ch:'ec106:ch2', tid:'ec106:u2:t0',
       name:'PN Junction Diode & Depletion Region (3D)', code:'EC-106', format:'Parametric WebGL/Canvas3D',
-      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-pn-diode',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://topic-studio.vercel.app/#3d-pn-diode',
       desc:'Adjust bias voltage (−5 V Reverse → +0.9 V Forward) to observe depletion-layer widening/shrinking and majority carrier current flow.',
       supportsExplode:true, supportsCutaway:true,
       ctrl:{ label:'Bias Voltage V_D (V)', min:-5, max:0.9, step:0.1, val:0.7, unit:'V' },
@@ -2336,7 +2336,7 @@
     {
       model_id:'m3d_bjt_npn', br:'EC', sid:'ec106', uid:'u3', ch:'ec106:ch3', tid:'ec106:u3:t0',
       name:'NPN Bipolar Junction Transistor (3D)', code:'EC-106', format:'Parametric WebGL/Canvas3D',
-      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-bjt',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://topic-studio.vercel.app/#3d-bjt',
       desc:'Explodable N⁺–P–N semiconductor stack showing heavy emitter doping, wafer-thin base, large collector heat sink area, and live I_C = β·I_B.',
       supportsExplode:true, supportsCutaway:true,
       ctrl:{ label:'Base Current I_B (µA)', min:0, max:100, step:5, val:40, unit:'µA' },
@@ -2349,7 +2349,7 @@
     {
       model_id:'m3d_jfet', br:'EC', sid:'ec106', uid:'u5', ch:'ec106:ch5', tid:'ec106:u5:t0',
       name:'N-Channel JFET Channel Pinch-Off (3D)', code:'EC-106', format:'Parametric WebGL/Canvas3D',
-      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-jfet',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://topic-studio.vercel.app/#3d-jfet',
       desc:'Sweep reverse gate voltage V_GS (0 V → −4 V) to squeeze the conductive N-channel bar between two diffused P⁺ gate depletion wedges.',
       supportsExplode:true, supportsCutaway:true,
       ctrl:{ label:'Gate Voltage V_GS (V)', min:-4, max:0, step:0.2, val:-1.4, unit:'V' },
@@ -2362,7 +2362,7 @@
     {
       model_id:'m3d_mosfet', br:'EC', sid:'ec106', uid:'u6', ch:'ec106:ch6', tid:'ec106:u6:t0',
       name:'Enhancement nMOSFET Insulated-Gate Structure (3D)', code:'EC-106', format:'Parametric WebGL/Canvas3D',
-      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-mosfet',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://topic-studio.vercel.app/#3d-mosfet',
       desc:'Raise V_GS past threshold V_T = 1.0 V to induce the glowing N-type inversion channel directly beneath the SiO₂ gate insulator.',
       supportsExplode:true, supportsCutaway:true,
       ctrl:{ label:'Gate Voltage V_GS (V)', min:0, max:5, step:0.2, val:3.0, unit:'V' },
@@ -2376,43 +2376,49 @@
     {
       model_id:'m3d_heatsink', br:'EC', sid:'ec206', uid:'u4', ch:'ec206:ch4', tid:'ec206:u4:t0',
       name:'TO-220 Power Transistor on Extruded Heatsink (3D)', code:'EC-206', format:'Parametric WebGL/Canvas3D',
-      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-heatsink',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://topic-studio.vercel.app/#3d-heatsink',
       desc:'Thermal assembly showing how multi-fin aluminum heatsinks minimize θ_SA to prevent thermal runaway in Class-A/B power amplifiers.',
       supportsExplode:true, supportsCutaway:false,
       ctrl:{ label:'Power Dissipation P_D (W)', min:1, max:25, step:1, val:12, unit:'W' },
       parts:[
         { id:'pkg', n:1, name:'TO-220 Power Transistor', pos:[0,0.65,0.5], fn:'Delivers high output audio current to loudspeaker.', wp:'Junction temp T_J = T_A + P_D·(θ_JC + θ_CS + θ_SA) must stay below 150 °C.', rel:'Bolted via mica insulating washer + thermal grease to sink.' },
-        { id:'fins', n:2, name:'Extruded Aluminum Cooling Fins', pos:[0,-0.2,-0.2], fn:'Maximizes convective surface area to ambient air.', wp:'Vertical fin alignment promotes natural chimney airflow.', rel:'Draws heat directly from metal mounting tab.' }
+        { id:'fins', n:2, name:'Extruded Aluminum Cooling Fins', pos:[0,-0.2,-0.2], fn:'Maximizes convective surface area to ambient air.', wp:'Vertical fin alignment promotes natural chimney airflow.', rel:'Draws heat directly from metal mounting tab.' },
+        { id:'pad', n:3, name:'Mica Washer & Thermal Grease (θ_CS)', pos:[0,0.28,0.22], fn:'Electrically isolates collector tab while passing heat.', wp:'Fills microscopic air gaps whose thermal conductivity is poor.', rel:'Reduces case-to-sink resistance θ_CS below 0.5 °C/W.' },
+        { id:'base', n:4, name:'Thick Base Plate & Mounting Flange', pos:[0,-0.65,0], fn:'Spreads concentrated hotspot laterally across all fins.', wp:'Low spreading resistance keeps outer fins thermally effective.', rel:'Secures assembly rigidly to chassis or PCB.' }
       ]
     },
     {
       model_id:'m3d_kmap_cube', br:'EC', sid:'ec302', uid:'u2', ch:'ec302:ch2', tid:'ec302:u2:t1',
       name:'3-Variable Boolean Hypercube / Gray-Code Adjacency (3D)', code:'EC-302', format:'Parametric WebGL/Canvas3D',
-      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-boolean-cube',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://topic-studio.vercel.app/#3d-boolean-cube',
       desc:'Every edge connects two minterms differing in ONLY 1 bit (Hamming distance = 1) — visually explaining Karnaugh Map grouping!',
       supportsExplode:false, supportsCutaway:false,
       ctrl:{ label:'Highlight Face (0=All, 1=A=1, 2=B=1, 3=C=1)', min:0, max:3, step:1, val:1, unit:'' },
       parts:[
         { id:'verts', n:1, name:'8 Minterm Vertices (m₀..m₇)', pos:[1,1,1], fn:'Each corner represents one 3-bit row (ABC) of the truth table.', wp:'111 = m₇, 000 = m₀.', rel:'Joined by 12 unit-Hamming-distance edges.' },
-        { id:'face', n:2, name:'4-Vertex Quad Face (Eliminates 2 Vars)', pos:[1,0,0], fn:'Corresponds to a 4-cell K-Map loop.', wp:'Grouping 2ᵏ adjacent vertices removes k redundant literals.', rel:'Flattens into 2D Gray-coded K-Map grid.' }
+        { id:'face', n:2, name:'4-Vertex Quad Face (Eliminates 2 Vars)', pos:[1,0,0], fn:'Corresponds to a 4-cell K-Map loop.', wp:'Grouping 2ᵏ adjacent vertices removes k redundant literals.', rel:'Flattens into 2D Gray-coded K-Map grid.' },
+        { id:'edge', n:3, name:'Gray-Code Edge (1-Bit Pair)', pos:[0,1,1], fn:'Connects two minterms differing in exactly 1 bit.', wp:'Eliminates the single toggling variable (e.g., A·B·C + A·B·C̄ = A·B).', rel:'Explains wrap-around adjacency between outer K-Map columns.' },
+        { id:'cube', n:4, name:'Full 8-Vertex Cube (Logic 1)', pos:[0,0,0], fn:'All 8 minterms grouped together simplify to constant 1.', wp:'Every variable appears both complemented and uncomplemented.', rel:'Generalizes to 4D tesseract for 4-variable K-Maps.' }
       ]
     },
     {
       model_id:'m3d_em_wave', br:'EC', sid:'ec303', uid:'u1', ch:'ec303:ch1', tid:'ec303:u1:t0',
       name:'Transverse Electromagnetic Wave E ⟂ B ⟂ k (3D)', code:'EC-303', format:'Parametric WebGL/Canvas3D',
-      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-em-wave',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://topic-studio.vercel.app/#3d-em-wave',
       desc:'Orthogonal electric field E (blue), magnetic field B (amber), and propagation direction k (Poynting vector S = E × H) moving at c = 3×10⁸ m/s.',
       supportsExplode:false, supportsCutaway:false,
       ctrl:{ label:'Wave Cycles (Frequency)', min:1, max:4, step:0.5, val:2, unit:'λ' },
       parts:[
         { id:'efield', n:1, name:'Electric Field Vector E(z,t)', pos:[0,0.9,0], fn:'Defines wave polarization plane (here vertical linear).', wp:'Oscillates in phase with B: |E|/|H| = η₀ = 377 Ω in free space.', rel:'Always perpendicular to both B and propagation axis z.' },
-        { id:'bfield', n:2, name:'Magnetic Field Vector B(z,t)', pos:[0,0,0.9], fn:'Sustains E via Faraday’s & Maxwell-Ampère laws.', wp:'Changing E induces B and changing B induces E continuously.', rel:'90° spatially rotated around propagation axis relative to E.' }
+        { id:'bfield', n:2, name:'Magnetic Field Vector B(z,t)', pos:[0,0,0.9], fn:'Sustains E via Faraday’s & Maxwell-Ampère laws.', wp:'Changing E induces B and changing B induces E continuously.', rel:'90° spatially rotated around propagation axis relative to E.' },
+        { id:'kvec', n:3, name:'Propagation / Poynting Vector S = E × H', pos:[1.45,0,0], fn:'Direction of net electromagnetic power flow (W/m²).', wp:'Travels at v = 1/√(μ·ε) = c / √(μ_r·ε_r).', rel:'Follows the right-hand rule from E curled toward B.' },
+        { id:'wl', n:4, name:'Wavelength (λ = c / f)', pos:[-0.85,0.45,0], fn:'Spatial distance between consecutive in-phase crests.', wp:'Sets resonant antenna size (λ/2 dipole) and waveguide cutoff.', rel:'Higher frequency f shrinks λ proportionally.' }
       ]
     },
     {
       model_id:'m3d_crt_tube', br:'EC', sid:'ec306', uid:'u5', ch:'ec306:ch5', tid:'ec306:u5:t0',
       name:'Cathode Ray Tube (CRO) Cutaway Assembly (3D)', code:'EC-306', format:'Parametric WebGL/Canvas3D',
-      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-crt',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://topic-studio.vercel.app/#3d-crt',
       desc:'Inside an oscilloscope CRT: thermionic electron gun, vertical Y-plates (signal), horizontal X-plates (sawtooth sweep), and glowing phosphor screen.',
       supportsExplode:true, supportsCutaway:true,
       ctrl:{ label:'Y-Signal Amplitude', min:0.2, max:1.5, step:0.1, val:1.0, unit:'×' },
@@ -2426,7 +2432,7 @@
     {
       model_id:'m3d_8085', br:'EC', sid:'ec402', uid:'u1', ch:'ec402:ch1', tid:'ec402:u1:t0',
       name:'Intel 8085 40-Pin DIP Microprocessor (3D)', code:'EC-402', format:'Parametric WebGL/Canvas3D',
-      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-8085',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://topic-studio.vercel.app/#3d-8085',
       desc:'Slide Explode View to lift the ceramic lid and inspect the internal 8-bit ALU, Accumulator, B/C/D/E/H/L register array, SP, and PC.',
       supportsExplode:true, supportsCutaway:true,
       ctrl:{ label:'Pin Group (0=All,1=AD0-7,2=A8-15,3=Ctrl)', min:0, max:3, step:1, val:1, unit:'' },
@@ -2439,7 +2445,7 @@
     {
       model_id:'m3d_8051', br:'EC', sid:'ec402', uid:'u2', ch:'ec402:ch2', tid:'ec402:u2:t3',
       name:'Intel 8051 40-Pin DIP Microcontroller (3D)', code:'EC-402', format:'Parametric WebGL/Canvas3D',
-      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-8051',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://topic-studio.vercel.app/#3d-8051',
       desc:'True System-on-Chip microcontroller: explode the lid to inspect 8-bit CPU, 4 KB ROM, 128 B RAM, Dual 16-bit Timers, UART & 4 I/O ports.',
       supportsExplode:true, supportsCutaway:true,
       ctrl:{ label:'Pin Highlight (0=All,1=P0/P2,2=P1/P3,3=XTAL/RST)', min:0, max:3, step:1, val:2, unit:'' },
@@ -2452,7 +2458,7 @@
     {
       model_id:'m3d_coax', br:'EC', sid:'ec405', uid:'u1', ch:'ec405:ch1', tid:'ec405:u1:t0',
       name:'Coaxial Transmission Line Cutaway (3D)', code:'EC-405', format:'Parametric WebGL/Canvas3D',
-      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-coax',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://topic-studio.vercel.app/#3d-coax',
       desc:'Stepped concentric cutaway showing inner copper core, PTFE/PE dielectric, braided outer shield, PVC jacket & TEM radial electric field.',
       supportsExplode:true, supportsCutaway:true,
       ctrl:{ label:'D/d Ratio (Impedance Z₀)', min:1.8, max:4.2, step:0.2, val:2.3, unit:'' },
@@ -2465,31 +2471,35 @@
     {
       model_id:'m3d_dipole', br:'EC', sid:'ec405', uid:'u2', ch:'ec405:ch2', tid:'ec405:u2:t0',
       name:'Half-Wave Dipole Antenna & Radiation Pattern (3D)', code:'EC-405', format:'Parametric WebGL/Canvas3D',
-      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-dipole',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://topic-studio.vercel.app/#3d-dipole',
       desc:'Vertical λ/2 center-fed dipole showing its characteristic 3D doughnut (toroidal) radiation pattern — maximum broadside, null along wire axis!',
       supportsExplode:false, supportsCutaway:true,
       ctrl:{ label:'Pattern Opacity', min:0.2, max:1.0, step:0.1, val:0.8, unit:'' },
       parts:[
         { id:'arms', n:1, name:'Two λ/4 Conductive Dipole Arms', pos:[0,1.0,0], fn:'Resonant radiator of total length L ≈ λ/2 (R_rad = 73 Ω).', wp:'Current is maximum at center feed, zero at open outer tips.', rel:'Center-fed via balanced transmission line or balun.' },
-        { id:'torus', n:2, name:'3D Toroidal Radiation Pattern', pos:[1.15,0,0], fn:'Omnidirectional in horizontal (azimuth) plane (Gain = 2.15 dBi).', wp:'Zero radiation along vertical dipole axis (θ = 0°, 180°).', rel:'Directivity D = 1.64 (2.15 dBi).' }
+        { id:'torus', n:2, name:'3D Toroidal Radiation Pattern', pos:[1.15,0,0], fn:'Omnidirectional in horizontal (azimuth) plane (Gain = 2.15 dBi).', wp:'Zero radiation along vertical dipole axis (θ = 0°, 180°).', rel:'Directivity D = 1.64 (2.15 dBi).' },
+        { id:'feed', n:3, name:'Center Feed Gap & Balun (73 Ω)', pos:[0,0,0], fn:'Current antinode / voltage node feeding balanced RF power.', wp:'Real input impedance Z_in ≈ 73 + j42.5 Ω (pure 73 Ω at ≈0.48λ).', rel:'Matches coaxial cable through a 1:1 balun.' },
+        { id:'null', n:4, name:'Radiation Null Axes (θ = 0°, 180°)', pos:[0,-1.1,0], fn:'Zero radiated power straight off the wire tips.', wp:'Dipole ends hold peak voltage and zero current.', rel:'Avoids aiming tips toward receiver sites.' }
       ]
     },
     {
       model_id:'m3d_waveguide', br:'EC', sid:'ec405', uid:'u4', ch:'ec405:ch4', tid:'ec405:u4:t0',
       name:'Rectangular Microwave Waveguide — TE₁₀ Mode (3D)', code:'EC-405', format:'Parametric WebGL/Canvas3D',
-      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-waveguide',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://topic-studio.vercel.app/#3d-waveguide',
       desc:'Hollow brass waveguide acting as a high-pass filter! Sweep f/f_c below 1.0 to see the evanescent wave immediately decay!',
       supportsExplode:false, supportsCutaway:true,
       ctrl:{ label:'Frequency Ratio f / f_c', min:0.6, max:2.2, step:0.1, val:1.4, unit:'×f_c' },
       parts:[
         { id:'wall', n:1, name:'Broad Wall (a) & Narrow Wall (b ≈ a/2)', pos:[0,0.68,0], fn:'Sets dominant TE₁₀ cutoff wavelength λ_c = 2·a.', wp:'Conducting metal boundaries force tangential E-field = 0 at walls.', rel:'No inner conductor — handles megawatt radar pulses with low loss.' },
-        { id:'ef', n:2, name:'Vertical E-Field Half-Sine Mode', pos:[0,0,0], fn:'Peaks at center x = a/2, zero at side walls x = 0, a.', wp:'Propagates only when f > f_c = c / (2a); guide λ_g = λ / √(1 − (f_c/f)²).', rel:'Coupled into guide via λ/4 coax probe antenna.' }
+        { id:'ef', n:2, name:'Vertical E-Field Half-Sine Mode', pos:[0,0,0], fn:'Peaks at center x = a/2, zero at side walls x = 0, a.', wp:'Propagates only when f > f_c = c / (2a); guide λ_g = λ / √(1 − (f_c/f)²).', rel:'Coupled into guide via λ/4 coax probe antenna.' },
+        { id:'probe', n:3, name:'Coaxial Launcher Probe (λ/4)', pos:[-1.35,0.2,0], fn:'Excites TE₁₀ vertical electric field inside the hollow guide.', wp:'Placed λ_g/4 away from shorted back wall for constructive reflection.', rel:'Transitions from 50 Ω coax into rectangular brass flange.' },
+        { id:'cutoff', n:4, name:'High-Pass Cutoff Region (f < f_c)', pos:[1.35,0,0], fn:'Blocks lower frequencies without separate lumped inductors.', wp:'Wave amplitude decays exponentially (evanescent) when f < f_c.', rel:'Used to isolate microwave bands in radar duplexers.' }
       ]
     },
     {
       model_id:'m3d_cmos_inv', br:'EC', sid:'ec406', uid:'u3', ch:'ec406:ch3', tid:'ec406:u3:t0',
       name:'CMOS Inverter 3D Cross-Section (N-Well Process)', code:'EC-406', format:'Parametric WebGL/Canvas3D',
-      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-cmos',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://topic-studio.vercel.app/#3d-cmos',
       desc:'Toggle input V_in (0 ↔ 1) to watch complementary PMOS (in N-well) & NMOS channels switch alternately with near-zero static power!',
       supportsExplode:true, supportsCutaway:true,
       ctrl:{ label:'Input Logic V_in (0=LOW, 1=HIGH)', min:0, max:1, step:1, val:0, unit:'' },
@@ -2502,19 +2512,21 @@
     {
       model_id:'m3d_satellite', br:'EC', sid:'ec502', uid:'u2', ch:'ec502:ch2', tid:'ec502:u2:t0',
       name:'Satellite Orbits — GEO / MEO / LEO & Footprint (3D)', code:'EC-502', format:'Parametric WebGL/Canvas3D',
-      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-satellite',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://topic-studio.vercel.app/#3d-satellite',
       desc:'Rotating Earth sphere with LEO (500–2,000 km), MEO (GPS ~20,200 km) & equatorial GEO (35,786 km) orbital rings plus uplink/downlink footprint cone.',
       supportsExplode:false, supportsCutaway:false,
       ctrl:{ label:'Active Orbit (0=LEO, 1=MEO, 2=GEO)', min:0, max:2, step:1, val:2, unit:'' },
       parts:[
         { id:'earth', n:1, name:'Earth Sphere (R_E ≈ 6,371 km)', pos:[0,0,0], fn:'Gravity well keeping satellites in Keplerian orbit.', wp:'1 sidereal day = 23h 56m 4s.', rel:'Three GEO satellites spaced 120° apart cover all populated latitudes.' },
-        { id:'sat', n:2, name:'Satellite Transponder & Beam Cone', pos:[1.75,0,0], fn:'Receives uplink (e.g. 6 GHz), shifts to downlink (4 GHz) & amplifies.', wp:'GEO orbital speed ≈ 3.07 km/s appears stationary above equator.', rel:'Illuminates Earth-station dishes inside coverage footprint.' }
+        { id:'sat', n:2, name:'Satellite Transponder & Beam Cone', pos:[1.75,0,0], fn:'Receives uplink (e.g. 6 GHz), shifts to downlink (4 GHz) & amplifies.', wp:'GEO orbital speed ≈ 3.07 km/s appears stationary above equator.', rel:'Illuminates Earth-station dishes inside coverage footprint.' },
+        { id:'leo', n:3, name:'LEO Shell (500–2,000 km)', pos:[0.95,0.65,0], fn:'Ultra-low latency (~20–40 ms) broadband constellations.', wp:'Orbits Earth every ~90–120 minutes; requires handoff tracking.', rel:'Smallest path loss, needs large multi-satellite mesh.' },
+        { id:'meo', n:4, name:'MEO Shell (~20,200 km GPS)', pos:[-1.25,0.2,0.4], fn:'Hosts global navigation constellations (GPS, Galileo, NavIC).', wp:'12-hour orbital period balances footprint vs latency.', rel:'Minimum 4 satellites visible simultaneously for 3D fix.' }
       ]
     },
     {
       model_id:'m3d_fiber', br:'EC', sid:'ec502', uid:'u5', ch:'ec502:ch5', tid:'ec502:u5:t1',
       name:'Optical Fiber Cutaway & Total Internal Reflection (3D)', code:'EC-502', format:'Parametric WebGL/Canvas3D',
-      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-fiber',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://topic-studio.vercel.app/#3d-fiber',
       desc:'Sweep launch angle θ_i (4°–32°) inside vs outside the acceptance cone (θ_a ≈ 20°)! When θ_i > θ_a, TIR fails and light leaks into cladding!',
       supportsExplode:true, supportsCutaway:true,
       ctrl:{ label:'Launch Angle θ_i (°)', min:4, max:32, step:2, val:12, unit:'°' },
@@ -2527,19 +2539,21 @@
     {
       model_id:'m3d_fpga', br:'EC', sid:'ec503', uid:'u6', ch:'ec503:ch6', tid:'ec503:u6:t3',
       name:'FPGA Configurable Logic Block (CLB) Matrix (3D)', code:'EC-503', format:'Parametric WebGL/Canvas3D',
-      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-fpga',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://topic-studio.vercel.app/#3d-fpga',
       desc:'3D floorplan showing array of SRAM-based CLB/LUT islands, programmable switch matrices, routing interconnect channels & perimeter IOB pads.',
       supportsExplode:true, supportsCutaway:false,
       ctrl:{ label:'Active Fabric Utilization (%)', min:20, max:100, step:20, val:60, unit:'%' },
       parts:[
         { id:'clb', n:1, name:'CLB Tiles (4/6-Input LUT + D-FF)', pos:[0,0.35,0], fn:'Implements arbitrary combinational & sequential Verilog RTL.', wp:'Truth table bits stored in reconfigurable SRAM cells.', rel:'Interconnected by programmable horizontal/vertical switchboxes.' },
-        { id:'iob', n:2, name:'Perimeter I/O Blocks (IOBs)', pos:[1.4,0.15,0], fn:'Drives external PCB pins (LVCMOS, LVDS, SPI, HDMI).', wp:'Configurable as input, output, or tri-state bidirectional.', rel:'Linked to BGA solder balls underneath substrate.' }
+        { id:'iob', n:2, name:'Perimeter I/O Blocks (IOBs)', pos:[1.4,0.15,0], fn:'Drives external PCB pins (LVCMOS, LVDS, SPI, HDMI).', wp:'Configurable as input, output, or tri-state bidirectional.', rel:'Linked to BGA solder balls underneath substrate.' },
+        { id:'sw', n:3, name:'Programmable Switch Matrix', pos:[-0.65,0.22,0.5], fn:'Routes signals horizontally & vertically between CLBs.', wp:'SRAM-controlled pass transistors turn tracks ON/OFF.', rel:'Determines most of the chip’s critical-path routing delay.' },
+        { id:'ff', n:4, name:'Local D-Flip-Flop & Clock Tree', pos:[0.65,0.32,-0.5], fn:'Registers LUT outputs for synchronous FSMs & pipelines.', wp:'Global low-skew clock nets minimize setup/hold violations.', rel:'Allows direct bypass when pure combinational logic is needed.' }
       ]
     },
     {
       model_id:'m3d_scr', br:'EC', sid:'ec504', uid:'u1', ch:'ec504:ch1', tid:'ec504:u1:t0',
       name:'4-Layer P–N–P–N SCR Thyristor Structure (3D)', code:'EC-504', format:'Parametric WebGL/Canvas3D',
-      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-scr',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://topic-studio.vercel.app/#3d-scr',
       desc:'Explodable 4-layer, 3-junction (J₁, J₂, J₃) Silicon Controlled Rectifier! Switch between Reverse Blocking, Forward Blocking, Forward Conduction (Gate Trigger), and Forward Breakover.',
       supportsExplode:true, supportsCutaway:true,
       ctrl:{ label:'SCR Mode (0=Rev Block, 1=Fwd Block, 2=Gate ON, 3=Breakover)', min:0, max:3, step:1, val:2, unit:'' },
@@ -2552,19 +2566,21 @@
     {
       model_id:'m3d_laplace', br:'EC', sid:'ec505b', uid:'u5', ch:'ec505b:ch5', tid:'ec505b:u5:t0',
       name:'Laplace Transform |H(s)| Pole-Zero 3D Surface', code:'EC-505(B)', format:'Parametric WebGL/Canvas3D',
-      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-laplace',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://topic-studio.vercel.app/#3d-laplace',
       desc:'3D magnitude mesh |H(σ + jω)| showing conjugate LHP pole peaks rising sharply behind the jω frequency-response slice!',
       supportsExplode:false, supportsCutaway:true,
       ctrl:{ label:'Damping σ_p (Stability)', min:0.25, max:1.2, step:0.15, val:0.45, unit:'' },
       parts:[
         { id:'poles', n:1, name:'Conjugate LHP Poles (s = −σ ± jω_d)', pos:[-0.5,1.05,0.65], fn:'Roots of denominator polynomial where |H(s)| → ∞.', wp:'Poles in Left-Half Plane (σ < 0) guarantee decaying stable transient response.', rel:'Closer to jω-axis ⇒ sharper resonant peak & higher Q-factor.' },
-        { id:'jw', n:2, name:'Imaginary Axis Slice (s = jω)', pos:[0,0.4,0], fn:'Yields the Fourier frequency response |H(jω)|.', wp:'Cross-section along σ = 0 directly shows Bode magnitude curve.', rel:'Separates stable LHP (σ < 0) from unstable RHP (σ > 0).' }
+        { id:'jw', n:2, name:'Imaginary Axis Slice (s = jω)', pos:[0,0.4,0], fn:'Yields the Fourier frequency response |H(jω)|.', wp:'Cross-section along σ = 0 directly shows Bode magnitude curve.', rel:'Separates stable LHP (σ < 0) from unstable RHP (σ > 0).' },
+        { id:'lhp', n:3, name:'Stable Left-Half Plane (σ < 0)', pos:[-0.95,0.15,0], fn:'ROC containing the jω-axis yields BIBO stability.', wp:'Impulses decay as e^(−σt)·cos(ω_d t).', rel:'Poles crossing into σ > 0 cause runaway oscillation.' },
+        { id:'zero', n:4, name:'Zero / Magnitude Valley (|H| → 0)', pos:[0.75,0.1,0], fn:'Numerator roots pull |H(s)| down to create notches.', wp:'Filter stopband zeros suppress unwanted interference frequencies.', rel:'Together with poles, fully defines any linear system.' }
       ]
     },
     {
       model_id:'m3d_arduino', br:'EC', sid:'ec506a', uid:'u1', ch:'ec506a:ch1', tid:'ec506a:u1:t2',
       name:'Arduino UNO R3 PCB Hardware Layout (3D)', code:'EC-506(A)', format:'Parametric WebGL/Canvas3D',
-      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-arduino',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://topic-studio.vercel.app/#3d-arduino',
       desc:'Explorable 3D PCB block layout of the Arduino UNO R3: ATmega328P 28-pin DIP, USB-B port, DC jack, 16 MHz crystal, D0–D13 PWM & A0–A5 ADC headers.',
       supportsExplode:true, supportsCutaway:false,
       ctrl:{ label:'LED Pin 13 Blink (0=OFF, 1=ON)', min:0, max:1, step:1, val:1, unit:'' },
@@ -2577,7 +2593,7 @@
     {
       model_id:'m3d_neural', br:'EC', sid:'cs506b', uid:'u4', ch:'cs506b:ch4', tid:'cs506b:u4:t2',
       name:'Multi-Layer Perceptron (MLP) Neural Network (3D)', code:'CS-506(B)', format:'Parametric WebGL/Canvas3D',
-      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-mlp',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://topic-studio.vercel.app/#3d-mlp',
       desc:'Rotating 3D 3–5–4–2 feed-forward artificial neural network with live forward-propagation activation pulses.',
       supportsExplode:true, supportsCutaway:false,
       ctrl:{ label:'Signal Speed', min:0.2, max:2.5, step:0.2, val:1.0, unit:'×' },
@@ -2590,7 +2606,7 @@
     {
       model_id:'m3d_vectors', br:'EC', sid:'sc103', uid:'u2', ch:'sc103:ch2', tid:'sc103:u2:t0',
       name:'3D Vector Cross Product (A × B) Right-Hand Rule', code:'SC-103', format:'Parametric WebGL/Canvas3D',
-      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-vectors',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://topic-studio.vercel.app/#3d-vectors',
       desc:'Rotate angle θ between horizontal vectors A & B and watch perpendicular resultant A × B scale as A·B·sin(θ)!',
       supportsExplode:false, supportsCutaway:false,
       ctrl:{ label:'Angle θ (°)', min:15, max:165, step:15, val:90, unit:'°' },
@@ -2603,13 +2619,15 @@
     {
       model_id:'m3d_shm', br:'EC', sid:'sc203', uid:'u1', ch:'sc203:ch1', tid:'sc203:u1:t0',
       name:'Simple Harmonic Spring-Mass Oscillator (3D)', code:'SC-203', format:'Parametric WebGL/Canvas3D',
-      license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-shm',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://topic-studio.vercel.app/#3d-shm',
       desc:'Live 3D helical spring executing y(t) = A·sin(ωt) with restoring force F = −k·y proportional and opposite to displacement.',
       supportsExplode:false, supportsCutaway:false,
       ctrl:{ label:'Spring Stiffness ω', min:0.6, max:3.0, step:0.2, val:1.5, unit:'rad/s' },
       parts:[
         { id:'spr', n:1, name:'Helical Spring (Stiffness k)', pos:[0,0.45,0], fn:'Provides linear restoring force F = −k·y (Hooke’s Law).', wp:'Stores elastic potential energy U = ½ k y².', rel:'Suspends mass m from rigid top support.' },
-        { id:'mass', n:2, name:'Oscillating Mass m', pos:[0,-0.55,0], fn:'Period T = 2π·√(m / k) — independent of amplitude A!', wp:'Maximum velocity at mean position; maximum acceleration at extremes.', rel:'Exchanges KE ↔ PE smoothly every quarter cycle.' }
+        { id:'mass', n:2, name:'Oscillating Mass m', pos:[0,-0.55,0], fn:'Period T = 2π·√(m / k) — independent of amplitude A!', wp:'Maximum velocity at mean position; maximum acceleration at extremes.', rel:'Exchanges KE ↔ PE smoothly every quarter cycle.' },
+        { id:'eq', n:3, name:'Equilibrium Reference (y = 0)', pos:[0.55,0,0], fn:'Rest point where net restoring force F_net = 0.', wp:'Kinetic energy KE = ½ m ω² A² peaks cleanly while crossing y = 0.', rel:'Direct mechanical analog of an LC tank oscillator.' },
+        { id:'wall', n:4, name:'Rigid Top Anchor Support', pos:[0,1.2,0], fn:'Zero-displacement boundary reacting the spring force.', wp:'Supplies reaction force without doing work on the mass.', rel:'Defines the inertial coordinate frame for ω = √(k/m).' }
       ]
     }
   ];
@@ -2851,6 +2869,80 @@
       { id:'ptype', label:'P-Type (Acceptor B)', ctrlVal:2, cond:'Boron doped · +E left→right', junctions:'Mobile Holes h⁺', state:'ON',
         path:'Holes (h⁺): drift smoothly LEFT → RIGHT (along E-field)',
         desc:'Trivalent Boron creates a vacancy (hole). Neighbouring valence electrons hop leftward to fill it, making the positive hole propagate straight along the E-field.' }
+    ],
+    m3d_relay: [
+      { id:'off', label:'Coil OFF (NC)', ctrlVal:0, cond:'I_coil = 0 mA', junctions:'Armature Released · COM–NC Closed', state:'OFF',
+        path:'Load current routed through Normally Closed (NC) contact',
+        desc:'With zero coil excitation, no electromagnet force acts on the soft-iron armature. The return spring holds COM firmly against the NC contact while NO stays open.' },
+      { id:'on', label:'Coil ON (NO)', ctrlVal:1, cond:'I_coil ≥ I_pull-in', junctions:'Electromagnet Active · COM–NO Closed', state:'ON',
+        path:'Load switches cleanly to NO; flyback diode clamps coil turn-off spike',
+        desc:'Coil current builds axial magnetic flux in the soft-iron core, attracting the hinged armature across the air gap to snap COM onto NO — isolating low-voltage logic from high-power loads.' }
+    ],
+    m3d_waveguide: [
+      { id:'evan', label:'Evanescent (f < f_c)', ctrlVal:0.7, cond:'f = 0.7·f_c', junctions:'Below Cutoff · High-Pass Blocked', state:'BLOCK',
+        path:'Wave amplitude decays exponentially along guide axis (e^(−αz))',
+        desc:'At frequencies below TE₁₀ cutoff f_c = c/(2a), the propagation constant becomes purely imaginary — energy reflects back toward the launcher instead of propagating down the hollow brass guide.' },
+      { id:'cut', label:'At Cutoff (f = f_c)', ctrlVal:1.0, cond:'f = 1.0·f_c', junctions:'Transition · λ_g → ∞', state:'BREAK',
+        path:'Standing wave bounces transversely between side walls (v_g → 0)',
+        desc:'Exactly at cutoff, the wave bounces straight back and forth between the broad/narrow walls with zero forward group velocity — marking the sharp high-pass corner of the waveguide.' },
+      { id:'prop', label:'Propagating TE₁₀', ctrlVal:1.6, cond:'f = 1.6·f_c', junctions:'Dominant TE₁₀ Mode Active', state:'ON',
+        path:'Vertical E-field half-sine peaks at x = a/2 and travels forward along +z',
+        desc:'Above cutoff (f > f_c), the dominant TE₁₀ wave propagates cleanly with low loss and guide wavelength λ_g = λ / √(1 − (f_c/f)²), handling megawatt radar pulses without an inner conductor.' }
+    ],
+    m3d_fiber: [
+      { id:'guided', label:'Guided TIR (12°)', ctrlVal:12, cond:'θ_i < θ_a (≈20°)', junctions:'Core Confined · n₁ > n₂', state:'ON',
+        path:'Light bounces cleanly along core–cladding boundary via Total Internal Reflection',
+        desc:'Launched inside the acceptance cone (θ_i < sin⁻¹(NA)), rays strike the silica core–cladding boundary above the critical angle θ_c = sin⁻¹(n₂/n₁) and propagate with minimal attenuation.' },
+      { id:'crit', label:'Near Critical (20°)', ctrlVal:20, cond:'θ_i ≈ θ_a', junctions:'Grazing Reflection Limit', state:'BREAK',
+        path:'Ray grazes along core–cladding boundary at θ_c',
+        desc:'At the acceptance-cone edge, the refracted ray hugs the core–cladding interface. Even minor microbending or index ripple causes higher-order modes to escape into the cladding.' },
+      { id:'leak', label:'Leaky Ray (28°)', ctrlVal:28, cond:'θ_i > θ_a', junctions:'TIR Violated · Escapes Cladding', state:'BLOCK',
+        path:'Optical power refracts out into cladding and is absorbed by buffer jacket',
+        desc:'Beyond the acceptance angle θ_a, the internal incidence angle falls below θ_c — Total Internal Reflection fails and energy leaks rapidly out of the glass core.' }
+    ],
+    m3d_capacitor: [
+      { id:'tight', label:'High C (d = 1.2 mm)', ctrlVal:1.2, cond:'Small gap d · Strong E-field', junctions:'C = ε₀·ε_r·A / d ↑', state:'ON',
+        path:'Opposite surface charges (+Q / −Q) pack tightly with strong uniform E = V/d',
+        desc:'Reducing plate separation d increases capacitance inversely (C ∝ 1/d) and strengthens electrostatic field energy density ½·ε·E² inside the polarized dielectric slab.' },
+      { id:'nom', label:'Nominal (d = 2.4 mm)', ctrlVal:2.4, cond:'Balanced gap d', junctions:'Uniform Dielectric Field', state:'ON',
+        path:'Dipoles inside dielectric align partially against applied E-field',
+        desc:'At nominal spacing, the dielectric reduces net internal field by ε_r, letting the plates store ε_r× more charge at the same terminal voltage V.' },
+      { id:'wide', label:'Low C (d = 4.6 mm)', ctrlVal:4.6, cond:'Wide gap d · Weak E-field', junctions:'C = ε₀·ε_r·A / d ↓', state:'OFF',
+        path:'Fringing fields appear near edges as plate separation grows',
+        desc:'Pulling the plates far apart halves/quarters capacitance C and weakens the electric field, illustrating why high-voltage capacitors use thicker spacing while supercapacitors use nanometer double layers.' }
+    ],
+    m3d_inductor: [
+      { id:'air', label:'Air Core (0%)', ctrlVal:0, cond:'μ_r ≈ 1 · Low L', junctions:'Open Solenoid', state:'OFF',
+        path:'Magnetic flux loops return loosely through surrounding air (B = μ₀·N·I/l)',
+        desc:'Without a ferromagnetic core, inductance L is lowest and constant (zero core saturation) — ideal for high-frequency RF tuning coils and transmitters.' },
+      { id:'mid', label:'Partial Core (50%)', ctrlVal:50, cond:'Variable Tuning', junctions:'Intermediate μ_eff', state:'BREAK',
+        path:'Ferrite slug pulls axial flux lines tightly into the coil center',
+        desc:'Sliding the ferrite core halfway raises effective permeability μ_eff and smoothly tunes inductance L — the principle behind slug-tuned IF transformers and LVDT position sensors.' },
+      { id:'full', label:'Full Ferrite (100%)', ctrlVal:100, cond:'High μ_r · Max L', junctions:'Flux Concentrated', state:'ON',
+        path:'Closed axial magnetic flux B = μ₀·μ_r·(N·I)/l maximizes stored ½LI²',
+        desc:'With the ferrite rod fully inserted, reluctance drops sharply so L and stored magnetic energy increase dramatically, opposing rapid current changes via back-EMF v = L·di/dt.' }
+    ],
+    m3d_transformer: [
+      { id:'lowf', label:'25 Hz (Thick Core)', ctrlVal:25, cond:'f = 25 Hz', junctions:'Higher Flux Φ_m per Volt', state:'BREAK',
+        path:'Alternating mutual flux Φ_m circulates slowly through laminated E-I core',
+        desc:'From E = 4.44·f·N·Φ_m, lowering frequency forces peak flux Φ_m higher for the same voltage — risking core saturation unless iron cross-section or turns increase.' },
+      { id:'nomf', label:'50 Hz (Grid Std)', ctrlVal:50, cond:'f = 50 Hz', junctions:'Optimal Core Flux Density', state:'ON',
+        path:'Mutual flux Φ_m links N₁ primary & N₂ secondary windings smoothly',
+        desc:'At nominal 50 Hz mains operation, silicon-steel laminations suppress eddy-current losses while mutual induction transfers power efficiently at ratio V₂/V₁ = N₂/N₁.' },
+      { id:'highf', label:'100 Hz (Compact)', ctrlVal:100, cond:'f = 100 Hz', junctions:'Lower Φ_m · Smaller Core', state:'ON',
+        path:'Rapidly oscillating flux induces V₂ with half the required Φ_m',
+        desc:'Doubling operating frequency halves peak core flux for the same RMS voltage — explaining why aircraft (400 Hz) and SMPS (kHz) transformers are dramatically smaller than 50 Hz power units.' }
+    ],
+    m3d_em_wave: [
+      { id:'low', label:'Long Wave (1 λ)', ctrlVal:1, cond:'Low f · Long λ', junctions:'E ⟂ B ⟂ k', state:'ON',
+        path:'Slowly varying orthogonal E (blue) & B (amber) move along +z at c',
+        desc:'At lower frequency, one full wavelength spans the entire window. E and B oscillate strictly in phase with |E|/|H| = η₀ = 377 Ω in free space.' },
+      { id:'mid', label:'Mid Band (2 λ)', ctrlVal:2, cond:'Nominal f', junctions:'Standard Plane Wave', state:'ON',
+        path:'2 full transverse cycles carry Poynting power S = E × H rightward',
+        desc:'Changing E continuously induces orthogonal B via Ampère-Maxwell’s law, while changing B regenerates E via Faraday’s law — sustaining self-propagating EM energy.' },
+      { id:'high', label:'High Freq (4 λ)', ctrlVal:4, cond:'High f · Short λ', junctions:'Compact λ = c / f', state:'ON',
+        path:'Tightly packed wavefronts repeat 4× across the same span',
+        desc:'Increasing frequency f shrinks wavelength λ proportionally — higher-frequency microwave and optical waves carry wider bandwidth and fit compact dish/dipole antennas.' }
     ]
   };
 
@@ -3895,28 +3987,28 @@
     src_ieee_svg_library: {
       source_id:'src_ieee_svg_library',
       name:'Built-in IEEE/IEC Vector Schematic Library (v13)',
-      url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#schematics',
+      url:'https://topic-studio.vercel.app/#schematics',
       reliability:'Verified against Official TG SBTET C-24 Curriculum',
       licenses:'CC0 1.0 Public Domain Dedication'
     },
     src_c24_block_svgs: {
       source_id:'src_c24_block_svgs',
       name:'Official C-24 Block Diagram Vector Pack (v11)',
-      url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#blocks',
+      url:'https://topic-studio.vercel.app/#blocks',
       reliability:'Verified against Official TG SBTET C-24 Curriculum',
       licenses:'CC0 1.0 Public Domain Dedication'
     },
     src_parametric_3d: {
       source_id:'src_parametric_3d',
       name:'Built-in Parametric Interactive 3D Engineering Models',
-      url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d',
+      url:'https://topic-studio.vercel.app/#3d',
       reliability:'Verified Standard Textbook Geometry (Zero-CDN)',
       licenses:'CC0 1.0 Public Domain Dedication'
     },
     src_interactive_sims: {
       source_id:'src_interactive_sims',
       name:'Built-in Interactive Engineering Equation Simulators (v8)',
-      url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#sims',
+      url:'https://topic-studio.vercel.app/#sims',
       reliability:'Verified Analytical Engineering Models',
       licenses:'CC0 1.0 Public Domain Dedication'
     }
@@ -4062,7 +4154,7 @@
         description: c.notes || c.title,
         formula: c.formula || '',
         code: m.code,
-        source_url: 'https://tg-sbtet-c24-ece-tracker.vercel.app/#' + k,
+        source_url: 'https://topic-studio.vercel.app/#' + k,
         author: 'TG SBTET C-24 Study Hub Vector Set',
         license: 'CC0 1.0 Public Domain',
         format: 'SVG (Vector)',
@@ -4099,7 +4191,7 @@
         svg_key: k,
         title: m.title,
         description: `Verified C-24 vector illustration for ${m.sid.toUpperCase()} ${m.uid.toUpperCase()}.`,
-        source_url: 'https://tg-sbtet-c24-ece-tracker.vercel.app/#v11_' + k,
+        source_url: 'https://topic-studio.vercel.app/#v11_' + k,
         author: 'TG SBTET C-24 Study Hub Block Diagrams',
         license: 'CC0 1.0 Public Domain',
         format: 'SVG (Vector)',
@@ -4165,7 +4257,7 @@
           sim_key: s.simKey,
           title: s.title,
           description: s.desc,
-          source_url: 'https://tg-sbtet-c24-ece-tracker.vercel.app/#sim_' + s.simKey,
+          source_url: 'https://topic-studio.vercel.app/#sim_' + s.simKey,
           author: 'TG SBTET C-24 Interactive Solvers',
           license: 'CC0 1.0 Public Domain',
           format: 'Live JS Simulation',

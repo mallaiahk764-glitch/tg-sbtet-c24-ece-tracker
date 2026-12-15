@@ -80,7 +80,7 @@
 
   function sanitizeProse(raw) {
     return String(raw == null ? '' : raw)
-      .replace(/\s*\([^)]*(?:TG\s*SBTET|SBTET|C-24|SLO\s*\d)[^)]*\)/gi, '')
+      .replace(/\s*\([^)]*(?:TG\s*SBTET|SBTET|C-24|SLO\s*\d|Memorize\s+All|Check\s+Every|Every\s+Official|Ready\s+for\s+SEE|frequent\s+exam|favorite\s+\*{0,2}\d+-?mark|5M\s+SEE|Exam\s+Gold|Official\s+SEE|Official\s+C-?24|both\s+on\s+official|model\s+q!)[^)]*\)/gi, '')
       .replace(/\bHello\s+TG\s*SBTET\s*C-24\b/gi, 'Hello Topic Studio')
       .replace(/\bTG\s*SBTET\s*C-24\b/gi, 'Topic Studio')
       .replace(/\b(?:TG\s*SBTET|SBTET|Telangana\s+State\s+Board(?:\s+of\s+Technical\s+Education)?)\b/gi, 'Topic Studio')
@@ -90,16 +90,21 @@
       .replace(/\bdiploma\s+(lab|project|exam|level|course|students?)\b/gi, 'engineering $1')
       .replace(/\bdiploma\b/gi, 'engineering')
       .replace(/\bpolytechnic\b/gi, 'engineering')
-      .replace(/\bexam staples in\s+(?:EC|EE|ME|CE|CS|AI|CH|SC|HU)-\d{3}\b/gi, 'core concepts')
-      .replace(/\bin\s+(?:EC|EE|ME|CE|CS|AI|CH|SC|HU)-\d{3}\b/gi, 'in this subject')
-      .replace(/\b(?:EC|EE|ME|CE|CS|AI|CH|SC|HU)-\d{3}\b/g, '')
+      .replace(/\bexam staples in\s+(?:EC|EE|ME|CE|CS|AI|CH|SC|HU|AME|BM|MIN|MET)-\d{3}[A-Z]?\b/gi, 'core concepts')
+      .replace(/\bin\s+(?:EC|EE|ME|CE|CS|AI|CH|SC|HU|AME|BM|MIN|MET)-\d{3}[A-Z]?\b/gi, 'in this subject')
+      .replace(/\b(?:EC|EE|ME|CE|CS|AI|CH|SC|HU|AME|BM|MIN|MET)-\d{3}[A-Z]?\b/g, '')
       .replace(/\bSLO\s*\d+(?:\.\d+)*\b/gi, '')
-      .replace(/\bHIGH[- ]YIELD\s+(?:SEE|EXAM|MID)\s+UNIT!?\s*/gi, '')
-      .replace(/\bOPEN\s+BOOK\s+EXAM\s+TIP:?\s*/gi, '')
-      .replace(/\bEXAM\s+TIP:?\s*/gi, '')
+      .replace(/\b(?:HIGH[- ]YIELD|OPEN[- ]BOOK)\s+(?:SEE|EXAM|MID|ECET)(?:\s+&\s+ECET)?(?:\s+(?:UNIT|TIP|FACT))?:?!?/gi, '')
+      .replace(/\b(?:EXAM\s+GOLD|EXAM\s+TIP|EXAM[- ]READY):?!?\s*/gi, '')
+      .replace(/\b\d+[Mm]\s+(?:SEE|exam|case-study)\s*(?:question|favorite|topic|q)?s?:?!?/gi, '')
+      .replace(/\b(?:favorite|official)\s+\*{0,2}\d+-?mark\s+(?:SEE\s+)?question!?\*{0,2}/gi, '')
+      .replace(/\bfor\s+any\s+case-study\s+question:/gi, 'pattern:')
+      .replace(/\bfor\s+BOTH\s+`?\s*`?\s+theory\s+and\s+`?\s*`?\s+lab\b/gi, 'across theory and lab')
+      .replace(/\bOpen\s+Book\b/gi, '')
       .replace(/\(\s*\)/g, '')
       .replace(/[ \t]{2,}/g, ' ')
       .replace(/\s+([.,;:])/g, '$1')
+      .replace(/\s+-\s*$/g, '')
       .trim();
   }
 
@@ -281,7 +286,7 @@
   ]);
 
   function normHay(raw) {
-    return String(raw || '').toLowerCase().replace(/\ba\*/g, 'a-star');
+    return String(raw || '').toLowerCase().replace(/\ba\*/g, 'a-star').replace(/\b([a-z])\.([a-z])\./g, '$1$2');
   }
 
   function makeTokenRegex(t) {
@@ -295,7 +300,7 @@
   }
 
   function tokenize(raw) {
-    const clean = String(raw || '').toLowerCase().replace(/\ba\*/g, 'a-star').replace(/[^a-z0-9.+\-\s]/g, ' ').trim();
+    const clean = String(raw || '').toLowerCase().replace(/\ba\*/g, 'a-star').replace(/\b([a-z])\.([a-z])\./g, '$1$2').replace(/[^a-z0-9.+\-\s]/g, ' ').trim();
     const parts = clean.split(/\s+/).filter(Boolean);
     const meaningful = parts.filter(function (w) { return w.length >= 2 && !STOP_WORDS.has(w); });
     const tokens = meaningful.length ? meaningful : parts.filter(function (w) { return w.length >= 2; });
@@ -991,6 +996,9 @@
           if (sec.v11) s += 10;
           if (W.TEXTBOOK_CHAPTERS && W.TEXTBOOK_CHAPTERS[cid] && W.TEXTBOOK_CHAPTERS[cid][uk]) s += 20;
           if (/^complete summary\b/i.test(cleanTopicTitle(sec.title))) s -= 35;
+          const ownTitleLow = normHay(cleanTopicTitle(sec.title));
+          if (effObj.phrase.length >= 4 && ownTitleLow.includes(effObj.phrase)) s += 110;
+          else if (effObj.tokens.length >= 2 && tokenMatchRatio(ownTitleLow, effObj) >= 0.85) s += 85;
 
           // Silently apply learned user feedback & branch affinity boost/demote
           const fbBoost = Number(intel.topicBoost[cid + ':' + uk] || 0);
@@ -1810,20 +1818,70 @@
       '</button>';
     }).join('');
 
+    const scopeChips = [];
+    if (primary) {
+      scopeChips.push(areaName(primary.branch));
+      if (primary.sec.formula) scopeChips.push('📐 Key Formula');
+      if (primary.sec.table || (Array.isArray(primary.sec.tables) && primary.sec.tables.length)) scopeChips.push('📊 Data Table');
+      if (primary.sec.example) scopeChips.push('✏️ Worked Example');
+      if (primary.sec.code) scopeChips.push('💻 Code Snippet');
+    }
+    if (circuit.hasSvg) scopeChips.push('⚡ Vector Diagram');
+    if (has3dModels) scopeChips.push('🧊 Interactive 3D');
+    if (qas.length) scopeChips.push('❓ ' + qas.length + ' Q&A' + (qas.length === 1 ? '' : 's'));
+
+    const scopeHtml = scopeChips.length
+      ? '<div class="ts-scope-chips">' + scopeChips.map(function (c, idx) {
+          return '<span class="ts-badge' + (idx === 0 ? ' ts-badge-br' : '') + '">' + esc(c) + '</span>';
+        }).join('') + '</div>'
+      : '';
+
+    const TOPIC_WHY_GUIDES = [
+      [/principle of radar|range equation/i, 'Radar measures target distance by timing radio echoes at the speed of light (R = c·t/2), while the range equation reveals why doubling range requires 16× more transmit power (R_max ∝ P_t^¼).'],
+      [/pulsed radar|duplexer/i, 'A pulsed radar fires intense microsecond RF bursts and listens between pulses using a fast T/R duplexer — letting one single dish act as both megaphone and ear without burning the sensitive receiver.'],
+      [/radar display|a-scope|ppi/i, 'Radar displays turn raw microsecond echo voltages into human decisions: A-Scope plots amplitude vs range along one line, while PPI paints a sweeping 360° map of range and azimuth bearing.'],
+      [/cw radar|mti radar/i, 'Stationary clutter (hills, buildings) drowns out airplanes on ordinary radar; CW & MTI radars exploit the Doppler frequency shift (f_d = 2·v_r/λ) to lock onto moving targets while canceling fixed echoes.'],
+      [/ofc system|otdr/i, 'Fiber-optic links carry terabits per second over hair-thin glass with tiny loss (~0.2 dB/km at 1550 nm), while an OTDR sends short light pulses and reads backscattered echoes to pinpoint cable breaks down to the meter.'],
+      [/thyristor family|diac|triac|sus|sbs|scs|lascr/i, 'Standard diodes only conduct one way without control; thyristors add latching P–N–P–N feedback so tiny gate pulses, light flashes, or voltage breakovers switch kilowatt AC/DC loads cleanly.'],
+      [/verilog operator/i, 'Unlike C software, every Verilog operator synthesizes into real silicon wires and gates — confusing logical (&&) with bitwise (&) or reduction operators instantly changes hardware width and routing.'],
+      [/adders?\s*&\s*subtractors?|combinational msi/i, 'Adders, MUXes, decoders, and encoders are the LEGO bricks of every CPU and FPGA — describing them cleanly in synthesizable Verilog lets tools map them straight onto LUTs and carry chains.'],
+      [/flip-?flops?:/i, 'Flip-flops give digital hardware memory by capturing inputs strictly on a clock edge; non-blocking assignments (<=) ensure all registers update together in parallel without race conditions.'],
+      [/shift registers?|synchronous counters?/i, 'Shift registers move serial streams across parallel buses (SPI/UART), while synchronous counters drive every clock pin together so timing stays sharp without ripple-delay glitches.'],
+      [/moore.*sequence detector|mealy.*sequence detector/i, 'Finite State Machines recognize serial bit patterns inside protocol decoders: Moore outputs depend only on the current state (glitch-free), while Mealy reacts immediately to input changes using fewer states.'],
+      [/block diagram reduction/i, 'Complex multi-loop control plants (drones, motors, HVAC) simplify algebraically via six reduction rules down to a single closed-loop transfer function C(s)/R(s) for stability analysis.'],
+      [/classification of systems/i, 'Checking linearity, time-invariance, causality, and stability tells you immediately whether Fourier, Laplace, or Z-transform tools apply to a circuit or signal-processing block.'],
+      [/fourier series|fourier transform pair/i, 'Fourier analysis converts messy time waveforms into clean frequency spectra — showing exactly how much bandwidth a signal needs and which harmonics a filter will pass or kill.'],
+      [/initial value.*final value/i, 'IVT and FVT let you read a circuit’s instant startup value x(0⁺) and final steady-state value x(∞) straight from X(s) — saving pages of partial-fraction inverse transforms.'],
+      [/z-?transform pair/i, 'The Z-transform is the discrete-time twin of Laplace: it turns difference equations inside DSP chips and digital filters into simple ratios H(z) whose poles show stability inside the unit circle.'],
+      [/3g vs 4g vs 5g/i, 'Each mobile generation redesigned the radio layer — from 3G CDMA to 4G OFDMA to 5G NR beamforming & mmWave — slashing latency from ~100 ms down toward 1 ms for real-time IoT and AR.'],
+      [/entrepreneur vs intrapreneur/i, 'Knowing whether a builder takes independent venture risk (entrepreneur), innovates inside an employer (intrapreneur), or optimizes operations (manager) clarifies incentives, funding, and ownership.']
+    ];
+    let matchedWhy = '';
+    if (primary && !primary.sec.why && !(know && know.analogy) && !primary.sec.tip) {
+      const wt = cleanTopicTitle(primary.sec.title || '');
+      for (let wi = 0; wi < TOPIC_WHY_GUIDES.length; wi++) {
+        if (TOPIC_WHY_GUIDES[wi][0].test(wt)) { matchedWhy = TOPIC_WHY_GUIDES[wi][1]; break; }
+      }
+    }
+
     const step1Body = (primary && primary.sec.why)
       ? '<div class="ts-callout"><strong>Why it matters:</strong> ' + fmtInline(primary.sec.why) + '</div>'
       : (know && know.analogy
           ? '<div class="ts-callout"><strong>Everyday intuition:</strong> ' + esc(know.analogy) + '</div>'
-          : (primary && primary.sec && primary.sec.body
-              ? '<p class="ts-p">' + fmtInline(String(primary.sec.body).split(/\n+/)[0].slice(0, 260)) + '</p>'
-              : '<p class="ts-p ts-muted">No quick overview stored locally for “' + esc(sanitizeProse(res.query)) + '” — review the learning objectives below or click <b>Expand with Live AI</b>.</p>'));
+          : (matchedWhy
+              ? '<div class="ts-callout"><strong>Intuition &amp; why it matters:</strong> ' + esc(matchedWhy) + '</div>'
+              : (primary && primary.sec.tip
+                  ? '<div class="ts-callout"><strong>Core takeaway:</strong> ' + fmtInline(primary.sec.tip) + '</div>'
+                  : (primary && primary.sec.formula
+                      ? '<div class="ts-callout"><strong>Core relation:</strong> <code>' + fmtInline(primary.sec.formula) + '</code> — explore the full derivation, diagrams &amp; examples in Steps 2–5 below.</div>'
+                      : (primary
+                          ? '<p class="ts-p">Core lesson in <strong>' + esc(cleanCourseTitle(primary.courseName)) + '</strong> covering <em>' + esc(cleanTopicTitle(primary.sec.title)) + '</em>. Use the step-by-step explanation, schematic &amp; practice cards below.</p>'
+                          : '<p class="ts-p ts-muted">No quick overview stored locally for “' + esc(sanitizeProse(res.query)) + '” — review the learning objectives below or click <b>Expand with Live AI</b>.</p>')))));
     const step1Html =
       '<div class="ts-step">' +
         '<div class="ts-step-hd"><span class="ts-step-num">1</span><h3>What It Is &amp; Everyday Intuition</h3></div>' +
+        scopeHtml +
         step1Body +
-        (primary && Array.isArray(primary.sec.slos) && primary.sec.slos.length
-          ? '<div class="ts-badges"><span class="ts-badge">' + esc(areaName(primary.branch)) + '</span></div>'
-          : '') +
         (primary && primary.ch && primary.ch.hook
           ? '<p class="ts-p ts-hook">' + fmtInline(primary.ch.hook) + '</p>'
           : '') +

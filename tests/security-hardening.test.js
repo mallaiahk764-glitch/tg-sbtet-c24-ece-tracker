@@ -599,8 +599,8 @@ test('Topic Studio Pro features: fuzzy typeahead, vs compare, calculators, live 
     assert.ok(out.includes('v13-case-card'), `Missing case explanation cards for ${mid}`);
     modes.forEach((_, idx) => sandbox.EDU_3D_ENGINE.setMode(cid, idx));
   }
-  assert.equal(Object.keys(modeMap).length, 7);
-  assert.equal(totalCases, 23);
+  assert.equal(Object.keys(modeMap).length, 14);
+  assert.equal(totalCases, 43);
   const scrHtml = makeEl('stage_mode_m3d_scr').innerHTML;
   for (const label of ['Reverse Blocking', 'Forward Blocking', 'Forward Conduction', 'Forward Breakover']) {
     assert.ok(scrHtml.includes(label), `Missing SCR mode: ${label}`);
@@ -714,4 +714,20 @@ test('Topic Studio Pro features: fuzzy typeahead, vs compare, calculators, live 
   assert.equal(makeEl('tsInlineResults').innerHTML.includes('HIGH-YIELD SEE UNIT'), false);
   sandbox.topicStudioSearch('Optical Fiber', 'tsInlineResults');
   assert.equal(/class="ts-res-title">Complete Summary/.test(makeEl('tsInlineResults').innerHTML), false);
+
+  // Full-site audit locks: 30 rich 3D models, 14 multi-mode devices (43 cases), clean SVGs & Step 1 scope chips
+  const E = sandbox.EDU_3D_ENGINE;
+  assert.equal(E.MODELS.length, 30);
+  assert.ok(E.MODELS.every((m) => Array.isArray(m.parts) && m.parts.length >= 3), 'Every 3D model must have >= 3 inspectable parts');
+  assert.ok(E.MODELS.every((m) => !/tg-sbtet/i.test(m.source_url || '')), '3D source URLs must not leak legacy domain');
+  for (const [id, v] of Object.entries(sandbox.V13_CIRCUITS || {})) {
+    const vis = String(typeof v === 'string' ? v : (v.svg || '')).replace(/<[^>]+>/g, ' ');
+    assert.equal(/\b(?:EC|EE|ME|CE|CS|AI)-\d{3}\b|SBTET|C-?24/i.test(vis), false, `SVG ${id} must not leak course/brand codes`);
+  }
+  sandbox.topicStudioSearch('Thyristor Family', 'tsInlineResults');
+  const thyrHtml = makeEl('tsInlineResults').innerHTML;
+  assert.ok(thyrHtml.includes('ts-scope-chips'));
+  assert.ok(/Intuition &amp; why it matters|Everyday intuition:|Why it matters:|Core takeaway:/.test(thyrHtml));
+  sandbox.topicStudioSearch('Verilog Operators', 'tsInlineResults');
+  assert.equal(/5M SEE|HIGH-YIELD|EXAM GOLD/i.test(makeEl('tsInlineResults').innerHTML), false);
 });
