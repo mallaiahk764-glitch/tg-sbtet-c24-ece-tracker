@@ -286,11 +286,11 @@ test.describe('Topic Studio Hard E2E & Protection Suite', () => {
 
     // Extras: Multi-language UI switch (EN -> తెలుగు -> हिन्दी -> EN)
     await page.locator('.ts-lang-btn[data-lang="te"]').click();
-    await expect(page.locator('#tsHomeWidget h1')).toContainText('నేర్చుకోవాలనుకుంటున్నారు');
+    await expect(page.locator('#tsHomeWidget .ts-hero-sub')).toContainText('కాలిక్యులేటర్లు');
     await page.locator('.ts-lang-btn[data-lang="hi"]').click();
-    await expect(page.locator('#tsHomeWidget h1')).toContainText('सीखना चाहते हैं');
+    await expect(page.locator('#tsHomeWidget .ts-hero-sub')).toContainText('कैलकुलेटर');
     await page.locator('.ts-lang-btn[data-lang="en"]').click();
-    await expect(page.locator('#tsHomeWidget h1')).toContainText('What do you want to learn today?');
+    await expect(page.locator('#tsHomeWidget .ts-hero-sub')).toContainText('step-by-step explanations');
 
     // Extras: Sync modal + Footer Shortcuts, Privacy, About & Live Status
     await page.locator('#tsExtrasBar').getByRole('button', { name: /Sync/i }).click();

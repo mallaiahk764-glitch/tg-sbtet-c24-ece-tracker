@@ -136,14 +136,12 @@
   function applyLanguage() {
     const lang = readExtras().lang;
     try { document.documentElement.lang = lang; } catch (_) {}
-    const h1 = document.querySelector('#tsHomeWidget .ts-search-hero h1');
-    if (h1) h1.textContent = tr('heroTitle');
-    const sub = document.querySelector('#tsHomeWidget .ts-search-hero > p');
+    const sub = document.querySelector('#tsHomeWidget .ts-hero-sub');
     if (sub) sub.textContent = tr('heroSub');
     const inp = document.getElementById('tsHomeInput');
     if (inp) inp.setAttribute('placeholder', tr('searchPh'));
     const sBtn = document.querySelector('#tsHomeWidget .ts-search-bar-lg > .btn-primary');
-    if (sBtn) sBtn.textContent = tr('searchBtn');
+    if (sBtn) sBtn.textContent = tr('searchBtn') + ' →';
     const totdLbl = document.querySelector('#tsTotd > span');
     if (totdLbl) totdLbl.textContent = tr('totd');
     const vBtn = document.getElementById('tsVoiceBtn');
