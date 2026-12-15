@@ -662,4 +662,28 @@ test('Topic Studio Pro features: fuzzy typeahead, vs compare, calculators, live 
   assert.ok(apiAiSrc.includes('Forward Blocking') && apiAiSrc.includes('Reverse Blocking'));
   const coreSrc = fs.readFileSync(path.join(ROOT, 'assets/modules/01-core.js'), 'utf8');
   assert.ok(coreSrc.includes('PHYSICS & OPERATING-MODE ACCURACY RULE'));
+
+  // Thyristor Family table rendering, accurate 6-device schematic, Recent dedup & word-boundary recs
+  assert.ok(sandbox.V13_CIRCUITS.ckt_thyristor_family && sandbox.V13_CIRCUITS.ckt_thyristor_family.svg.includes('<svg'));
+  sandbox.topicStudioSearch('Thyristor Family: DIAC, TRIAC, SUS, SBS, SCS & LASCR', 'tsInlineResults');
+  sandbox.topicStudioSearch('Thyristor Family: DIAC, TRIAC, SUS, SBS, SCS & LASCR', 'tsInlineResults');
+  const thyHtml = makeEl('tsInlineResults').innerHTML;
+  assert.ok(thyHtml.includes('ts-tbl-wrap') && thyHtml.includes('Silicon Unilateral Switch') && thyHtml.includes('Silicon Bilateral Switch') && thyHtml.includes('Silicon Controlled Switch') && thyHtml.includes('Light-Activated SCR'));
+  assert.ok(thyHtml.includes('Thyristor Family Symbols — DIAC, TRIAC, SUS, SBS, SCS &amp; LASCR'));
+  assert.equal(thyHtml.includes('SCR Controlled Rectifier Schematic'), false);
+  assert.ok(thyHtml.includes('3D Building-Block Reference'));
+
+  sandbox.topicStudioSearch('Op-Amp Multivibrators', 'tsInlineResults');
+  assert.ok(makeEl('tsInlineResults').innerHTML.includes('Op-Amp Astable &amp; Schmitt Trigger'));
+  sandbox.topicStudioSearch('MOSFET', 'tsInlineResults');
+  assert.ok(makeEl('tsInlineResults').innerHTML.includes('Enhancement MOSFET'));
+  assert.equal(makeEl('tsInlineResults').innerHTML.includes('JFET Self-Bias'), false);
+
+  sandbox.topicStudioSearch('rc', 'tsInlineResults');
+  sandbox.topicStudioSearch('rc', 'tsInlineResults');
+  const savedIntel = JSON.parse(sandbox.localStorage.getItem('topic_studio_intel_v1') || '{}');
+  const rList = (savedIntel.searches || []).map((s) => s.q.toLowerCase());
+  assert.equal(rList.length, new Set(rList).size);
+  const recsHtml = makeEl('tsIntelHost').innerHTML;
+  assert.equal(/Moore|Harmonic/i.test(recsHtml), false);
 });

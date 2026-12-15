@@ -934,7 +934,13 @@
         return '<button type="button" class="ts-chip" data-on-click="topicStudioSearch(\'' + safeAttr(b.q) + '\',\'tsInlineResults\')">' + esc(b.title) + '</button>';
       }).join('') + '</div>');
     }
-    const recent = (intel.searches || []).slice(0, 5);
+    const seenRecent = new Set();
+    const recent = (intel.searches || []).filter(function (s) {
+      const k = String((s && s.q) || '').toLowerCase().trim();
+      if (!k || seenRecent.has(k)) return false;
+      seenRecent.add(k);
+      return true;
+    }).slice(0, 5);
     if (recent.length) {
       parts.push('<div class="ts-mini-row"><strong>↺ Recent:</strong> ' + recent.map(function (s) {
         return '<button type="button" class="ts-chip" data-on-click="topicStudioSearch(\'' + safeAttr(s.q) + '\',\'tsInlineResults\')">' + esc(s.q) + '</button>';

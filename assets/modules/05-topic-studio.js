@@ -134,15 +134,27 @@
     }).join('');
   }
 
-  function tblHtml(rows) {
-    if (!Array.isArray(rows) || !rows.length) return '';
-    const head = rows[0];
-    const body = rows.slice(1);
-    return '<div class="ts-tbl-wrap"><table class="ts-tbl"><thead><tr>' +
-      head.map(function (c) { return '<th>' + fmtInline(c) + '</th>'; }).join('') +
-      '</tr></thead><tbody>' +
+  function tblHtml(input) {
+    if (!input) return '';
+    let head = [];
+    let body = [];
+    if (Array.isArray(input)) {
+      if (!input.length) return '';
+      head = Array.isArray(input[0]) ? input[0] : [];
+      body = input.slice(1);
+    } else if (typeof input === 'object' && Array.isArray(input.rows)) {
+      head = Array.isArray(input.headers) ? input.headers : [];
+      body = input.rows;
+    } else {
+      return '';
+    }
+    if (!head.length && !body.length) return '';
+    return '<div class="ts-tbl-wrap"><table class="ts-tbl">' +
+      (head.length ? '<thead><tr>' + head.map(function (c) { return '<th>' + fmtInline(c) + '</th>'; }).join('') + '</tr></thead>' : '') +
+      '<tbody>' +
       body.map(function (r) {
-        return '<tr>' + r.map(function (c) { return '<td>' + fmtInline(c) + '</td>'; }).join('') + '</tr>';
+        const cols = Array.isArray(r) ? r : [r];
+        return '<tr>' + cols.map(function (c) { return '<td>' + fmtInline(c) + '</td>'; }).join('') + '</tr>';
       }).join('') +
       '</tbody></table></div>';
   }
@@ -1105,6 +1117,12 @@
       return;
     }
 
+    // Always keep at most one recent entry per unique query (newest first)
+    const qLow = res.query.toLowerCase();
+    intel.searches = (intel.searches || []).filter(function (item) {
+      return !(item && typeof item.q === 'string' && item.q.toLowerCase() === qLow);
+    });
+
     intel.searches.unshift({
       q: res.query,
       tokens: res.qObj.tokens,
@@ -1377,7 +1395,8 @@
             let sc = 0;
             let hitKw = '';
             topKeywords.forEach(function (kw, idx) {
-              if (hay.includes(kw)) {
+              if (!kw) return;
+              if (makeTokenRegex(kw).test(hay)) {
                 sc += (20 - idx * 3);
                 if (!hitKw) hitKw = kw;
               }
@@ -1433,13 +1452,15 @@
     [/\b(?:cmos inverter|cmos vtc|cmos logic)\b/i, 'v11', 'cmos_inverter', 'CMOS Inverter Schematic & VTC Transfer Curve'],
     [/\b(?:stick diagram|cmos stick|lambda rule)\b/i, 'v13', 'ckt_cmos_stick', 'CMOS Inverter Stick Diagram'],
     [/\b(?:cmos nand|nand gate cmos)\b/i, 'v13', 'ckt_cmos_nand', 'CMOS NAND Gate Schematic'],
-    [/\b(?:mosfet|jfet|pinch[- ]?off|drain characteristics)\b/i, 'v13', 'ckt_jfet_chars', 'N-Channel FET Self-Bias & Drain Characteristics'],
+    [/\b(?:mosfet|nmos|pmos|igbt)\b/i, 'v13', 'ckt_mosfet_enh', 'N-Channel Enhancement MOSFET — Symbol, Cross-Section & Modes'],
+    [/\b(?:jfet|pinch[- ]?off|drain characteristics)\b/i, 'v13', 'ckt_jfet_chars', 'N-Channel JFET Self-Bias & Drain Characteristics'],
     [/\b(?:555|ic 555|astable multivibrator)\b/i, 'v13', 'ckt_555_astable', 'IC 555 Astable Multivibrator Schematic'],
     [/\b(?:741|ic 741|op[- ]?amp pinout)\b/i, 'v11', 'opamp_741', 'IC 741 Op-Amp Pinout & Symbol'],
     [/\b(?:instrumentation amplifier|3[- ]op[- ]amp)\b/i, 'v13', 'ckt_opamp_inst', '3-Op-Amp Instrumentation Amplifier'],
-    [/\b(?:schmitt trigger|op[- ]?amp multivibrator)\b/i, 'v13', 'ckt_opamp_multivib', 'Op-Amp Astable & Schmitt Trigger'],
+    [/\b(?:schmitt trigger|op[- ]?amp multivibrators?)\b/i, 'v13', 'ckt_opamp_multivib', 'Op-Amp Astable & Schmitt Trigger'],
     [/\b(?:zener)\b/i, 'v13', 'ckt_zener_regulator', 'Zener Diode Voltage Regulator Schematic'],
     [/\b(?:bridge rectifier)\b/i, 'v13', 'ckt_bridge_filter', 'Full-Wave Bridge Rectifier with Capacitor Filter'],
+    [/\b(?:clipper|clamper|wave shaping)\b/i, 'v13', 'ckt_half_wave_clamp', 'Diode Clipper & Clamper Wave-Shaping Circuits'],
     [/\b(?:class[- ]?b|push[- ]?pull)\b/i, 'v13', 'ckt_class_b_pushpull', 'Class-B Push-Pull Power Amplifier'],
     [/\b(?:wheatstone|maxwell bridge)\b/i, 'v13', 'ckt_wheatstone_dc', 'Precision DC Wheatstone Bridge'],
     [/\b(?:rlc resonance|series rlc|q[- ]?factor)\b/i, 'v11', 'rlc_resonance', 'Series RLC Resonance Curve & Bandwidth'],
@@ -1463,7 +1484,8 @@
     [/\b(?:ripple counter)\b/i, 'v13', 'ckt_ripple_counter', 'Ripple Counter Schematic'],
     [/\b(?:4:1 mux|multiplexer)\b/i, 'v13', 'ckt_mux_4to1', '4:1 Multiplexer Logic Gate Realization'],
     [/\b(?:jk flip|shift register|siso)\b/i, 'v13', 'ckt_jk_shiftreg', 'JK Flip-Flop & Shift Register'],
-    [/\b(?:scr|thyristor|controlled rectifier)\b/i, 'v13', 'ckt_scr_rectifier', 'SCR Controlled Rectifier Schematic'],
+    [/\b(?:thyristor family|diac|triac|sus|sbs|scs|lascr)\b/i, 'v13', 'ckt_thyristor_family', 'Thyristor Family Symbols — DIAC, TRIAC, SUS, SBS, SCS & LASCR'],
+    [/\b(?:scr|silicon controlled rectifier|controlled rectifier)\b/i, 'v13', 'ckt_scr_rectifier', 'SCR Controlled Rectifier Schematic'],
     [/\b(?:buck converter|solar buck)\b/i, 'v13', 'ckt_solar_buck', 'Solar Buck DC–DC Converter'],
     [/\b(?:plc|ladder logic)\b/i, 'v13', 'ckt_plc_ladder', 'PLC Start/Stop Seal-In Ladder Logic'],
     [/\b(?:neural network|perceptron|activation function)\b/i, 'v13', 'ckt_ml_perceptron', 'Artificial Neuron (Perceptron) & Activation'],
@@ -1698,7 +1720,7 @@
 
     const extraTablesHtml = (primary && Array.isArray(primary.sec.tables))
       ? primary.sec.tables.map(function (tb) {
-          return (tb && tb.title ? '<div class="ts-subhd">' + esc(sanitizeProse(tb.title)) + '</div>' : '') + tblHtml(tb.rows || tb);
+          return (tb && tb.title ? '<div class="ts-subhd">' + esc(sanitizeProse(tb.title)) + '</div>' : '') + tblHtml(tb);
         }).join('')
       : '';
     const symHtml = (primary && Array.isArray(primary.sec.symbols) && primary.sec.symbols.length)
@@ -1768,13 +1790,16 @@
     const previewHtml = activeModel && W.EDU_3D_ENGINE && typeof W.EDU_3D_ENGINE.buildPreviewCardHtml === 'function'
       ? '<div id="' + esc(stageId) + '" class="ts-3d-host">' + W.EDU_3D_ENGINE.buildPreviewCardHtml(stageId, activeModel) + '</div>'
       : '';
+    const familyNote = (activeModel && activeModel.model_id === 'm3d_scr' && /\b(?:diac|triac|sus|sbs|scs|lascr)\b/i.test(res.query + ' ' + (primary && primary.sec ? primary.sec.title : '')))
+      ? '<div class="ts-callout"><strong>3D Building-Block Reference:</strong> Showing the 4-layer <b>P–N–P–N SCR</b> unit cell. <b>DIAC / TRIAC / SBS</b> use bidirectional anti-parallel P–N–P–N pairs; <b>SUS</b> adds an ~8 V Zener; <b>SCS</b> adds an anode gate (G_A); <b>LASCR</b> adds an optical window (hν).</div>'
+      : '';
     const step4Html =
       '<div class="ts-step">' +
         '<div class="ts-step-hd"><span class="ts-step-num">4</span><h3>Interactive 3D Circuit / Model Simulation</h3>' +
         ((has3dModels || circuit.has3dStage) ? '<span class="ts-tag-ok">3D Available</span>' : '<span class="ts-tag-muted">No 3D Model Mapped</span>') +
         '</div>' +
         (has3dModels
-          ? modelTabs + previewHtml +
+          ? familyNote + modelTabs + previewHtml +
             (circuit.has3dStage ? '<p class="ts-muted">Tip: A live interactive 3D circuit stage is also embedded in Step 3 above.</p>' : '')
           : (circuit.has3dStage
               ? '<div class="ts-none">Interactive 3D circuit view is rendered right inside <strong>Step 3</strong> above.</div>'
