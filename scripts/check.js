@@ -84,7 +84,8 @@ for (const ref of localRefs) {
 }
 
 // 3b. Enforce zero inline event handlers and strict script-src CSP
-const inlineCheckFiles = [htmlPath, ...listJsFiles(path.join(ROOT, 'assets', 'modules'))];
+const insightsHtmlPath = path.join(ROOT, 'insights.html');
+const inlineCheckFiles = [htmlPath, ...(fs.existsSync(insightsHtmlPath) ? [insightsHtmlPath] : []), ...listJsFiles(path.join(ROOT, 'assets', 'modules')), ...(fs.existsSync(path.join(ROOT, 'assets', 'insights.js')) ? [path.join(ROOT, 'assets', 'insights.js')] : [])];
 const inlineEvRe = /(?<![\w.])(?:onclick|onchange|oninput|onkeydown|onkeyup|onkeypress|onerror)\s*=\s*["']/gi;
 for (const file of inlineCheckFiles) {
   const src = fs.readFileSync(file, 'utf8');

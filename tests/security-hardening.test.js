@@ -567,4 +567,20 @@ test('Topic Studio Pro features: fuzzy typeahead, vs compare, calculators, live 
   const stylesCss = fs.readFileSync(path.join(ROOT, 'assets/styles.css'), 'utf8');
   assert.ok(/\[data-theme="dark"\]\s*\.v21-page/.test(stylesCss));
   assert.ok(/\[data-theme="dark"\]\s*\.ts-fig/.test(stylesCss));
+
+  // Search Patterns & Auto-Feedback Queue must stay hidden from main user view and live in insights.html
+  sandbox.topicStudioSearch('Diode', 'tsInlineResults');
+  const intelHtml = makeEl('tsIntelHost').innerHTML;
+  assert.ok(intelHtml.includes('Recommended For You'));
+  assert.equal(/Your Search Patterns/i.test(intelHtml), false);
+  assert.equal(/Auto-Feedback/i.test(intelHtml), false);
+  assert.equal(/tsTelemetryOptIn/.test(makeEl('tsProStrip').innerHTML), false);
+  const insightsPage = fs.readFileSync(path.join(ROOT, 'insights.html'), 'utf8');
+  assert.ok(insightsPage.includes('noindex,nofollow'));
+  assert.ok(insightsPage.includes('/assets/insights.js'));
+  const insightsJs = fs.readFileSync(path.join(ROOT, 'assets/insights.js'), 'utf8');
+  assert.ok(insightsJs.includes('Your Search Patterns'));
+  assert.ok(insightsJs.includes('Auto-Feedback &amp; Future Update Queue'));
+  assert.ok(insightsJs.includes('tsTelemetryOptIn'));
+  assert.equal(fs.readFileSync(path.join(ROOT, 'robots.txt'), 'utf8').includes('Disallow: /insights.html'), true);
 });

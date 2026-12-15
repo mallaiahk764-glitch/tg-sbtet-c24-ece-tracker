@@ -941,14 +941,8 @@
       }).join('') + '</div>');
     }
 
-    // Opt-in telemetry toggle (explicitly OFF by default!)
-    parts.push(
-      '<label class="ts-optin-row">' +
-        '<input type="checkbox" id="tsTelemetryOptIn"' + (prefs.optInTelemetry ? ' checked' : '') + ' data-on-change="tsProToggleTelemetry(this.checked)">' +
-        '<span>Opt in to share anonymous missing-topic counts to improve future updates (off by default — zero cookies or personal data).</span>' +
-      '</label>'
-    );
     extra.innerHTML = parts.join('');
+    extra.hidden = parts.length === 0;
   }
 
   function mountTopicOfDay() {

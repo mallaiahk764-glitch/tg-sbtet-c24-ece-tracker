@@ -127,8 +127,9 @@ test.describe('Topic Studio Hard E2E & Protection Suite', () => {
     await page.goto('/');
     await expect(page.locator('#tsHomeWidget')).toBeVisible();
     await expect(page.locator('#tsIntelHost')).toContainText('Recommended For You');
-    await expect(page.locator('#tsIntelHost')).toContainText('Your Search Patterns');
-    await expect(page.locator('#tsIntelHost')).toContainText('Auto-Feedback & Future Update Queue');
+    await expect(page.locator('#tsIntelHost')).not.toContainText('Your Search Patterns');
+    await expect(page.locator('#tsIntelHost')).not.toContainText('Auto-Feedback & Future Update Queue');
+    await expect(page.locator('#tsTelemetryOptIn')).toHaveCount(0);
     await expect(page.locator('#tsHomeWidget')).not.toContainText('Popular:');
 
     // 1. Theme toggle round-trip
@@ -191,13 +192,7 @@ test.describe('Topic Studio Hard E2E & Protection Suite', () => {
       await expect(page.locator('#tsInlineResults')).toBeVisible();
     }
 
-    // 9. Click Export Update Log (JSON) and confirm real download
-    const downloadPromise = page.waitForEvent('download');
-    await page.getByRole('button', { name: /Export Update Log/i }).click();
-    const download = await downloadPromise;
-    expect(download.suggestedFilename()).toMatch(/^topic-studio-feedback-\d{4}-\d{2}-\d{2}\.json$/);
-
-    // 10. Click Clear button and brand button
+    // 9. Click Clear button and brand button
     await page.locator('#tsHomeInput').fill('Transformer');
     await page.locator('#tsHomeInput').press('Enter');
     await expect(page.locator('#tsInlineResults .ts-res-title')).toBeVisible();
@@ -208,7 +203,7 @@ test.describe('Topic Studio Hard E2E & Protection Suite', () => {
     await page.locator('.ts-simple-brand').click();
     await expect(page.locator('#tsInlineResults')).toBeEmpty();
 
-    // 11. XSS + 10k paste + rapid multi-query stress test
+    // 10. XSS + 10k paste + rapid multi-query stress test
     await page.locator('#tsHomeInput').fill('<img src=x onerror="window.__xss=true">');
     await page.locator('#tsHomeInput').press('Enter');
     expect(await page.evaluate(() => window.__xss)).toBe(false);
@@ -222,9 +217,19 @@ test.describe('Topic Studio Hard E2E & Protection Suite', () => {
       await expect(page.locator('#tsInlineResults')).not.toBeEmpty();
     }
 
-    // 12. Click Reset Local Data and confirm counters return to 0
+    // 11. Open separate /insights.html page: verify Search Patterns, Auto-Feedback Queue, Export JSON, opt-in toggle & Reset Local Data
+    await page.goto('/insights.html');
+    await expect(page.locator('#tsInsightsHost')).toContainText('Your Search Patterns');
+    await expect(page.locator('#tsInsightsHost')).toContainText('Auto-Feedback & Future Update Queue');
+    await expect(page.locator('#tsTelemetryOptIn')).not.toBeChecked();
+    await page.locator('#tsTelemetryOptIn').check();
+    await expect(page.locator('#tsTelemetryOptIn')).toBeChecked();
+    const downloadPromise = page.waitForEvent('download');
+    await page.getByRole('button', { name: /Export Update Log/i }).click();
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toMatch(/^topic-studio-feedback-\d{4}-\d{2}-\d{2}\.json$/);
     await page.getByRole('button', { name: /Reset Local Data/i }).click();
-    await expect(page.locator('#tsIntelHost .ts-stat-strip')).toContainText('0');
+    await expect(page.locator('#tsInsightsHost .ts-stat-strip')).toContainText('0');
 
     expect(errors).toEqual([]);
     expect(await page.evaluate(() => window.__cspViolations)).toEqual([]);

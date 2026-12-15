@@ -3953,6 +3953,19 @@ body.ts-simple-mode .content {
 }
 .ts-upg-meta { color: var(--text-2, #64748b); font-size: 11.5px; margin-left: 4px; }
 .ts-intel-foot { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+/* Standalone /insights.html shell */
+.ts-insights-body { margin: 0; background: var(--bg, #f8fafc); color: var(--text, #0f172a); min-height: 100vh; }
+.ts-insights-shell { max-width: 1040px; margin: 0 auto; padding: 28px 20px 48px; }
+.ts-insights-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 20px; }
+.ts-insights-title { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -.02em; }
+.ts-insights-sub { margin: 4px 0 0; font-size: 13px; color: var(--text-2, #64748b); }
+.ts-insights-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.ts-insights-shell .ts-intel-hd h2 { margin: 0; font-size: 15px; font-weight: 800; color: var(--text, #0f172a); }
+.ts-insights-toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #fff; padding: 9px 16px; border-radius: 999px; font-size: 13px; font-weight: 600; z-index: 90; box-shadow: 0 8px 24px rgba(0,0,0,.22); }
+[data-theme="dark"] .ts-insights-body { background: #0b1220; color: #f1f5f9; }
+[data-theme="dark"] .ts-insights-shell .ts-intel-card { background: #111827; border-color: rgba(148,163,184,.22); }
+[data-theme="dark"] .ts-insights-shell .ts-intel-hd h2 { color: #f1f5f9; }
+[data-theme="dark"] .ts-insights-toast { background: #f1f5f9; color: #0f172a; }
 .ts-priv-note { margin: 8px 0 0; font-size: 11px; color: var(--text-2, #64748b); line-height: 1.45; }
 .ts-pulse {
   display: flex;
