@@ -347,6 +347,34 @@ test('all extracted data scripts and app.js execute without errors and enforce f
   const tsMiss = sandbox.__topicStudioSearchAll('quantum unicorn xyzzy');
   assert.equal(tsMiss.totalHits, 0, 'Unmatched gibberish query must return 0 hits (no junk matches)');
 
+  // Personalized Recommendations, Search Pattern Analysis & Silent Auto-Feedback
+  sandbox.topicStudioResetIntel();
+  const coldRecs = sandbox.__topicStudioRecommendations();
+  assert.equal(coldRecs.personalized, false);
+  assert.ok(coldRecs.items.length >= 4);
+
+  sandbox.topicStudioSearch('PN Junction Diode', 'tsInlineResults');
+  sandbox.topicStudioSearch('PN Junction Diode', 'tsInlineResults');
+  sandbox.topicStudioSearch('quantum unicorn xyzzy', 'tsInlineResults');
+  const pat = sandbox.__topicStudioPatterns();
+  assert.ok(pat.totalSearches >= 2, 'Expected recorded searches in pattern analytics');
+  assert.equal(pat.zeroHit, 1, 'Expected 0-hit query logged automatically');
+  assert.ok(pat.upgrades.some((u) => u.type === 'missing_topic'), 'Expected 0-hit query auto-queued for future updates');
+  assert.ok(pat.keywords.some((k) => k.k === 'diode'), 'Expected keyword frequency tracked');
+
+  const hotRecs = sandbox.__topicStudioRecommendations();
+  assert.equal(hotRecs.personalized, true, 'Recommendations must personalize after searches');
+
+  // Silent inline pulse (no modal) updates feedback store & future-update queue
+  sandbox.topicStudioSearch('CMOS Fabrication', 'tsInlineResults');
+  sandbox.topicStudioPulse(-1, 'tsInlineResults');
+  sandbox.topicStudioPulseTag('Needs 3D', 'tsInlineResults');
+  const fbAfter = sandbox.__topicStudioFeedback();
+  assert.equal(fbAfter.entries.length, 1);
+  assert.equal(fbAfter.entries[0].rating, -1);
+  assert.equal(fbAfter.entries[0].tag, 'Needs 3D');
+  assert.ok(Object.values(fbAfter.gaps).some((g) => g.type === 'needs_3d'));
+
   // No data-on-* attribute uses raw JSON.stringify (double-quote break)
   for (const file of ['index.html', ...fs.readdirSync(path.join(ROOT, 'assets/modules')).filter((f) => f.endsWith('.js')).map((f) => path.join('assets/modules', f))]) {
     const src = fs.readFileSync(path.join(ROOT, file), 'utf8');

@@ -133,17 +133,27 @@ test.describe('TG SBTET Study Hub E2E Smoke Suite', () => {
 
     await page.goto('/');
     await expect(page.locator('#tsHomeWidget')).toBeVisible();
+    await expect(page.locator('#bookLegacyWrap')).toBeHidden();
+    await expect(page.locator('#tsIntelHost')).toContainText('Recommended For You');
+    await expect(page.locator('#tsIntelHost')).toContainText('Your Search Patterns');
+    await expect(page.locator('#tsIntelHost')).toContainText('Auto-Feedback & Future Update Queue');
+    await expect(page.locator('#tsHomeWidget')).not.toContainText('Popular:');
+
     await page.locator('#tsHomeInput').fill('half wave rectifier');
     await page.locator('#tsHomeInput').press('Enter');
     await expect(page.locator('#tsInlineResults .ts-res-title')).toBeVisible();
     await expect(page.locator('#tsInlineResults')).toContainText('Complete Step-by-Step Explanation');
     await expect(page.locator('#tsInlineResults svg').first()).toBeVisible();
     await expect(page.locator('#tsInlineResults')).toContainText('3D Available');
+    await expect(page.locator('#tsInlineResults .ts-pulse')).toBeVisible();
+    await page.locator('#tsInlineResults .ts-pulse-btn').first().click();
+    await expect(page.locator('#tsInlineResults')).toContainText('future recommendations will prioritize');
 
     await page.locator('#tsHomeInput').fill('CMOS Fabrication');
     await page.locator('#tsHomeInput').press('Enter');
     await expect(page.locator('#tsInlineResults')).toContainText('EC-406');
     await expect(page.locator('#tsInlineResults')).toContainText('3D Available');
+    await expect(page.locator('#tsIntelHost')).toContainText('Adapted from your');
 
     expect(errors).toEqual([]);
     expect(await page.evaluate(() => window.__cspViolations)).toEqual([]);

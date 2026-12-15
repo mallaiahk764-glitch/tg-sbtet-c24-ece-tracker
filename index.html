@@ -208,7 +208,11 @@
       <div id="t4GlobalBanner"></div>
       <!-- ==================== STUDY BOOK (DEFAULT LANDING) ==================== -->
       <section class="tab-panel active" id="tab-book">
-        <div class="book-hero-bar">
+        <div id="bookLegacyWrap" class="book-legacy-collapsed">
+          <div class="book-legacy-bar">
+            <button type="button" class="btn btn-sm" data-on-click="topicStudioToggleBook(false)">← Back to Search Studio</button>
+          </div>
+          <div class="book-hero-bar">
           <div class="book-top-row">
             <div class="book-search-wrap">
               <span class="book-search-icon" aria-hidden="true">&#128269;</span>
@@ -232,6 +236,7 @@
         <div class="book-layout">
           <aside class="book-rail" id="bookUnitRail"></aside>
           <article class="book-pane" id="bookReaderPane"></article>
+        </div>
         </div>
       </section>
 

@@ -1,15 +1,25 @@
 /* ==========================================================================
    TG SBTET Study Hub — Universal Topic Studio (05-topic-studio.js)
-   Search-first learning engine: type ANY topic → searches across ALL
-   branches, courses, units, SLOs, Textbook Chapters, Textbook Companion
-   Extras, 2D circuit schematics, and all 30 interactive 3D models → renders
-   a unified step-by-step explainer with diagrams, live 3D simulation,
-   worked examples, exam Q&As, related cross-branch results & on-demand AI.
-   Strictly CSP-safe (zero inline event handlers, zero eval/Function).
+   Minimalist Search-First Experience:
+     • Default screen keeps ONLY the clean Universal Search Bar + live
+       Personalized Recommendations + Search Pattern Analytics + Silent
+       Auto-Feedback & Future-Update Queue (zero clutter / zero popups).
+     • Typing any topic searches ALL branches, courses, units, SLOs,
+       Textbook Chapters, Textbook Companion Extras, 2D circuit SVGs & all
+       30 interactive 3D models → renders a 5-step deep explainer.
+     • Passive behavioral feedback + optional 1-tap inline pulse silently
+       tune recommendations and build a local Future-Update backlog.
+     • Strictly private (localStorage only) & CSP-safe (zero inline events).
    ========================================================================== */
 (function () {
   'use strict';
   const W = window;
+
+  const INTEL_KEY = 'tg_sbtet_studio_intel_v1';
+  const FEEDBACK_KEY = 'tg_sbtet_studio_feedback_v1';
+  const MAX_SEARCH_LOG = 200;
+  const MAX_EVENTS_LOG = 300;
+  const MAX_FEEDBACK_LOG = 200;
 
   function esc(s) {
     if (typeof W.__escapeHtml === 'function') return W.__escapeHtml(s);
@@ -19,7 +29,6 @@
   }
 
   function fmtInline(s) {
-    // Escapes everything first, then applies tiny safe markdown subset
     let out = esc(s);
     out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
     out = out.replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
@@ -57,6 +66,71 @@
         return '<tr>' + r.map(function (c) { return '<td>' + fmtInline(c) + '</td>'; }).join('') + '</tr>';
       }).join('') +
       '</tbody></table></div>';
+  }
+
+  /* ---------------- Safe localStorage intel & silent feedback stores ---------------- */
+  function readJson(key, fallback) {
+    try {
+      const raw = W.localStorage.getItem(key);
+      if (!raw) return fallback;
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === 'object' ? parsed : fallback;
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  function writeJson(key, val) {
+    try {
+      W.localStorage.setItem(key, JSON.stringify(val));
+    } catch (_) {}
+  }
+
+  function getIntel() {
+    const base = readJson(INTEL_KEY, null);
+    if (base && Array.isArray(base.searches)) return base;
+    return {
+      v: 1,
+      searches: [],     // { q, tokens, ts, hour, hits, branches, topSid, topUk, topTitle, hasSvg, has3d, reformulatedFrom }
+      events: [],       // { type, q, sid, branch, val, ts }  type: view_topic|open_book|open_3d|expand_qa|ask_ai|rec_click|dwell
+      topicBoost: {},   // { 'ec406:u1': number }
+      branchScore: {},  // { EC: number }
+      keywordScore: {}  // { diode: number }
+    };
+  }
+
+  function saveIntel(intel) {
+    if (intel.searches.length > MAX_SEARCH_LOG) intel.searches = intel.searches.slice(0, MAX_SEARCH_LOG);
+    if (intel.events.length > MAX_EVENTS_LOG) intel.events = intel.events.slice(0, MAX_EVENTS_LOG);
+    writeJson(INTEL_KEY, intel);
+  }
+
+  function getFeedback() {
+    const base = readJson(FEEDBACK_KEY, null);
+    if (base && Array.isArray(base.entries)) return base;
+    return {
+      v: 1,
+      entries: [],      // { q, sid, uk, title, rating: 1|-1, tag, implicit, ts }
+      gaps: {}          // { key: { type, q, label, count, lastTs, reason } }
+    };
+  }
+
+  function saveFeedback(fb) {
+    if (fb.entries.length > MAX_FEEDBACK_LOG) fb.entries = fb.entries.slice(0, MAX_FEEDBACK_LOG);
+    writeJson(FEEDBACK_KEY, fb);
+  }
+
+  function addGap(type, q, label, reason) {
+    const cleanQ = String(q || '').trim().toLowerCase();
+    if (!cleanQ && !label) return;
+    const key = type + ':' + (cleanQ || label.toLowerCase()).slice(0, 60);
+    const fb = getFeedback();
+    const cur = fb.gaps[key] || { type: type, q: q || label, label: label || q, count: 0, lastTs: 0, reason: reason || '' };
+    cur.count += 1;
+    cur.lastTs = Date.now();
+    if (reason) cur.reason = reason;
+    fb.gaps[key] = cur;
+    saveFeedback(fb);
   }
 
   /* ---------------- Curated keywords for all 30 EDU_3D_ENGINE models ---------------- */
@@ -100,7 +174,7 @@
     'when', 'where', 'which', 'who', 'explain', 'detail', 'details', 'detailed', 'step', 'steps',
     'give', 'me', 'show', 'tell', 'please', 'full', 'complete', 'circuit', 'diagram', 'simulation',
     'sim', '3d', 'model', 'using', 'working', 'principle', 'note', 'notes', 'textbook', 'topic',
-    'related', 'all', 'find', 'search', 'and', 'its', 'their', 'if', 'available'
+    'related', 'all', 'find', 'search', 'its', 'their', 'if', 'available'
   ]);
 
   function tokenize(raw) {
@@ -152,7 +226,6 @@
     qObj.tokens.forEach(function (t) {
       if (low.includes(t)) {
         hits++;
-        // Word-boundary bonus
         const escT = t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
         if (new RegExp('\\b' + escT + '\\b').test(low)) score += weights.word;
         else score += weights.sub;
@@ -160,38 +233,6 @@
     });
     if (qObj.tokens.length > 1 && hits === qObj.tokens.length) score += weights.allMatch;
     return score;
-  }
-
-  function searchModels(qObj) {
-    const E = W.EDU_3D_ENGINE;
-    if (!E || !Array.isArray(E.MODELS)) return [];
-    const out = [];
-    const phrase = qObj.tokens.join(' ');
-    E.MODELS.forEach(function (m) {
-      const aliases = MODEL_ALIASES[m.model_id] || [];
-      let s = 0;
-      s += scoreText(m.name || '', qObj, { phrase: 110, word: 28, sub: 0, allMatch: 60 });
-      s += scoreText(m.desc || '', qObj, { phrase: 45, word: 8, sub: 0, allMatch: 20 });
-      // Match whole aliases (multi-word aliases must match as full phrase, never just "wave" from "half wave"!)
-      const exactAliasHits = aliases.filter(function (a) {
-        if (phrase.length >= 3 && phrase.includes(a)) return true;
-        if (a.includes(' ')) return qObj.raw.includes(a);
-        return qObj.tokens.includes(a);
-      });
-      if (exactAliasHits.length) {
-        s += 60 + exactAliasHits.length * 30;
-      }
-      // Never leak BJT model onto pure MOSFET/CMOS queries
-      if (m.model_id === 'm3d_bjt_npn' && /\b(mosfet|cmos|nmos|pmos|jfet)\b/.test(qObj.raw) && !/\bbjt\b|\bnpn\b|\bpnp\b/.test(qObj.raw)) {
-        s = 0;
-      }
-      if (m.model_id === 'm3d_neural' && /\btransformer\b/.test(qObj.raw) && !/\b(ai|neural|deep|attention|llm|gpt|nlp)\b/.test(qObj.raw)) {
-        s = 0;
-      }
-      if (s >= 45) out.push({ model: m, score: s });
-    });
-    out.sort(function (a, b) { return b.score - a.score; });
-    return out.slice(0, 4);
   }
 
   function tokenMatchRatio(text, qObj) {
@@ -205,12 +246,43 @@
     return hits / qObj.tokens.length;
   }
 
+  function searchModels(qObj) {
+    const E = W.EDU_3D_ENGINE;
+    if (!E || !Array.isArray(E.MODELS)) return [];
+    const out = [];
+    const phrase = qObj.tokens.join(' ');
+    E.MODELS.forEach(function (m) {
+      const aliases = MODEL_ALIASES[m.model_id] || [];
+      let s = 0;
+      s += scoreText(m.name || '', qObj, { phrase: 110, word: 28, sub: 0, allMatch: 60 });
+      s += scoreText(m.desc || '', qObj, { phrase: 45, word: 8, sub: 0, allMatch: 20 });
+      const exactAliasHits = aliases.filter(function (a) {
+        if (phrase.length >= 3 && phrase.includes(a)) return true;
+        if (a.includes(' ')) return qObj.raw.includes(a);
+        return qObj.tokens.includes(a);
+      });
+      if (exactAliasHits.length) {
+        s += 60 + exactAliasHits.length * 30;
+      }
+      if (m.model_id === 'm3d_bjt_npn' && /\b(mosfet|cmos|nmos|pmos|jfet)\b/.test(qObj.raw) && !/\bbjt\b|\bnpn\b|\bpnp\b/.test(qObj.raw)) {
+        s = 0;
+      }
+      if (m.model_id === 'm3d_neural' && /\btransformer\b/.test(qObj.raw) && !/\b(ai|neural|deep|attention|llm|gpt|nlp)\b/.test(qObj.raw)) {
+        s = 0;
+      }
+      if (s >= 45) out.push({ model: m, score: s });
+    });
+    out.sort(function (a, b) { return b.score - a.score; });
+    return out.slice(0, 4);
+  }
+
   function searchAll(query) {
     const qObj = tokenize(query);
     if (!qObj.tokens.length) {
-      return { query: String(query || '').trim(), qObj, topics: [], extras: [], slos: [], models: [], totalBranchesSearched: 0 };
+      return { query: String(query || '').trim(), qObj: qObj, topics: [], extras: [], slos: [], models: [], branches: [], totalHits: 0 };
     }
 
+    const intel = getIntel();
     const bd = typeof W.__v13BookData === 'function' ? W.__v13BookData() : (W.BOOK_DATA || {});
     const meta = courseMetaMap();
     const seenTopicKey = new Set();
@@ -228,10 +300,11 @@
 
         ch.sections.forEach(function (sec, si) {
           if (!sec || !sec.title) return;
-          const allHay = (cm.code + ' ' + cm.name + ' ' + uTitle + ' ' + sec.title + ' ' + (sec.formula || '') + ' ' + (sec.body || ''));
+          const allHay = cm.code + ' ' + cm.name + ' ' + uTitle + ' ' + sec.title + ' ' + (sec.formula || '') + ' ' + (sec.body || '');
           const ratio = tokenMatchRatio(allHay, qObj);
           const titleRatio = tokenMatchRatio(cm.name + ' ' + uTitle + ' ' + sec.title, qObj);
           if (qObj.tokens.length >= 2 && ratio < 0.5 && titleRatio < 0.5) return;
+
           let s = 0;
           s += scoreText(sec.title, qObj, { phrase: 140, word: 38, sub: 8, allMatch: 80 });
           s += scoreText(cm.code + ' ' + cm.name, qObj, { phrase: 110, word: 28, sub: 5, allMatch: 55 });
@@ -239,10 +312,17 @@
           s += scoreText(sec.formula || '', qObj, { phrase: 50, word: 14, sub: 4, allMatch: 15 });
           s += scoreText(sec.body || '', qObj, { phrase: 38, word: 7, sub: 1, allMatch: 20 });
           s += scoreText((sec.steps || []).join(' '), qObj, { phrase: 24, word: 5, sub: 1, allMatch: 8 });
-          s += scoreText((sec.example || ''), qObj, { phrase: 18, word: 4, sub: 1, allMatch: 6 });
+          s += scoreText(sec.example || '', qObj, { phrase: 18, word: 4, sub: 1, allMatch: 6 });
           if (sec.svgRaw) s += 8;
           if (sec.v11) s += 10;
           if (W.TEXTBOOK_CHAPTERS && W.TEXTBOOK_CHAPTERS[cid] && W.TEXTBOOK_CHAPTERS[cid][uk]) s += 20;
+
+          // Silently apply learned user feedback & branch affinity boost/demote
+          const fbBoost = Number(intel.topicBoost[cid + ':' + uk] || 0);
+          s += Math.max(-45, Math.min(35, fbBoost * 10));
+          if (intel.branchScore[cm.branch]) {
+            s += Math.min(10, intel.branchScore[cm.branch] * 1.2);
+          }
 
           if (s >= 28 && ratio > 0) {
             const key = cid + ':' + uk + ':' + si;
@@ -270,7 +350,6 @@
     });
     topics.sort(function (a, b) { return b.score - a.score; });
 
-    // Search TEXTBOOK_EXTRAS (31 courses / 118 units / 190 companion topics)
     const extras = [];
     const tx = W.TEXTBOOK_EXTRAS || {};
     Object.keys(tx).forEach(function (cid) {
@@ -306,13 +385,12 @@
     });
     extras.sort(function (a, b) { return b.score - a.score; });
 
-    // Search V11_OFFICIAL_SYLLABUS SLOs
     const slos = [];
     const syl = W.V11_OFFICIAL_SYLLABUS || {};
     Object.keys(syl).forEach(function (cid) {
       const co = syl[cid];
       if (!co || !co.units) return;
-      const cm = meta[cid] || { id: cid, code: (co.code || cid.toUpperCase()), name: (co.name || cid.toUpperCase()), branch: 'EC' };
+      const cm = meta[cid] || { id: cid, code: co.code || cid.toUpperCase(), name: co.name || cid.toUpperCase(), branch: 'EC' };
       Object.keys(co.units).forEach(function (uk) {
         const u = co.units[uk];
         const unitIdx = Math.max(0, (parseInt(String(uk).replace(/\D/g, ''), 10) || 1) - 1);
@@ -341,9 +419,7 @@
     });
     slos.sort(function (a, b) { return b.score - a.score; });
 
-    // Search all 30 physical 3D models
     const models = searchModels(qObj);
-
     const branchSet = new Set();
     topics.forEach(function (t) { branchSet.add(t.branch); });
     extras.forEach(function (t) { branchSet.add(t.branch); });
@@ -361,6 +437,356 @@
     };
   }
 
+  /* ---------------- Passive Telemetry & Implicit Feedback ---------------- */
+  let lastSearchTs = 0;
+  let lastSearchQ = '';
+  let lastDwellStart = 0;
+  let lastDwellQ = '';
+  let lastDwellSid = '';
+  let lastDwellBranch = '';
+
+  function flushDwell() {
+    if (!lastDwellStart || !lastDwellQ) return;
+    const secs = Math.round((Date.now() - lastDwellStart) / 1000);
+    lastDwellStart = 0;
+    if (secs >= 20 && secs < 1800) {
+      const intel = getIntel();
+      intel.events.unshift({ type: 'dwell', q: lastDwellQ, sid: lastDwellSid, branch: lastDwellBranch, val: secs, ts: Date.now() });
+      if (lastDwellSid) intel.topicBoost[lastDwellSid] = (intel.topicBoost[lastDwellSid] || 0) + 0.5;
+      saveIntel(intel);
+    }
+  }
+
+  function recordSearch(res) {
+    if (!res || !res.query || res.query.length < 2) return;
+    const now = Date.now();
+    const hour = new Date(now).getHours();
+    const primary = res.topics[0] || null;
+    const hasSvg = !!(primary && (primary.sec.svgRaw || primary.sec.svg));
+    const has3d = res.models.length > 0;
+    const reformulated = !!(lastSearchQ && lastSearchQ.toLowerCase() !== res.query.toLowerCase() && (now - lastSearchTs) < 60000);
+
+    const intel = getIntel();
+    // Deduplicate immediate duplicate re-renders of the exact same search from lazy branch reload
+    const head = intel.searches[0];
+    if (head && head.q.toLowerCase() === res.query.toLowerCase() && (now - head.ts) < 15000) {
+      head.hits = res.totalHits;
+      head.branches = res.branches;
+      head.topSid = primary ? primary.sid : '';
+      head.topUk = primary ? primary.uk : '';
+      head.topTitle = primary ? primary.sec.title : '';
+      head.hasSvg = hasSvg;
+      head.has3d = has3d;
+      saveIntel(intel);
+      return;
+    }
+
+    intel.searches.unshift({
+      q: res.query,
+      tokens: res.qObj.tokens,
+      ts: now,
+      hour: hour,
+      hits: res.totalHits,
+      branches: res.branches,
+      topSid: primary ? primary.sid : '',
+      topUk: primary ? primary.uk : '',
+      topTitle: primary ? primary.sec.title : '',
+      hasSvg: hasSvg,
+      has3d: has3d,
+      reformulatedFrom: reformulated ? lastSearchQ : ''
+    });
+
+    res.qObj.tokens.forEach(function (t) {
+      intel.keywordScore[t] = (intel.keywordScore[t] || 0) + 1;
+    });
+    res.branches.forEach(function (br) {
+      intel.branchScore[br] = (intel.branchScore[br] || 0) + 1;
+    });
+    saveIntel(intel);
+
+    // Silent auto-feedback gap detection (zero nagging!)
+    if (res.totalHits === 0) {
+      addGap('missing_topic', res.query, res.query, 'Returned 0 local syllabus matches — add topic coverage');
+    } else {
+      if (reformulated) {
+        addGap('reformulated', lastSearchQ, lastSearchQ, 'User quickly refined query to "' + res.query + '" — improve ranking/clarity');
+      }
+      if (!has3d && /\b(circuit|diode|motor|rectifier|amplifier|transistor|transformer|beam|engine|turbine|pump|cycle|wave|antenna|filter|sensor)\b/i.test(res.query)) {
+        addGap('needs_3d', res.query, res.query, 'Searched a physical/circuit topic without a mapped 3D simulation');
+      }
+    }
+
+    lastSearchTs = now;
+    lastSearchQ = res.query;
+    lastDwellStart = now;
+    lastDwellQ = res.query;
+    lastDwellSid = primary ? (primary.sid + ':' + primary.uk) : '';
+    lastDwellBranch = primary ? primary.branch : '';
+  }
+
+  function recordEvent(type, info) {
+    const intel = getIntel();
+    const d = info || {};
+    intel.events.unshift({
+      type: type,
+      q: d.q || STATE.query || '',
+      sid: d.sid || '',
+      branch: d.branch || '',
+      val: d.val || 1,
+      ts: Date.now()
+    });
+    if (d.sid && (type === 'open_book' || type === 'open_3d' || type === 'expand_qa')) {
+      intel.topicBoost[d.sid] = (intel.topicBoost[d.sid] || 0) + 1;
+    }
+    if (type === 'ask_ai' && (d.q || STATE.query)) {
+      addGap('needs_depth', d.q || STATE.query, d.q || STATE.query, 'User requested Live AI expansion — expand local textbook depth');
+    }
+    saveIntel(intel);
+  }
+
+  /* ---------------- Pattern Analysis Engine ---------------- */
+  function analyzePatterns() {
+    const intel = getIntel();
+    const fb = getFeedback();
+    const searches = intel.searches || [];
+    const events = intel.events || [];
+    const now = Date.now();
+
+    const uniqueQueries = new Set(searches.map(function (s) { return String(s.q || '').toLowerCase(); }));
+    const repeatCount = Math.max(0, searches.length - uniqueQueries.size);
+
+    // Top keywords
+    const kwRows = Object.keys(intel.keywordScore || {})
+      .map(function (k) { return { k: k, n: intel.keywordScore[k] }; })
+      .sort(function (a, b) { return b.n - a.n; })
+      .slice(0, 6);
+    const maxKw = kwRows.length ? kwRows[0].n : 1;
+
+    // Branch split
+    const brEntries = Object.keys(intel.branchScore || {})
+      .filter(function (b) { return b && b !== 'C-24'; })
+      .map(function (b) { return { b: b, n: intel.branchScore[b] }; })
+      .sort(function (a, b) { return b.n - a.n; })
+      .slice(0, 4);
+    const brTotal = brEntries.reduce(function (acc, x) { return acc + x.n; }, 0) || 1;
+
+    // Active study time window
+    let studyRhythm = 'No sessions yet';
+    if (searches.length) {
+      const buckets = { Morning: 0, Afternoon: 0, Evening: 0, Night: 0 };
+      searches.forEach(function (s) {
+        const h = typeof s.hour === 'number' ? s.hour : new Date(s.ts || now).getHours();
+        if (h >= 5 && h < 12) buckets.Morning++;
+        else if (h >= 12 && h < 17) buckets.Afternoon++;
+        else if (h >= 17 && h < 22) buckets.Evening++;
+        else buckets.Night++;
+      });
+      const topBucket = Object.keys(buckets).sort(function (a, b) { return buckets[b] - buckets[a]; })[0];
+      const windowLbl = {
+        Morning: 'Morning learner (05:00–12:00)',
+        Afternoon: 'Afternoon learner (12:00–17:00)',
+        Evening: 'Evening learner (17:00–22:00)',
+        Night: 'Night-owl learner (22:00–05:00)'
+      }[topBucket];
+      studyRhythm = windowLbl;
+    }
+
+    // Learning style inference from implicit actions
+    const countEv = function (t) { return events.filter(function (e) { return e.type === t; }).length; };
+    const c3d = countEv('open_3d');
+    const cBook = countEv('open_book');
+    const cQa = countEv('expand_qa');
+    const cAi = countEv('ask_ai');
+    const cCirc = searches.filter(function (s) { return s.hasSvg; }).length;
+    let style = 'Exploring';
+    if (searches.length >= 1) {
+      if (c3d > 0 && c3d >= cQa) style = '3D Visual Learner';
+      else if (cQa > 0 && cQa >= cBook) style = 'Exam Q&A Focused';
+      else if (cAi > 0) style = 'Deep-Dive Curious';
+      else if (cBook > 0) style = 'Structured Textbook Reader';
+      else if (cCirc >= Math.ceil(searches.length * 0.5)) style = 'Circuit & Diagram Focused';
+      else style = 'Concept Explorer';
+    }
+
+    // Feedback stats
+    const helpful = fb.entries.filter(function (e) { return e.rating > 0; }).length;
+    const needsMore = fb.entries.filter(function (e) { return e.rating < 0; }).length;
+    const zeroHit = searches.filter(function (s) { return s.hits === 0; }).length;
+    const reformulations = searches.filter(function (s) { return !!s.reformulatedFrom; }).length;
+
+    // Auto-detected future update backlog (sorted by frequency & recency)
+    const upgrades = Object.values(fb.gaps || {})
+      .sort(function (a, b) { return (b.count - a.count) || (b.lastTs - a.lastTs); })
+      .slice(0, 6);
+
+    return {
+      totalSearches: searches.length,
+      uniqueTopics: uniqueQueries.size,
+      repeatCount: repeatCount,
+      keywords: kwRows.map(function (x) { return { k: x.k, n: x.n, pct: Math.round((x.n / maxKw) * 100) }; }),
+      branches: brEntries.map(function (x) { return { b: x.b, n: x.n, pct: Math.round((x.n / brTotal) * 100) }; }),
+      studyRhythm: studyRhythm,
+      style: style,
+      helpful: helpful,
+      needsMore: needsMore,
+      zeroHit: zeroHit,
+      reformulations: reformulations,
+      upgrades: upgrades,
+      recentSearches: searches.slice(0, 5)
+    };
+  }
+
+  /* ---------------- Personalized Recommendation Engine ---------------- */
+  const COLD_START_BY_BRANCH = {
+    EC: [
+      { q: 'PN Junction Diode', tag: 'Core EC-106 · SVG + 3D' },
+      { q: 'Half-Wave Rectifier', tag: 'High-Yield · Circuit + 3D' },
+      { q: 'CMOS Fabrication', tag: 'EC-406 Full Chapter · 4 SVGs + 3D' },
+      { q: 'BJT CE Amplifier', tag: 'Classic Exam Topic · 3D' },
+      { q: '8051 Microcontroller', tag: 'EC-402 Core · 3D' },
+      { q: 'Optical Fiber', tag: 'EC-502 · SVG + 3D' }
+    ],
+    EE: [
+      { q: 'Transformer', tag: 'Core EE-402 · Circuit + 3D' },
+      { q: 'Three-Phase Power', tag: 'EE-302 High-Yield' },
+      { q: 'Half-Wave Rectifier', tag: 'EE-305 · Circuit + 3D' },
+      { q: 'PN Junction Diode', tag: 'EE-105 · SVG + 3D' }
+    ],
+    ME: [
+      { q: 'Carnot Cycle', tag: 'ME-303 Core · Diagram' },
+      { q: 'Mohr Circle', tag: 'ME-302 / CE · Diagram' },
+      { q: 'Simple Harmonic', tag: 'Physics · 3D Oscillator' },
+      { q: 'Transformer', tag: 'Basics · 3D' }
+    ],
+    CE: [
+      { q: 'Mohr Circle', tag: 'CE-405 High-Yield · Diagram' },
+      { q: 'Limit State Method', tag: 'CE-403 RCC Core' },
+      { q: 'Conjugate Beam', tag: 'CE-302 Structural' },
+      { q: 'Vector Cross Product', tag: 'Foundation · 3D' }
+    ],
+    CS: [
+      { q: 'Shannon Capacity', tag: 'Networking Core' },
+      { q: 'Cache Mapping', tag: 'CS-302 Architecture' },
+      { q: 'AVL Tree', tag: 'CS-303 Data Structures' },
+      { q: 'K-Map', tag: 'Digital Logic · 3D Cube' }
+    ],
+    AI: [
+      { q: 'Neural Network', tag: 'Deep Learning · 3D MLP' },
+      { q: 'A* Heuristic', tag: 'AI-405 Search Core' },
+      { q: 'Self-Attention', tag: 'AI-503 Transformers' },
+      { q: 'Python Programming', tag: 'CS-403 Core' }
+    ]
+  };
+
+  function computeRecommendations() {
+    const intel = getIntel();
+    const activeBranch = (W.T4_CTX && W.T4_CTX.branch) || 'EC';
+    const searches = intel.searches || [];
+
+    if (!searches.length) {
+      const pool = COLD_START_BY_BRANCH[activeBranch] || COLD_START_BY_BRANCH.EC;
+      return {
+        personalized: false,
+        note: 'Starter picks for ' + activeBranch + ' — adapts automatically to your searches & feedback.',
+        items: pool.slice(0, 6).map(function (it) {
+          return { query: it.q, title: it.q, reason: it.tag, badge: activeBranch };
+        })
+      };
+    }
+
+    const out = [];
+    const seen = new Set();
+    const searchedLow = new Set(searches.map(function (s) { return s.q.toLowerCase(); }));
+    const pushRec = function (query, title, reason, badge, score) {
+      const k = String(query || '').toLowerCase().trim();
+      if (!k || seen.has(k)) return;
+      seen.add(k);
+      out.push({ query: query, title: title || query, reason: reason, badge: badge || activeBranch, score: score || 0 });
+    };
+
+    // 1. Revisit topics searched multiple times (struggle / revision signal)
+    const freq = {};
+    searches.forEach(function (s) {
+      const k = s.q.toLowerCase();
+      freq[k] = (freq[k] || { q: s.q, n: 0, title: s.topTitle || s.q, br: (s.branches && s.branches[0]) || activeBranch });
+      freq[k].n += 1;
+    });
+    Object.values(freq).filter(function (x) { return x.n >= 2; })
+      .sort(function (a, b) { return b.n - a.n; })
+      .slice(0, 2)
+      .forEach(function (x) {
+        pushRec(x.q, x.title, 'Revisit · searched ' + x.n + '×', x.br, 95 + x.n);
+      });
+
+    // 2. Next logical unit in the student's most-engaged course
+    const bd = typeof W.__v13BookData === 'function' ? W.__v13BookData() : (W.BOOK_DATA || {});
+    const meta = courseMetaMap();
+    const recentWithCourse = searches.find(function (s) { return s.topSid && s.topUk; });
+    if (recentWithCourse && bd[recentWithCourse.topSid]) {
+      const curNum = parseInt(String(recentWithCourse.topUk).replace(/\D/g, ''), 10) || 1;
+      const nextUk = 'u' + (curNum + 1);
+      const nextCh = bd[recentWithCourse.topSid][nextUk];
+      if (nextCh && nextCh.sections && nextCh.sections[0]) {
+        const cm = meta[recentWithCourse.topSid] || { code: recentWithCourse.topSid.toUpperCase(), branch: activeBranch };
+        const nt = String(nextCh.sections[0].title || nextCh.title || '').replace(/^\d+(?:\.\d+)*\.?\s*/, '');
+        pushRec(nt, nt, 'Next step in ' + cm.code + ' (Unit ' + (curNum + 1) + ')', cm.branch, 92);
+      }
+    }
+
+    // 3. Unexplored topics matching the student's strongest keywords & feedback boosts
+    const topKeywords = Object.keys(intel.keywordScore || {})
+      .sort(function (a, b) { return intel.keywordScore[b] - intel.keywordScore[a]; })
+      .slice(0, 4);
+    if (topKeywords.length) {
+      const topBr = Object.keys(intel.branchScore || {}).sort(function (a, b) { return intel.branchScore[b] - intel.branchScore[a]; })[0] || activeBranch;
+      const cands = [];
+      Object.keys(bd || {}).forEach(function (cid) {
+        const cm = meta[cid];
+        if (!cm) return;
+        Object.keys(bd[cid] || {}).forEach(function (uk) {
+          const ch = bd[cid][uk];
+          if (!ch || !Array.isArray(ch.sections)) return;
+          ch.sections.slice(0, 2).forEach(function (sec) {
+            const cleanT = String(sec.title || '').replace(/^\d+(?:\.\d+)*\.?\s*/, '').trim();
+            if (!cleanT || searchedLow.has(cleanT.toLowerCase())) return;
+            const hay = (cleanT + ' ' + (sec.body || '').slice(0, 240)).toLowerCase();
+            let sc = 0;
+            let hitKw = '';
+            topKeywords.forEach(function (kw, idx) {
+              if (hay.includes(kw)) {
+                sc += (20 - idx * 3);
+                if (!hitKw) hitKw = kw;
+              }
+            });
+            if (cm.branch === topBr) sc += 8;
+            if (sec.svgRaw) sc += 6;
+            const boost = Number(intel.topicBoost[cid + ':' + uk] || 0);
+            if (boost < 0) sc -= 20;
+            if (sc >= 14) {
+              cands.push({ q: cleanT, title: cleanT, reason: 'Because you searched “' + hitKw + '”', badge: cm.code, score: sc });
+            }
+          });
+        });
+      });
+      cands.sort(function (a, b) { return b.score - a.score; });
+      cands.slice(0, 3).forEach(function (c) { pushRec(c.q, c.title, c.reason, c.badge, c.score); });
+    }
+
+    // 4. Fill remaining slots with high-yield unexplored 3D/circuit picks from active branch
+    const branchPool = COLD_START_BY_BRANCH[activeBranch] || COLD_START_BY_BRANCH.EC;
+    branchPool.forEach(function (it) {
+      if (out.length < 6 && !searchedLow.has(it.q.toLowerCase())) {
+        pushRec(it.q, it.q, it.tag, activeBranch, 10);
+      }
+    });
+
+    return {
+      personalized: true,
+      note: 'Adapted from your ' + searches.length + ' search' + (searches.length === 1 ? '' : 'es') + ' & silent feedback — stored locally on this device.',
+      items: out.slice(0, 6)
+    };
+  }
+
   /* ---------------- Studio state ---------------- */
   const STATE = {
     query: '',
@@ -371,25 +797,10 @@
     aiSource: '',
     aiLoading: false,
     loadingAllBranches: false,
-    branchesLoaded: false
+    branchesLoaded: false,
+    fbGiven: {}   // { 'query|sid': { rating, tag } }
   };
 
-  const QUICK_TOPICS = [
-    'PN Junction Diode',
-    'Half-Wave Rectifier',
-    'CMOS Fabrication',
-    'BJT CE Amplifier',
-    'Transformer',
-    '4-Band Resistor',
-    '8051 Microcontroller',
-    'Optical Fiber',
-    'Three-Phase Power',
-    'Mohr’s Circle',
-    'Carnot Cycle',
-    'Shannon Capacity'
-  ];
-
-  /* ---------------- Build matching V21 circuit/diagram HTML safely ---------------- */
   function buildCircuitHtml(query, primaryTopic) {
     if (typeof W.V21_TOPIC !== 'function') return { html: '', has3dStage: false, hasSvg: false };
     const ctx = primaryTopic
@@ -399,11 +810,7 @@
           body: (primaryTopic.sec.body || '') + ' ' + query,
           formula: primaryTopic.sec.formula || ''
         }
-      : {
-          sid: '',
-          title: query,
-          body: query
-        };
+      : { sid: '', title: query, body: query };
     let v21Html = '';
     try {
       v21Html = W.V21_TOPIC(ctx) || '';
@@ -413,7 +820,6 @@
     } catch (_) {
       v21Html = '';
     }
-    // Check direct inline SVG / V11 SVG attached to the primary section
     let primarySvg = '';
     if (primaryTopic && primaryTopic.sec) {
       if (primaryTopic.sec.svgRaw) {
@@ -434,7 +840,6 @@
     };
   }
 
-  /* ---------------- Collect relevant Q&As & flashcards across matches ---------------- */
   function collectQa(res, primary) {
     const out = [];
     const seen = new Set();
@@ -462,14 +867,119 @@
     return out.slice(0, 8);
   }
 
-  /* ---------------- Render the full Studio results HTML ---------------- */
+  /* ---------------- Render Personalized Recommendations + Pattern Analytics ---------------- */
+  function renderIntelPanel(hostId) {
+    const host = document.getElementById(hostId || 'tsIntelHost');
+    if (!host) return;
+    const recs = computeRecommendations();
+    const pat = analyzePatterns();
+
+    const recCardsHtml = recs.items.map(function (it) {
+      const safeQ = esc(String(it.query || '').replace(/[\\'"\r\n]/g, ' ').trim());
+      return '<button type="button" class="ts-rec-card" data-on-click="topicStudioPickRec(\'' + safeQ + '\',\'tsInlineResults\')">' +
+        '<span class="ts-rec-badge">' + esc(it.badge) + '</span>' +
+        '<b class="ts-rec-title">' + esc(it.title) + '</b>' +
+        '<span class="ts-rec-why">' + esc(it.reason) + '</span>' +
+      '</button>';
+    }).join('');
+
+    const kwHtml = pat.keywords.length
+      ? pat.keywords.map(function (x) {
+          return '<div class="ts-bar-row">' +
+            '<span class="ts-bar-lbl">' + esc(x.k) + '</span>' +
+            '<span class="ts-bar-track"><span class="ts-bar-fill" style="width:' + x.pct + '%"></span></span>' +
+            '<span class="ts-bar-val">' + x.n + '×</span>' +
+          '</div>';
+        }).join('')
+      : '<p class="ts-muted">Search a few topics to see your top keywords and focus trends.</p>';
+
+    const brHtml = pat.branches.length
+      ? '<div class="ts-br-chips">' + pat.branches.map(function (x) {
+          return '<span class="ts-br-chip"><strong>' + esc(x.b) + '</strong> ' + x.pct + '%</span>';
+        }).join('') + '</div>'
+      : '';
+
+    const upgradesHtml = pat.upgrades.length
+      ? '<ul class="ts-upg-list">' + pat.upgrades.map(function (u) {
+          const typeLabel = {
+            missing_topic: 'Missing Topic',
+            needs_3d: 'Needs 3D Sim',
+            needs_depth: 'Needs More Depth',
+            needs_circuit: 'Needs Circuit',
+            wrong_match: 'Fix Ranking',
+            reformulated: 'Query Refined',
+            user_flag: 'User Pulse'
+          }[u.type] || 'Update Idea';
+          return '<li><span class="ts-upg-tag">' + esc(typeLabel) + '</span> ' +
+            '<strong>' + esc(u.label) + '</strong>' +
+            '<span class="ts-upg-meta">(' + u.count + '× · ' + esc(u.reason || 'queued') + ')</span></li>';
+        }).join('') + '</ul>'
+      : '<p class="ts-muted">No gaps detected yet. As you search, reformulate queries, or leave optional 1-tap feedback, future update priorities appear here automatically — with zero popups.</p>';
+
+    host.innerHTML =
+      '<div class="ts-intel-wrap">' +
+        '<section class="ts-intel-sec">' +
+          '<div class="ts-intel-hd">' +
+            '<h3>✨ Recommended For You</h3>' +
+            '<span class="ts-intel-sub">' + esc(recs.note) + '</span>' +
+          '</div>' +
+          '<div class="ts-rec-grid">' + recCardsHtml + '</div>' +
+        '</section>' +
+
+        '<div class="ts-intel-grid2">' +
+          '<section class="ts-intel-card">' +
+            '<div class="ts-intel-hd"><h3>📊 Your Search Patterns</h3><span class="ts-badge">' + esc(pat.style) + '</span></div>' +
+            '<div class="ts-stat-strip">' +
+              '<div><b>' + pat.totalSearches + '</b><span>Searches</span></div>' +
+              '<div><b>' + pat.uniqueTopics + '</b><span>Unique</span></div>' +
+              '<div><b>' + pat.repeatCount + '</b><span>Revisits</span></div>' +
+              '<div><b>' + (pat.helpful + pat.needsMore) + '</b><span>Pulses</span></div>' +
+            '</div>' +
+            '<div class="ts-subhd">Top Searched Keywords</div>' +
+            kwHtml +
+            (brHtml ? '<div class="ts-subhd">Branch Affinity</div>' + brHtml : '') +
+            '<div class="ts-rhythm">🕒 ' + esc(pat.studyRhythm) + '</div>' +
+          '</section>' +
+
+          '<section class="ts-intel-card">' +
+            '<div class="ts-intel-hd"><h3>🔄 Auto-Feedback &amp; Future Update Queue</h3><span class="ts-tag-muted">Private · Local</span></div>' +
+            '<div class="ts-fb-summary">' +
+              '<span>👍 <strong>' + pat.helpful + '</strong> helpful</span>' +
+              '<span>👎 <strong>' + pat.needsMore + '</strong> flagged</span>' +
+              '<span>🕳️ <strong>' + pat.zeroHit + '</strong> 0-hit gaps</span>' +
+              '<span>↻ <strong>' + pat.reformulations + '</strong> refined</span>' +
+            '</div>' +
+            upgradesHtml +
+            '<div class="ts-intel-foot">' +
+              '<button type="button" class="btn btn-sm" data-on-click="topicStudioExportFeedback()">↓ Export Update Log (JSON)</button>' +
+              '<button type="button" class="btn btn-sm" data-on-click="topicStudioResetIntel()">↺ Reset Local Data</button>' +
+            '</div>' +
+            '<p class="ts-priv-note">Quietly learns from your searches &amp; optional 1-tap pulses — never interrupts with popups and never sends data off your device.</p>' +
+          '</section>' +
+        '</div>' +
+      '</div>';
+  }
+
+  /* ---------------- Render the 5-step Universal Topic Studio Results ---------------- */
   function renderStudioBody(targetId) {
     const box = document.getElementById(targetId);
     if (!box) return;
     const res = STATE.results;
+    const intelHost = document.getElementById('tsIntelHost');
+
     if (!res || !res.query) {
       box.innerHTML = '';
+      if (intelHost && targetId === 'tsInlineResults') {
+        intelHost.style.display = 'block';
+        renderIntelPanel('tsIntelHost');
+      }
       return;
+    }
+
+    // Keep landing screen clean: show results prominently, refresh compact insights right underneath
+    if (intelHost && targetId === 'tsInlineResults') {
+      intelHost.style.display = 'block';
+      renderIntelPanel('tsIntelHost');
     }
 
     if (!res.totalHits && !STATE.aiText) {
@@ -479,9 +989,9 @@
       box.innerHTML = '<div class="ts-card ts-empty">' +
         '<h3>No exact syllabus match found for “' + esc(res.query) + '”</h3>' +
         loadingNote +
-        '<p class="ts-p">You can still get a complete step-by-step explanation using Live AI Tutor, or try one of the quick engineering topics below.</p>' +
-        '<div class="ts-actions">' +
-          '<button type="button" class="btn btn-primary" data-on-click="topicStudioAskAi(\'' + esc(targetId) + '\')">🤖 Explain “' + esc(res.query) + '” with Live AI</button>' +
+        '<p class="ts-p">This gap has been quietly logged to your Future Update Queue so we know what to add next. You can expand right now with Live AI Tutor.</p>' +
+        '<div class="ts-actions" style="justify-content:center">' +
+          '<button type="button" class="btn btn-primary" data-on-click="topicStudioAskAi(\'' + esc(targetId) + '\')">🤖 Explain with Live AI</button>' +
           '<button type="button" class="btn" data-on-click="topicStudioClear(\'' + esc(targetId) + '\')">Clear Search</button>' +
         '</div>' +
       '</div>';
@@ -496,10 +1006,8 @@
       ? (res.models.find(function (x) { return x.model.model_id === STATE.activeModelId; }) || res.models[0]).model
       : null;
     const qas = collectQa(res, primary);
-
     const stageId = 'ts3dStage_' + targetId.replace(/[^a-zA-Z0-9_]/g, '');
 
-    /* Cross-branch / multi-source match pills */
     const switchPills = res.topics.slice(0, 8).map(function (t, i) {
       const active = i === STATE.activeTopicIdx;
       return '<button type="button" class="ts-pill ' + (active ? 'active' : '') + '" data-on-click="topicStudioPickTopic(' + i + ',\'' + esc(targetId) + '\')">' +
@@ -508,7 +1016,6 @@
       '</button>';
     }).join('');
 
-    /* Step 1 — Intuition & Overview */
     const step1Html =
       '<div class="ts-step">' +
         '<div class="ts-step-hd"><span class="ts-step-num">1</span><h3>What It Is &amp; Everyday Intuition</h3></div>' +
@@ -525,7 +1032,6 @@
           : '') +
       '</div>';
 
-    /* Step 2 — Full Step-by-Step Explanation, Formulas, Tables & Worked Example */
     const extraTablesHtml = (primary && Array.isArray(primary.sec.tables))
       ? primary.sec.tables.map(function (tb) {
           return (tb && tb.title ? '<div class="ts-subhd">' + esc(tb.title) + '</div>' : '') + tblHtml(tb.rows || tb);
@@ -571,11 +1077,10 @@
           : (know && know.parts
               ? '<ul class="ts-list">' + know.parts.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul>' +
                 (know.trick ? '<div class="ts-warn"><strong>💡 Key Trick:</strong> ' + esc(know.trick) + '</div>' : '')
-              : '<p class="ts-p">No deep lesson section matched directly. Review the matching SLOs &amp; companion topics below, or expand with Live AI.</p>')) +
+              : '<p class="ts-p">No deep lesson section matched directly. Review matching SLOs &amp; companion topics below, or expand with Live AI.</p>')) +
         matchingExtrasHtml +
       '</div>';
 
-    /* Step 3 — 2D Circuit Schematic & Diagrams */
     const asciiFallback = (!circuit.hasSvg && know && know.ascii)
       ? '<div class="ts-subhd">Block / Schematic Sketch</div><pre class="ts-code ts-ascii">' + esc(know.ascii) + '</pre>'
       : '';
@@ -586,10 +1091,9 @@
         '</div>' +
         (circuit.html
           ? '<div class="ts-circuit-host">' + circuit.html + '</div>'
-          : (asciiFallback || '<div class="ts-none">No circuit schematic applies directly to “' + esc(res.query) + '” — keeping this page accurate with zero unrelated diagrams. Try searching a circuit topic (e.g. <em>PN Junction Diode</em>, <em>Half-Wave Rectifier</em>, <em>BJT CE Amplifier</em>, or <em>Transformer</em>) to see full schematics &amp; simulations.</div>')) +
+          : (asciiFallback || '<div class="ts-none">No circuit schematic applies directly to “' + esc(res.query) + '” — keeping results accurate with zero unrelated diagrams.</div>')) +
       '</div>';
 
-    /* Step 4 — Interactive 3D Simulation */
     const modelTabs = res.models.length > 1
       ? '<div class="ts-pill-row">' + res.models.map(function (entry) {
           const m = entry.model;
@@ -607,13 +1111,12 @@
         '</div>' +
         (has3dModels
           ? modelTabs + previewHtml +
-            (circuit.has3dStage ? '<p class="ts-muted">Tip: A live interactive 3D circuit stage is also embedded in Step 3 above (drag to rotate, scroll/buttons to zoom).</p>' : '')
+            (circuit.has3dStage ? '<p class="ts-muted">Tip: A live interactive 3D circuit stage is also embedded in Step 3 above.</p>' : '')
           : (circuit.has3dStage
-              ? '<div class="ts-none">Interactive 3D circuit view is rendered right inside <strong>Step 3</strong> above — drag to rotate, spin, or inspect every component.</div>'
+              ? '<div class="ts-none">Interactive 3D circuit view is rendered right inside <strong>Step 3</strong> above.</div>'
               : '<div class="ts-none">No physical 3D simulation exists for “' + esc(res.query) + '” yet — we never substitute an unrelated 3D model.</div>')) +
       '</div>';
 
-    /* Step 5 — Exam Q&As, Quick Self-Check, Live AI & ALL Related Results */
     const qaHtml = qas.length
       ? '<div class="ts-qa-list">' + qas.map(function (qa) {
           return '<details class="ts-qa"><summary>' +
@@ -668,9 +1171,29 @@
         qaHtml + checkHtml + relatedTopicsHtml + slosHtml +
       '</div>';
 
-    /* Final HTML shell */
+    // Quiet, non-blocking inline feedback pulse (zero popups!)
+    const fbKey = res.query.toLowerCase() + '|' + (primary ? primary.sid + ':' + primary.uk : '');
+    const fbState = STATE.fbGiven[fbKey] || null;
+    const pulseHtml = fbState
+      ? (fbState.rating > 0
+          ? '<div class="ts-pulse done"><span>✓ Saved — future recommendations will prioritize topics like this.</span></div>'
+          : '<div class="ts-pulse done"><span>✓ Quietly logged for future updates. Optional: what was missing?</span>' +
+            '<div class="ts-pulse-tags">' +
+              ['Needs 3D', 'More detail', 'Needs circuit', 'Wrong match'].map(function (tg) {
+                const act = fbState.tag === tg;
+                return '<button type="button" class="ts-chip ' + (act ? 'active' : '') + '" data-on-click="topicStudioPulseTag(\'' + esc(tg) + '\',\'' + esc(targetId) + '\')">' + esc(tg) + '</button>';
+              }).join('') +
+            '</div></div>')
+      : '<div class="ts-pulse">' +
+          '<span class="ts-muted">Optional silent pulse (never interrupts):</span>' +
+          '<div class="ts-pulse-btns">' +
+            '<button type="button" class="ts-pulse-btn" data-on-click="topicStudioPulse(1,\'' + esc(targetId) + '\')">👍 Helpful</button>' +
+            '<button type="button" class="ts-pulse-btn" data-on-click="topicStudioPulse(-1,\'' + esc(targetId) + '\')">👎 Needs more</button>' +
+          '</div>' +
+        '</div>';
+
     const openBookBtn = primary
-      ? '<button type="button" class="btn btn-sm btn-primary" data-on-click="v14OpenTopic(\'' + esc(primary.sid) + '\',' + primary.unitIdx + ',' + primary.si + ');topicStudioCloseModal()">📖 Open Full Unit in Book →</button>'
+      ? '<button type="button" class="btn btn-sm btn-primary" data-on-click="topicStudioOpenBook(\'' + esc(primary.sid) + '\',' + primary.unitIdx + ',' + primary.si + ')">📖 Open Full Unit in Book →</button>'
       : '';
 
     box.innerHTML =
@@ -700,15 +1223,14 @@
         step3Html +
         step4Html +
         step5Html +
+        pulseHtml +
       '</div>';
 
-    // Bind V21 interactive zoom/pan/simulation controls safely
     try { if (typeof W.v21Bind === 'function') W.v21Bind(box); } catch (_) {}
     try { if (typeof W.v21FigBind === 'function') W.v21FigBind(box); } catch (_) {}
     try { if (typeof W.v21SimBoot === 'function') W.v21SimBoot(box); } catch (_) {}
     try { if (typeof W.v21Boot === 'function') W.v21Boot(); } catch (_) {}
 
-    // Auto-mount the top 3D model when a real canvas browser environment is present
     if (activeModel && W.EDU_3D_ENGINE && typeof W.EDU_3D_ENGINE.mount === 'function') {
       setTimeout(function () {
         const el = document.getElementById(stageId);
@@ -742,7 +1264,7 @@
     const q = String(query || '').trim();
     const tid = targetId || 'tsInlineResults';
     if (!q) { W.topicStudioClear(tid); return; }
-    // Sync inputs
+    flushDwell();
     ['tsHomeInput', 'tsModalInput'].forEach(function (id) {
       const inp = document.getElementById(id);
       if (inp && inp.value !== q) inp.value = q;
@@ -754,17 +1276,15 @@
     STATE.aiSource = '';
     STATE.aiLoading = false;
     STATE.results = searchAll(q);
+    recordSearch(STATE.results);
     renderStudioBody(tid);
     ensureAllBranchesLoaded(function () {
       if (STATE.query === q) {
         STATE.results = searchAll(q);
+        recordSearch(STATE.results);
         renderStudioBody(tid);
       }
     });
-    const el = document.getElementById(tid);
-    if (el && typeof el.scrollIntoView === 'function') {
-      try { el.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (_) {}
-    }
   };
 
   W.topicStudioRunFromInput = function (inputId, targetId) {
@@ -773,23 +1293,72 @@
     W.topicStudioSearch(inp.value, targetId);
   };
 
+  W.topicStudioPickRec = function (topic, targetId) {
+    recordEvent('rec_click', { q: topic });
+    W.topicStudioSearch(topic, targetId || 'tsInlineResults');
+  };
+
   W.topicStudioQuick = function (topic, targetId) {
-    const tid = targetId || 'tsInlineResults';
-    W.topicStudioSearch(topic, tid);
+    W.topicStudioSearch(topic, targetId || 'tsInlineResults');
   };
 
   W.topicStudioPickTopic = function (idx, targetId) {
     STATE.activeTopicIdx = Number(idx) || 0;
     STATE.activeModelId = '';
+    const t = STATE.results && STATE.results.topics[STATE.activeTopicIdx];
+    if (t) recordEvent('view_topic', { q: STATE.query, sid: t.sid + ':' + t.uk, branch: t.branch });
     renderStudioBody(targetId || 'tsInlineResults');
   };
 
   W.topicStudioPickModel = function (modelId, targetId) {
     STATE.activeModelId = modelId || '';
+    const primary = STATE.results && STATE.results.topics[STATE.activeTopicIdx];
+    recordEvent('open_3d', { q: STATE.query, sid: primary ? primary.sid + ':' + primary.uk : '', branch: primary ? primary.branch : '' });
+    renderStudioBody(targetId || 'tsInlineResults');
+  };
+
+  W.topicStudioPulse = function (rating, targetId) {
+    const res = STATE.results;
+    if (!res || !res.query) return;
+    const primary = res.topics[STATE.activeTopicIdx] || res.topics[0] || null;
+    const sid = primary ? (primary.sid + ':' + primary.uk) : '';
+    const fbKey = res.query.toLowerCase() + '|' + sid;
+    const r = Number(rating) > 0 ? 1 : -1;
+    STATE.fbGiven[fbKey] = { rating: r, tag: '' };
+
+    const fb = getFeedback();
+    fb.entries.unshift({ q: res.query, sid: primary ? primary.sid : '', uk: primary ? primary.uk : '', title: primary ? primary.sec.title : res.query, rating: r, tag: '', implicit: false, ts: Date.now() });
+    saveFeedback(fb);
+
+    const intel = getIntel();
+    if (sid) intel.topicBoost[sid] = (intel.topicBoost[sid] || 0) + (r > 0 ? 1.5 : -1.5);
+    saveIntel(intel);
+
+    if (r < 0) addGap('user_flag', res.query, primary ? primary.sec.title : res.query, 'User tapped Needs more');
+    renderStudioBody(targetId || 'tsInlineResults');
+  };
+
+  W.topicStudioPulseTag = function (tag, targetId) {
+    const res = STATE.results;
+    if (!res || !res.query) return;
+    const primary = res.topics[STATE.activeTopicIdx] || res.topics[0] || null;
+    const sid = primary ? (primary.sid + ':' + primary.uk) : '';
+    const fbKey = res.query.toLowerCase() + '|' + sid;
+    STATE.fbGiven[fbKey] = { rating: -1, tag: tag };
+
+    const mapType = { 'Needs 3D': 'needs_3d', 'More detail': 'needs_depth', 'Needs circuit': 'needs_circuit', 'Wrong match': 'wrong_match' };
+    addGap(mapType[tag] || 'user_flag', res.query, primary ? primary.sec.title : res.query, 'User feedback: ' + tag);
+
+    const fb = getFeedback();
+    if (fb.entries[0] && fb.entries[0].q === res.query) {
+      fb.entries[0].tag = tag;
+      saveFeedback(fb);
+    }
     renderStudioBody(targetId || 'tsInlineResults');
   };
 
   W.topicStudioClear = function (targetId) {
+    flushDwell();
     STATE.query = '';
     STATE.results = null;
     STATE.aiText = '';
@@ -799,8 +1368,58 @@
       const inp = document.getElementById(id);
       if (inp) inp.value = '';
     });
-    const box = document.getElementById(targetId || 'tsInlineResults');
-    if (box) box.innerHTML = '';
+    renderStudioBody(targetId || 'tsInlineResults');
+  };
+
+  W.topicStudioToggleBook = function (show) {
+    const wrap = document.getElementById('bookLegacyWrap');
+    const studio = document.getElementById('tsHomeWidget');
+    if (!wrap) return;
+    const open = !!show;
+    wrap.classList.toggle('book-legacy-collapsed', !open);
+    if (studio) studio.style.display = open ? 'none' : '';
+  };
+
+  W.topicStudioOpenBook = function (sid, unitIdx, si) {
+    recordEvent('open_book', { q: STATE.query, sid: sid + ':u' + ((Number(unitIdx) || 0) + 1) });
+    W.topicStudioCloseModal();
+    W.topicStudioToggleBook(true);
+    if (typeof W.v14OpenTopic === 'function') W.v14OpenTopic(sid, unitIdx, si || 0);
+  };
+
+  W.topicStudioExportFeedback = function () {
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      intel: getIntel(),
+      feedback: getFeedback(),
+      summary: analyzePatterns()
+    };
+    const json = JSON.stringify(payload, null, 2);
+    try {
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'tg-sbtet-studio-feedback-' + new Date().toISOString().slice(0, 10) + '.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
+      if (W.showToast) W.showToast('Update log JSON exported');
+    } catch (_) {
+      return payload;
+    }
+    return payload;
+  };
+
+  W.topicStudioResetIntel = function () {
+    try {
+      W.localStorage.removeItem(INTEL_KEY);
+      W.localStorage.removeItem(FEEDBACK_KEY);
+    } catch (_) {}
+    STATE.fbGiven = {};
+    renderIntelPanel('tsIntelHost');
+    if (W.showToast) W.showToast('Local search patterns & feedback cleared');
   };
 
   W.topicStudioAskAi = async function (targetId) {
@@ -809,6 +1428,8 @@
     const q = STATE.query || (res && res.query) || '';
     if (!q) return;
     const primary = res && res.topics && res.topics[STATE.activeTopicIdx];
+    recordEvent('ask_ai', { q: q, sid: primary ? primary.sid + ':' + primary.uk : '', branch: primary ? primary.branch : '' });
+
     const sys = [
       'You are an expert TG SBTET C-24 Diploma engineering tutor.',
       'Explain the user topic step-by-step like a clear textbook: (1) Definition & everyday intuition, (2) Construction / block diagram explanation, (3) Working principle step-by-step, (4) Key equations with SI units, (5) One solved numerical example, (6) Common exam mistakes & 2 viva questions.',
@@ -825,17 +1446,17 @@
     try {
       const reply = await W.v13CallFreeOnlineAi(sys, 'Explain "' + q + '" step by step with full details.', []);
       STATE.aiLoading = false;
-      STATE.aiText = (reply && reply.text) ? String(reply.text) : 'No response returned. Open the Study AI Drawer to try another provider or offline search.';
+      STATE.aiText = (reply && reply.text) ? String(reply.text) : 'No response returned. Open the Study AI Drawer to configure a provider.';
       STATE.aiSource = (reply && reply.provider) ? reply.provider : 'Live AI';
-    } catch (err) {
+    } catch (_) {
       STATE.aiLoading = false;
-      STATE.aiText = 'Live AI is unavailable right now (offline or API key not configured on this server). Every matched textbook explanation, SVG diagram, and 3D model above is available offline! You can also click "Ask Study AI" in the corner to configure a key or use offline Q&A.';
+      STATE.aiText = 'Live AI is unavailable right now (offline or API key not configured). All matched textbook explanations, SVG diagrams, and 3D models above work offline!';
       STATE.aiSource = 'Offline Notice';
     }
     renderStudioBody(tid);
   };
 
-  /* ---------------- Full-screen Modal Studio (from ANY tab / Ctrl+K) ---------------- */
+  /* ---------------- Full-screen Modal Studio (reachable from any tab / Ctrl+K) ---------------- */
   let modalEl = null;
   function ensureStudioModal() {
     if (modalEl && document.body.contains(modalEl)) return modalEl;
@@ -846,18 +1467,13 @@
       '<div class="ts-modal-backdrop" data-on-click="topicStudioCloseModal()"></div>' +
       '<div class="ts-modal-dialog" role="dialog" aria-modal="true" aria-label="Universal Topic Studio">' +
         '<div class="ts-modal-top">' +
-          '<span class="ts-modal-logo">⚡ Universal Topic Studio</span>' +
+          '<span class="ts-modal-logo">⚡ Topic Studio</span>' +
           '<button type="button" class="btn btn-sm" data-on-click="topicStudioCloseModal()" aria-label="Close Topic Studio">✕ Close</button>' +
         '</div>' +
         '<div class="ts-search-bar">' +
           '<span class="ts-search-ic">🔎</span>' +
-          '<input id="tsModalInput" type="search" autocomplete="off" placeholder="Search ANY topic across all branches — e.g. half wave rectifier, CMOS fabrication, BJT, Mohr circle…" data-on-enter="topicStudioRunFromInput(\'tsModalInput\',\'tsModalResults\')">' +
+          '<input id="tsModalInput" type="search" autocomplete="off" placeholder="Search ANY topic — step-by-step explanation, circuit &amp; 3D simulation…" data-on-enter="topicStudioRunFromInput(\'tsModalInput\',\'tsModalResults\')">' +
           '<button type="button" class="btn btn-primary" data-on-click="topicStudioRunFromInput(\'tsModalInput\',\'tsModalResults\')">Explain →</button>' +
-        '</div>' +
-        '<div class="ts-quick-row">' +
-          QUICK_TOPICS.slice(0, 8).map(function (tp) {
-            return '<button type="button" class="ts-chip" data-on-click="topicStudioQuick(\'' + esc(tp) + '\',\'tsModalResults\')">' + esc(tp) + '</button>';
-          }).join('') +
         '</div>' +
         '<div id="tsModalResults" class="ts-modal-results"></div>' +
       '</div>';
@@ -882,46 +1498,42 @@
   };
 
   W.topicStudioCloseModal = function () {
+    flushDwell();
     if (modalEl) modalEl.classList.remove('open');
   };
 
-  /* ---------------- Mount Universal Search Bar at top of default landing (#tab-book) ---------------- */
+  /* ---------------- Mount Ultra-Clean Search-First Landing on #tab-book ---------------- */
   function mountHomeStudioBar() {
-    // 1. Always-visible search-first bar on the default landing tab (#tab-book)
     const bookTab = document.getElementById('tab-book');
     if (bookTab && !document.getElementById('tsHomeWidget')) {
       const widget = document.createElement('section');
       widget.id = 'tsHomeWidget';
-      widget.className = 'ts-home-widget';
+      widget.className = 'ts-home-widget ts-minimal-hero';
       widget.innerHTML =
-        '<div class="ts-home-head">' +
-          '<div>' +
-            '<div class="ts-eyebrow">⚡ Instant Search-First Learning · All Branches + Circuits + 3D</div>' +
-            '<h2 class="ts-home-title">Search any topic — get a full step-by-step explanation, circuit &amp; 3D simulation</h2>' +
+        '<div class="ts-search-hero">' +
+          '<h1 class="ts-hero-brand">TG SBTET Topic Studio</h1>' +
+          '<div class="ts-search-bar ts-search-bar-lg">' +
+            '<span class="ts-search-ic">🔎</span>' +
+            '<input id="tsHomeInput" type="search" autocomplete="off" placeholder="Search any topic — explanation, circuit &amp; 3D simulation…" data-on-enter="topicStudioRunFromInput(\'tsHomeInput\',\'tsInlineResults\')">' +
+            '<button type="button" class="btn btn-primary" data-on-click="topicStudioRunFromInput(\'tsHomeInput\',\'tsInlineResults\')">Search →</button>' +
           '</div>' +
         '</div>' +
-        '<div class="ts-search-bar">' +
-          '<span class="ts-search-ic">🔎</span>' +
-          '<input id="tsHomeInput" type="search" autocomplete="off" placeholder="Try: Half-Wave Rectifier, CMOS Fabrication, BJT CE Amplifier, Transformer, Optical Fiber, Carnot Cycle…" data-on-enter="topicStudioRunFromInput(\'tsHomeInput\',\'tsInlineResults\')">' +
-          '<button type="button" class="btn btn-primary" data-on-click="topicStudioRunFromInput(\'tsHomeInput\',\'tsInlineResults\')">Search &amp; Explain →</button>' +
-        '</div>' +
-        '<div class="ts-quick-row">' +
-          '<span class="ts-quick-lbl">Popular:</span>' +
-          QUICK_TOPICS.map(function (tp) {
-            return '<button type="button" class="ts-chip" data-on-click="topicStudioQuick(\'' + esc(tp) + '\',\'tsInlineResults\')">' + esc(tp) + '</button>';
-          }).join('') +
-        '</div>' +
-        '<div id="tsInlineResults" class="ts-inline-results"></div>';
+        '<div id="tsInlineResults" class="ts-inline-results"></div>' +
+        '<div id="tsIntelHost" class="ts-intel-host"></div>' +
+        '<div class="ts-subtle-foot">' +
+          '<button type="button" class="ts-link-btn" data-on-click="topicStudioToggleBook(true)">Browse full syllabus book →</button>' +
+        '</div>';
 
       bookTab.insertBefore(widget, bookTab.firstChild);
       if (STATE.results && STATE.query) {
         const inp = document.getElementById('tsHomeInput');
         if (inp) inp.value = STATE.query;
         renderStudioBody('tsInlineResults');
+      } else {
+        renderIntelPanel('tsIntelHost');
       }
     }
 
-    // 2. Also ensure a quick launcher sits in the topbar so Topic Studio is 1 click from every tab
     const tbActions = document.querySelector('.topbar-actions');
     if (tbActions && !document.getElementById('btnOpenTopicStudio')) {
       const btn = document.createElement('button');
@@ -935,11 +1547,25 @@
     }
   }
 
-  // Expose search helper cleanly for tests and inspection
+  // Automatically reveal the full book reader when a specific unit is opened programmatically or from a link
+  if (typeof W.selectBookUnit === 'function' && !W.selectBookUnit._tsWrap) {
+    const _origSelect = W.selectBookUnit;
+    W.selectBookUnit = function () {
+      W.topicStudioToggleBook(true);
+      return _origSelect.apply(this, arguments);
+    };
+    W.selectBookUnit._tsWrap = true;
+  }
+
+  // Expose pure inspection hooks for tests & diagnostics
   W.__topicStudioSearchAll = searchAll;
   W.__topicStudioModelsCount = function () { return Object.keys(MODEL_ALIASES).length; };
+  W.__topicStudioRecommendations = computeRecommendations;
+  W.__topicStudioPatterns = analyzePatterns;
+  W.__topicStudioIntel = getIntel;
+  W.__topicStudioFeedback = getFeedback;
 
-  // Hook Home renderer so Universal Topic Studio always mounts right after hero
+  // Hook Home renderer cleanly
   const origRenderHome = W.v14RenderHome;
   if (typeof origRenderHome === 'function' && !origRenderHome._tsHooked) {
     W.v14RenderHome = function () {
@@ -950,13 +1576,27 @@
     W.v14RenderHome._tsHooked = true;
   }
 
-  // Escape closes studio modal
+  // Listen to delegated clicks inside Studio for passive QA/3D telemetry
+  document.addEventListener('click', function (ev) {
+    const t = ev && ev.target;
+    if (!t || typeof t.closest !== 'function') return;
+    if (t.closest('.ts-qa summary')) {
+      recordEvent('expand_qa', { q: STATE.query });
+    } else if (t.closest('.v13-launch-3d-btn')) {
+      const primary = STATE.results && STATE.results.topics && STATE.results.topics[STATE.activeTopicIdx];
+      recordEvent('open_3d', { q: STATE.query, sid: primary ? primary.sid + ':' + primary.uk : '', branch: primary ? primary.branch : '' });
+    }
+  }, false);
+
   document.addEventListener('keydown', function (ev) {
     if (ev && ev.key === 'Escape' && modalEl && modalEl.classList.contains('open')) {
       W.topicStudioCloseModal();
     }
   });
 
-  // Boot immediately if Home already rendered
+  if (typeof W.addEventListener === 'function') {
+    W.addEventListener('beforeunload', flushDwell);
+  }
+
   try { mountHomeStudioBar(); } catch (_) {}
 })();
