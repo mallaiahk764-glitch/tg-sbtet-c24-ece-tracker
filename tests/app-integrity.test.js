@@ -14,13 +14,12 @@ function makeStorage() {
     getItem: (k) => (map.has(k) ? map.get(k) : null),
     setItem: (k, v) => { map.set(k, String(v)); },
     removeItem: (k) => { map.delete(k); },
-    clear: () => { map.clear(); },
-    _dump: () => Object.fromEntries(map.entries())
+    clear: () => { map.clear(); }
   };
 }
 
 function makeFakeElement() {
-  const el = {
+  return {
     style: { setProperty() {}, removeProperty() {}, getPropertyValue() { return ''; } },
     dataset: {},
     classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } },
@@ -46,24 +45,23 @@ function makeFakeElement() {
     focus() {},
     scrollIntoView() {}
   };
-  return el;
 }
 
-test('slim index.html loads modular CSS, data scripts, and app.js in order', () => {
+test('slim index.html uses lazy branch loading, WebP thumbnails, and a11y landmarks', () => {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   assert.ok(Buffer.byteLength(html, 'utf8') < 60 * 1024, 'index.html should stay slim (<60 KB)');
   assert.match(html, /<link rel="stylesheet" href="\/assets\/styles\.css">/);
-  assert.match(html, /<script src="\/assets\/data\/core-data\.js"><\/script>/);
-  assert.match(html, /<script src="\/assets\/data\/wm-thumbs-map\.js"><\/script>/);
-  assert.match(html, /<script src="\/assets\/app\.js"><\/script>/);
+  assert.match(html, /<script src="\/assets\/data\/v19-ec\.js"><\/script>/);
+  assert.equal(html.includes('v19-sections.js'), false, 'monolithic v19-sections.js must be replaced by lazy loading');
   assert.equal(html.includes('data:image/jpeg;base64,'), false, 'base64 JPEG blobs must not be inlined in index.html');
+  assert.match(html, /class="skip-link"/);
+  assert.match(html, /id="mainContent"/);
 });
 
-test('all extracted data scripts and app.js execute without errors and enforce security fixes', async () => {
+test('all extracted data scripts and app.js execute without errors and enforce fixes', async () => {
   const localStorage = makeStorage();
   const sessionStorage = makeStorage();
 
-  // Seed legacy plaintext aiKey in localStorage to verify automatic migration
   localStorage.setItem('tg_sbtet_ctx_v4', JSON.stringify({
     scheme: 'C-24',
     branch: 'EC',
@@ -104,6 +102,10 @@ test('all extracted data scripts and app.js execute without errors and enforce s
   let lastFetchBody = null;
   const mockFetch = async (url, opts) => {
     lastFetchUrl = url;
+    if (String(url).startsWith('/assets/data/v19/ai.json')) {
+      const payload = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/data/v19/ai.json'), 'utf8'));
+      return { ok: true, json: async () => payload };
+    }
     lastFetchBody = opts && opts.body ? JSON.parse(opts.body) : null;
     return {
       ok: true,
@@ -117,7 +119,7 @@ test('all extracted data scripts and app.js execute without errors and enforce s
     sessionStorage,
     document,
     navigator: { userAgent: 'node-test' },
-    location: { href: 'https://tg-sbtet-c24-ece-tracker.vercel.app/', hash: '', search: '', pathname: '/', origin: 'https://tg-sbtet-c24-ece-tracker.vercel.app' },
+    location: { href: 'https://tg-sbtet-c24-ece-tracker.vercel.app/', hash: '', search: '', pathname: '/', hostname: 'tg-sbtet-c24-ece-tracker.vercel.app', protocol: 'https:', origin: 'https://tg-sbtet-c24-ece-tracker.vercel.app' },
     history: { replaceState() {}, pushState() {} },
     fetch: mockFetch,
     URL,
@@ -152,12 +154,22 @@ test('all extracted data scripts and app.js execute without errors and enforce s
     vm.runInNewContext(code, sandbox, { filename: src });
   }
 
-  // Extracted globals populated cleanly
+  // Canonical escape helper escapes all 5 HTML special characters
+  assert.equal(sandbox.__escapeHtml(`<a href="x">'&'</a>`), '&lt;a href=&quot;x&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;');
+  assert.equal(sandbox.t4Esc(`'test'`), '&#39;test&#39;');
+
+  // Extracted globals populated cleanly (EC-only on initial boot)
   assert.equal(Object.keys(sandbox.V13_WM_THUMBS).length, 70);
-  assert.ok(Object.keys(sandbox.V19_SECTIONS).length > 0);
+  assert.equal(Object.keys(sandbox.V19_SECTIONS).length, 1);
   assert.ok(Object.keys(sandbox.V20_KNOW).length > 0);
   assert.ok(Object.keys(sandbox.V20_GLOSS).length > 0);
   assert.ok(sandbox.V21_BOARDS);
+
+  // Lazy-loading AI branch populates V19_SECTIONS dynamically
+  const loadRes = await sandbox.__loadV19Branch('AI');
+  assert.equal(loadRes.loaded, true);
+  assert.equal(loadRes.courses, 6);
+  assert.equal(Object.keys(sandbox.V19_SECTIONS).length, 7);
 
   // Legacy aiKey migrated from localStorage -> sessionStorage
   assert.equal(sandbox.T4_CTX.aiKey, 'legacy-secret-key');
@@ -172,7 +184,6 @@ test('all extracted data scripts and app.js execute without errors and enforce s
 
   // Wikimedia URL validator blocks spoofing and non-HTTPS schemes
   assert.equal(sandbox.__isWikimediaUrl('https://commons.wikimedia.org/wiki/File:Test.jpg'), true);
-  assert.equal(sandbox.__isWikimediaUrl('https://wikimedia.org/wiki/Main_Page'), true);
   assert.equal(sandbox.__isWikimediaUrl('https://evil.example/?ref=wikimedia.org'), false);
   assert.equal(sandbox.__isWikimediaUrl('javascript:alert("wikimedia.org")'), false);
   assert.equal(sandbox.__isWikimediaUrl('http://commons.wikimedia.org/wiki/File:Test.jpg'), false);

@@ -3,14 +3,13 @@
 // (Candidates are ALWAYS returned as PENDING REVIEW — never auto-published.)
 'use strict';
 
+const { createRateLimiter } = require('./_rate-limit');
+
 const ALLOWED_LIC = /\b(?:public\s*domain|pd(?:-|\b)|cc0|cc[\s-]*zero|cc[\s-]*by|creative\s*commons|gfdl|mit|bsd|apache)\b/i;
 const BLOCKED_LIC = /\b(?:non[\s-]*free|fair\s*use|all\s*rights\s*reserved|copyrighted|non[\s-]*commercial|no[\s-]*deriv(?:ative|atives|s)?|nc|nd)\b/i;
 const ALLOWED_MIMES = new Set(['image/jpeg', 'image/png', 'image/svg+xml', 'image/webp']);
 const UPSTREAM_TIMEOUT_MS = 10000;
-const RATE_WINDOW_MS = 60 * 1000;
-const RATE_LIMIT_MAX = 25;
-const MAX_RATE_KEYS = 2000;
-const RATE = new Map();
+const limiter = createRateLimiter({ namespace: 'media', windowMs: 60 * 1000, max: 25, maxKeys: 2000 });
 
 function stripHtml(s) {
   return String(s || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 220);
@@ -33,33 +32,6 @@ function isSafeHttpsUrl(raw) {
   }
 }
 
-function getClientIp(req) {
-  const headers = (req && req.headers) || {};
-  const direct = headers['x-vercel-forwarded-for'] || headers['x-real-ip'];
-  if (direct) return String(direct).split(',')[0].trim().slice(0, 64);
-  const fwd = String(headers['x-forwarded-for'] || '').split(',').map(s => s.trim()).filter(Boolean);
-  return (fwd[fwd.length - 1] || 'local').slice(0, 64);
-}
-
-function checkRateLimit(ip, now = Date.now()) {
-  if (RATE.size >= MAX_RATE_KEYS) {
-    for (const [key, timestamps] of RATE.entries()) {
-      const fresh = timestamps.filter(t => now - t < RATE_WINDOW_MS);
-      if (fresh.length === 0) RATE.delete(key);
-      else RATE.set(key, fresh);
-    }
-    if (RATE.size >= MAX_RATE_KEYS) {
-      const oldestKey = RATE.keys().next().value;
-      if (oldestKey !== undefined) RATE.delete(oldestKey);
-    }
-  }
-  const hist = (RATE.get(ip) || []).filter(t => now - t < RATE_WINDOW_MS);
-  if (hist.length >= RATE_LIMIT_MAX) return false;
-  hist.push(now);
-  RATE.set(ip, hist);
-  return true;
-}
-
 async function fetchWithTimeout(url, options, timeoutMs = UPSTREAM_TIMEOUT_MS) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
@@ -79,8 +51,8 @@ async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(204).end();
   if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
 
-  const ip = getClientIp(req);
-  if (!checkRateLimit(ip)) {
+  const ip = limiter.getClientIp(req);
+  if (!(await limiter.check(ip))) {
     return res.status(429).json({ error: 'Rate limit exceeded. Try again in 1 minute.' });
   }
 
@@ -168,8 +140,8 @@ handler._internal = {
   isAllowedLicense,
   isSafeHttpsUrl,
   stripHtml,
-  checkRateLimit,
-  resetRateLimits: () => RATE.clear()
+  checkRateLimit: (ip, now) => limiter.checkMemory(ip, now),
+  resetRateLimits: () => limiter.reset()
 };
 
 module.exports = handler;

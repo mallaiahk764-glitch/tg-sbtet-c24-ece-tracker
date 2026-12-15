@@ -23,10 +23,23 @@ function listJsFiles(dir) {
   return out.sort();
 }
 
-// 1. Validate JSON configs
-for (const rel of ['package.json', 'vercel.json', 'manifest.webmanifest']) {
+function isValidThumbHeader(buf, filePath) {
+  if (filePath.endsWith('.webp')) {
+    return buf.length >= 12 && buf.subarray(0, 4).toString('ascii') === 'RIFF' && buf.subarray(8, 12).toString('ascii') === 'WEBP';
+  }
+  return buf.length >= 2 && buf[0] === 0xff && buf[1] === 0xd8;
+}
+
+// 1. Validate JSON configs + lazy branch JSON files
+const jsonFiles = ['package.json', 'vercel.json', 'manifest.webmanifest'];
+const v19Dir = path.join(ROOT, 'assets', 'data', 'v19');
+if (!fs.existsSync(v19Dir)) fail('Missing lazy branch directory: assets/data/v19');
+for (const f of fs.readdirSync(v19Dir).filter(n => n.endsWith('.json')).sort()) {
+  jsonFiles.push(path.join('assets', 'data', 'v19', f));
+}
+for (const rel of jsonFiles) {
   const full = path.join(ROOT, rel);
-  if (!fs.existsSync(full)) fail(`Missing required file: ${rel}`);
+  if (!fs.existsSync(full)) fail(`Missing required JSON file: ${rel}`);
   try {
     JSON.parse(fs.readFileSync(full, 'utf8'));
   } catch (err) {
@@ -36,6 +49,8 @@ for (const rel of ['package.json', 'vercel.json', 'manifest.webmanifest']) {
 
 // 2. Check all JS files parse cleanly
 const jsFiles = [
+  path.join(ROOT, 'sw.js'),
+  path.join(ROOT, 'playwright.config.js'),
   ...listJsFiles(path.join(ROOT, 'api')),
   ...listJsFiles(path.join(ROOT, 'assets')),
   ...listJsFiles(path.join(ROOT, 'scripts')),
@@ -49,7 +64,7 @@ for (const file of jsFiles) {
   }
 }
 
-// 3. Validate index.html exists, is slim, and references real local assets
+// 3. Validate index.html exists, is slim, accessible, and references real local assets
 const htmlPath = path.join(ROOT, 'index.html');
 const html = fs.readFileSync(htmlPath, 'utf8');
 if (html.length > 100 * 1024) {
@@ -60,6 +75,13 @@ if (/PASTE_YOUR_VERIFICATION_CODE_HERE/i.test(html)) {
 }
 if (!/<title>[^<]+<\/title>/i.test(html)) {
   fail('index.html must contain a non-empty <title>');
+}
+if (!html.includes('id="mainContent"') || !html.includes('class="skip-link"')) {
+  fail('index.html must include skip-link and #mainContent landmark');
+}
+const untypedBtns = html.match(/<button(?![^>]*\btype\s*=)[^>]*>/gi) || [];
+if (untypedBtns.length > 0) {
+  fail(`Found ${untypedBtns.length} <button> element(s) without explicit type attribute in index.html`);
 }
 
 const localRefs = [...html.matchAll(/(?:src|href)="(\/[^"#?]+)"/g)].map(m => m[1]);
@@ -86,7 +108,7 @@ if (!/Sitemap:\s*https:\/\//i.test(robots)) {
   fail('robots.txt is missing Sitemap directive');
 }
 
-// 6. Validate extracted Wikimedia thumbnails match wm-thumbs-map.js and are real JPEGs
+// 6. Validate extracted Wikimedia thumbnails (WebP / JPEG) match wm-thumbs-map.js
 const thumbsMapCode = fs.readFileSync(path.join(ROOT, 'assets/data/wm-thumbs-map.js'), 'utf8');
 const sandbox = { window: {} };
 vm.runInNewContext(thumbsMapCode, sandbox, { filename: 'wm-thumbs-map.js' });
@@ -98,16 +120,19 @@ if (thumbEntries.length < 70) {
 for (const [id, webPath] of thumbEntries) {
   const full = path.join(ROOT, webPath.replace(/^\//, ''));
   if (!fs.existsSync(full)) fail(`Missing thumbnail file for ${id}: ${webPath}`);
-  const header = fs.readFileSync(full).subarray(0, 2);
-  if (header[0] !== 0xff || header[1] !== 0xd8) {
-    fail(`Thumbnail ${webPath} does not have a valid JPEG header`);
+  const header = fs.readFileSync(full).subarray(0, 12);
+  if (!isValidThumbHeader(header, webPath)) {
+    fail(`Thumbnail ${webPath} does not have a valid WebP/JPEG header`);
   }
 }
 
-// 7. Confirm serverless API modules export handler functions
+// 7. Confirm serverless API routes export handler functions
 for (const route of ['api/ai.js', 'api/media.js', 'api/news.js']) {
   const mod = require(path.join(ROOT, route));
   if (typeof mod !== 'function') fail(`${route} must export a handler function`);
 }
 
-console.log(`CHECK PASSED: ${jsFiles.length} JS files, ${localRefs.length} HTML asset refs, ${thumbEntries.length} JPEG thumbnails, 3 API routes.`);
+console.log(
+  `CHECK PASSED: ${jsFiles.length} JS files, ${jsonFiles.length} JSON files, ` +
+  `${localRefs.length} HTML asset refs, ${thumbEntries.length} WebP/JPEG thumbnails, 3 API routes.`
+);

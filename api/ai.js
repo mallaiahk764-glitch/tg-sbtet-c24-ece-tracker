@@ -3,6 +3,8 @@
 // Vercel environment variables; otherwise falls back to the public proxy.
 'use strict';
 
+const { createRateLimiter } = require('./_rate-limit');
+
 const DEFAULT_SYSTEM_PROMPT = 'You are a TG SBTET C-24 ECE syllabus tutor.';
 const ALLOWED_ROLES = new Set(['system', 'user', 'assistant']);
 const MAX_QUESTION_LEN = 1500;
@@ -11,37 +13,7 @@ const MAX_MESSAGE_LEN = 2000;
 const MAX_MESSAGES = 8;
 const UPSTREAM_TIMEOUT_MS = 15000;
 
-const RATE_WINDOW_MS = 60 * 1000;
-const RATE_LIMIT_MAX = 20;
-const MAX_RATE_KEYS = 2000;
-const RATE = new Map();
-
-function getClientIp(req) {
-  const headers = (req && req.headers) || {};
-  const vercelIp = headers['x-vercel-forwarded-for'] || headers['x-real-ip'];
-  if (vercelIp) return String(vercelIp).split(',')[0].trim().slice(0, 64);
-  const fwd = String(headers['x-forwarded-for'] || '').split(',').map(s => s.trim()).filter(Boolean);
-  return (fwd[fwd.length - 1] || 'local').slice(0, 64);
-}
-
-function checkRateLimit(ip, now = Date.now()) {
-  if (RATE.size >= MAX_RATE_KEYS) {
-    for (const [key, timestamps] of RATE.entries()) {
-      const fresh = timestamps.filter(t => now - t < RATE_WINDOW_MS);
-      if (fresh.length === 0) RATE.delete(key);
-      else RATE.set(key, fresh);
-    }
-    if (RATE.size >= MAX_RATE_KEYS) {
-      const oldestKey = RATE.keys().next().value;
-      if (oldestKey !== undefined) RATE.delete(oldestKey);
-    }
-  }
-  const hist = (RATE.get(ip) || []).filter(t => now - t < RATE_WINDOW_MS);
-  if (hist.length >= RATE_LIMIT_MAX) return false;
-  hist.push(now);
-  RATE.set(ip, hist);
-  return true;
-}
+const limiter = createRateLimiter({ namespace: 'ai', windowMs: 60 * 1000, max: 20, maxKeys: 2000 });
 
 function resolveAllowedOrigin(req) {
   const origin = req && req.headers && req.headers.origin;
@@ -157,8 +129,8 @@ async function handler(req, res) {
     return res.status(403).json({ error: 'Origin not allowed' });
   }
 
-  const ip = getClientIp(req);
-  if (!checkRateLimit(ip)) {
+  const ip = limiter.getClientIp(req);
+  if (!(await limiter.check(ip))) {
     return res.status(429).json({ error: 'Rate limit exceeded. Try again in 1 minute.' });
   }
 
@@ -245,8 +217,8 @@ handler._internal = {
   normalizeRequestPayload,
   sanitizeMessages,
   parseBody,
-  checkRateLimit,
-  resetRateLimits: () => RATE.clear(),
+  checkRateLimit: (ip, now) => limiter.checkMemory(ip, now),
+  resetRateLimits: () => limiter.reset(),
   resolveAllowedOrigin
 };
 

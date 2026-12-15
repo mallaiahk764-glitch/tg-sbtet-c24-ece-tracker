@@ -25,14 +25,12 @@
     return 'id_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
   }
 
-  function escapeHtml(str) {
-    return String(str ?? '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
+  window.__escapeHtml = function (str) {
+    return String(str == null ? '' : str).replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  };
+  function escapeHtml(str) { return window.__escapeHtml(str); }
 
   function makeUnits(count = 5, prefix = 'Unit') {
     const arr = [];
@@ -5025,11 +5023,7 @@ const T4_BUNDLE = window.__CORE_DATA.T4_BUNDLE;
   };
 
   // Helper: HTML escape
-  window.t4Esc = function(s){
-    return String(s == null ? '' : s)
-      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
-      .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
-  };
+  window.t4Esc = function(s){ return window.__escapeHtml(s); };
 
   // ===== VISUAL MATH EXPRESSION FORMATTER (NOT PLAIN TEXT!) =====
   window.formatMathExpr = function(raw){
@@ -6496,6 +6490,9 @@ const T4_BUNDLE = window.__CORE_DATA.T4_BUNDLE;
       return;
     }
     // Refresh visible view smoothly
+    if (typeof window.__loadV19Branch === 'function' && k === 'branch') {
+      window.__loadV19Branch(v);
+    }
     if (typeof renderAll === 'function') renderAll();
     window.t4RenderPapers();
     window.t4RenderCirculars();
@@ -8184,10 +8181,7 @@ Provide TWO SEPARATE explanations:
     if (entry) entry.viewMode = mode;
   };
 
-  function _aiEsc(s) {
-    return String(s == null ? '' : s)
-      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  }
+  function _aiEsc(s) { return window.__escapeHtml(s); }
 
   function _aiMath(raw) {
     if (!raw) return '';
@@ -11319,10 +11313,7 @@ Your only responsibility is to teach every topic in the provided SBTET curriculu
   window.V11_FOCUS_MODE = false;
   window.V11_FOCUS_IDX = {};
 
-  function _esc(s){
-    return String(s == null ? '' : s)
-      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-  }
+  function _esc(s) { return window.__escapeHtml(s); }
   function _fmt(raw){
     if(!raw) return '';
     let s = _esc(raw);
@@ -12403,11 +12394,7 @@ window.__v14GetRecordSvg = function(rec){ try { return getRecordSvg(rec); } catc
     } catch (_) { /* style injection is best-effort (headless runners have no <head>) */ }
   })();
 
-  function esc(s) {
-    return String(s == null ? '' : s)
-      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
-  }
+  function esc(s) { return window.__escapeHtml(s); }
 })();
 
 // --- MODULE: v12_circuits.js ---
@@ -14390,9 +14377,7 @@ window.__v14GetRecordSvg = function(rec){ try { return getRecordSvg(rec); } catc
   // Active live viewer instances keyed by mountId — cleaned up strictly on navigation!
   const ACTIVE = new Map();
 
-  function esc(s){
-    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  }
+  function esc(s) { return window.__escapeHtml(s); }
 
   // Projection helpers
   function makeProj(w, h, yaw, pitch, zoom, panX, panY){
@@ -15959,9 +15944,7 @@ window.__v14GetRecordSvg = function(rec){ try { return getRecordSvg(rec); } catc
   const W = window;
   const SIMPLE_KEY = 'tg_sbtet_ui_simple_v13';
 
-  function esc(s){
-    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  }
+  function esc(s) { return window.__escapeHtml(s); }
   function safePrepend(parent, child){
     if (!parent || !child) return;
     if (typeof parent.prepend === 'function') parent.prepend(child);
@@ -16869,6 +16852,7 @@ window.__v14GetRecordSvg = function(rec){ try { return getRecordSvg(rec); } catc
     const k = (document.getElementById('v13AiKey')||{}).value || '';
     W.T4_CTX.aiProvider = p; W.T4_CTX.aiKey = k.trim(); W.T4_CTX.aiMode = 'auto';
     if (typeof W.t4SaveCtx === 'function') try { W.t4SaveCtx(); } catch(_){}
+    if (typeof W.t4RenderAiModeBars === 'function') try { W.t4RenderAiModeBars(); } catch(_){}
     syncTopbar();
     const out = document.getElementById('v13AiTestOut');
     if (out) out.innerHTML = `<span style="color:#15803d;">✓ Saved! Active provider: <b>${esc(p)}</b></span>`;
@@ -17375,9 +17359,7 @@ window.__v14GetRecordSvg = function(rec){ try { return getRecordSvg(rec); } catc
   let INDEX = null;
   let modalEl = null;
 
-  function esc(s) {
-    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  }
+  function esc(s) { return window.__escapeHtml(s); }
 
   function buildIndex() {
     if (INDEX) return INDEX;
@@ -17637,9 +17619,7 @@ window.__v14GetRecordSvg = function(rec){ try { return getRecordSvg(rec); } catc
   const W = window;
   const PANEL_ID = 'tab-media';
 
-  function esc(s) {
-    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  }
+  function esc(s) { return window.__escapeHtml(s); }
 
   let STATE = { kind: 'all', subject: 'all', q: '' };
 
@@ -17875,9 +17855,7 @@ window.__v14GetRecordSvg = function(rec){ try { return getRecordSvg(rec); } catc
   const CACHE_KEY = 'tg_sbtet_v14_bulletin_v1';
   const LAST_KEY = 'tg_sbtet_v14_lastseen_v1';
 
-  function esc(s) {
-    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  }
+  function esc(s) { return window.__escapeHtml(s); }
   function todayISO() {
     const d = new Date();
     try {
@@ -17975,7 +17953,7 @@ window.__v14GetRecordSvg = function(rec){ try { return getRecordSvg(rec); } catc
           <h1 class="v14d-h1">Welcome back<span class="v14d-wave">👋</span></h1>
           <p class="v14d-sub">Diploma in Electronics &amp; Communication Engineering · Telangana SBTET C-24 · Semesters I–VI</p>
           <div class="v14d-hero-actions">
-            <button class="btn btn-primary" onclick="v14OpenSearch('')">🔎 Search 565 topics <kbd>Ctrl K</kbd></button>
+            <button type="button" class="btn btn-primary" onclick="v14OpenSearch('')">🔎 Search topics <kbd>Ctrl K</kbd></button>
             <button class="btn" onclick="switchTab('media')">🧊 Media Gallery</button>
             <button class="btn" onclick="switchTab('papers')">📝 Exam Papers</button>
           </div>
@@ -18146,9 +18124,7 @@ window.__v14GetRecordSvg = function(rec){ try { return getRecordSvg(rec); } catc
   'use strict';
   const W = window;
 
-  function esc(s) {
-    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  }
+  function esc(s) { return window.__escapeHtml(s); }
 
   /* ---- Official C-24 examination pattern (from the curriculum handbook) ---- */
   const PATTERN = {
@@ -18554,7 +18530,7 @@ if (typeof window.v13Boot === 'function') window.v13Boot();
   const V17_PAPERS = [{"id":"sc301-see","sid":"sc301","exam":"Semester End (SEE)","sem":"III","marks":40,"time":"2 h","scheme":"C-24","unit":"all","paper":"SC-301 Applied Engineering Mathematics — Model Paper (Open Book)","q":[{"m":1,"unit":1,"q":"Find ∫(a₀ + a₁x + a₂x² + … + aₙxⁿ) dx."},{"m":1,"unit":1,"q":"Find ∫₋₁¹ x² sin x³ dx."},{"m":1,"unit":5,"q":"Find the area bounded by the curve y = x², the x-axis and the ordinates x = 1 and x = 3."},{"m":1,"unit":1,"q":"Find ∫ 1 / (x cos²(log x)) dx."},{"m":1,"unit":6,"q":"Find the mean value of sin x over (0, 2π)."},{"m":1,"unit":5,"q":"Find the volume of the solid generated when the area bounded by y = x³, the x-axis and x = 0 to x = 1 is revolved about the x-axis."},{"m":1,"unit":6,"q":"Find the R.M.S value of √x over the range (2, 3)."},{"m":1,"unit":6,"q":"Find the approximate value of ∫₀⁶ f(x) dx from the table x = 0,2,4,6 and f(x) = 3,7,11,9 by the Trapezoidal Rule."},{"m":3,"unit":1,"q":"Evaluate ∫ 1 / (√(sin⁻¹x) · √(1−x²)) dx."},{"m":3,"unit":5,"q":"Find the area bounded by the curve y = cos x in (0, π)."},{"m":3,"unit":4,"q":"Evaluate ∫₀⁵ √x / (√x + √(5−x)) dx."},{"m":3,"unit":6,"q":"A swimming pool is 100 ft wide; depth d at distance x is 0,7,9,15,8,2 for x = 0,20,40,60,80,100. Find the cross-section area using Simpson’s 1/3 rule."},{"m":3,"unit":5,"q":"Find the area included between the parabola x² = 16y and its latus rectum."},{"m":3,"unit":5,"q":"Find the volume of the solid by rotating one arc of y = sin 3x about the x-axis."},{"m":3,"unit":6,"q":"Find the RMS value of i = 3 sin x over the half wave."},{"m":3,"unit":6,"q":"Find the mean value of x² − 5x + 4 between the values of x where the expression vanishes."},{"m":5,"unit":3,"q":"Evaluate ∫ (5x + 3) / √(x² + 4x + 10) dx."},{"m":5,"unit":5,"q":"Find the area enclosed between the curve y² = 8x and the line 2y = x."},{"m":5,"unit":2,"q":"Evaluate ∫ 1/(x⁴ − 1) dx."},{"m":5,"unit":6,"q":"A train starts from rest; speed (mph) at minutes 0,2,4,…,20 is 0,10,18,25,29,32,20,11,5,2,0. Estimate the total distance by Simpson’s 1/3 rule."},{"m":5,"unit":5,"q":"Find the area between the two parabolas y² = 4x and x² = 12y."},{"m":5,"unit":5,"q":"Find the volume of a right circular cone of height h and semi-vertical angle α."},{"m":5,"unit":6,"q":"Determine the RMS value of y = x²e³ˣ in the range x = 0 to x = 2."},{"m":5,"unit":6,"q":"Find the mean value of sin²ωt in the interval [0, 2π/ω]."}]},{"id":"ec302-mid1","sid":"ec302","exam":"Mid-I","sem":"III","marks":20,"time":"1 h","scheme":"C-24","unit":"1-2","paper":"EC-302 Digital Electronics — Model Paper MID-I","q":[{"m":1,"unit":1,"q":"Convert the binary number 1101101 into its decimal equivalent."},{"m":1,"unit":1,"q":"Define 1’s complement of a binary number."},{"m":1,"unit":2,"q":"Draw the logic symbol of AND and OR gates."},{"m":1,"unit":2,"q":"Define minterm."},{"m":1,"unit":2,"q":"State the importance of parity bit."},{"m":3,"unit":2,"q":"State different postulates of Boolean algebra."},{"m":3,"unit":2,"q":"Realize EX-OR gate using NAND gates only."},{"m":5,"unit":2,"q":"Explain the working of universal logic gates NAND and NOR with truth tables."},{"m":5,"unit":2,"q":"Simplify the Boolean expression using De-Morgan’s theorems and draw its simplified logic circuit."},{"m":5,"unit":1,"q":"Explain the use of Alphanumeric codes ASCII and EBCDIC."},{"m":5,"unit":1,"q":"Compare different Number systems."}]},{"id":"ec302-mid2","sid":"ec302","exam":"Mid-II","sem":"III","marks":20,"time":"1 h","scheme":"C-24","unit":"3-4","paper":"EC-302 Digital Electronics — Model Paper MID-II","q":[{"m":1,"unit":3,"q":"Define combinational logic circuit."},{"m":1,"unit":3,"q":"Draw the circuit of a full adder using half adders."},{"m":1,"unit":4,"q":"Define a multiplexer."},{"m":1,"unit":4,"q":"Write IC numbers of multiplexers."},{"m":3,"unit":3,"q":"Explain the operation of a full adder with a truth table."},{"m":3,"unit":3,"q":"Compare serial adder and parallel adder."},{"m":3,"unit":4,"q":"Write the truth table of a 1 × 4 de-multiplexer."},{"m":3,"unit":4,"q":"Write any 3 applications each of MUX and decoders."},{"m":5,"unit":3,"q":"Explain the working of a 4-bit parallel adder using half adders."},{"m":5,"unit":3,"q":"Explain the 2’s complement parallel adder/subtractor circuit."},{"m":5,"unit":4,"q":"Write the truth table of a 4 × 1 multiplexer and draw its circuit."},{"m":5,"unit":4,"q":"Explain the working of a BCD to decimal decoder circuit."}]},{"id":"ec302-see","sid":"ec302","exam":"Semester End (SEE)","sem":"III","marks":40,"time":"2 h","scheme":"C-24","unit":"all","paper":"EC-302 Digital Electronics — Model Paper SEMESTER END","q":[{"m":1,"unit":2,"q":"State any 2 postulates of Boolean algebra."},{"m":1,"unit":4,"q":"Define a de-multiplexer."},{"m":1,"unit":5,"q":"What is edge-triggering with reference to clock?"},{"m":1,"unit":5,"q":"Draw the symbol of D and T flip-flop."},{"m":1,"unit":5,"q":"List any 2 IC numbers of JK flip-flop."},{"m":1,"unit":6,"q":"Define modulus of a counter."},{"m":1,"unit":6,"q":"Define memory access time."},{"m":1,"unit":1,"q":"Define 2’s complement of a binary number."},{"m":3,"unit":2,"q":"State and prove De-Morgan’s Theorems."},{"m":3,"unit":5,"q":"Explain clocked SR flip flop using NAND gates."},{"m":3,"unit":3,"q":"Realize a half adder using NAND gates only."},{"m":3,"unit":6,"q":"Distinguish between synchronous and asynchronous counters."},{"m":3,"unit":5,"q":"Write the logic symbol and negative edge triggered truth table of D flip-flop."},{"m":3,"unit":5,"q":"State the need of a register and list its types."},{"m":3,"unit":6,"q":"Draw the circuit of a decade counter."},{"m":3,"unit":6,"q":"Differentiate between ROM and RAM."},{"m":5,"unit":2,"q":"Simplify the Boolean expression ΣM(1,3,6,8,14,15) using K-map and draw its simplified logic circuit."},{"m":5,"unit":5,"q":"Explain the working of a 4-bit left shift register with circuit and timing diagram."},{"m":5,"unit":3,"q":"Explain the working of a 4-bit parallel adder using full adders."},{"m":5,"unit":6,"q":"Explain the working of diode ROM."},{"m":5,"unit":5,"q":"Explain the working of parallel-in and parallel-out register with timing diagram."},{"m":5,"unit":5,"q":"Explain the working of master-slave JK flip-flop circuit with necessary diagrams."},{"m":5,"unit":6,"q":"Explain Dynamic RAM."},{"m":5,"unit":6,"q":"Explain Ring Counter with timing diagrams."}]},{"id":"sc401-mid1","sid":"sc401","exam":"Mid-I","sem":"IV","marks":20,"time":"1 h","scheme":"C-24","unit":"1-2","paper":"SC-401 Advanced Engineering Mathematics — Model Paper MID-I (Open Book)","q":[{"m":1,"unit":1,"q":"Find the order and degree of (d³y/dx³)⁴ + 3(d²y/dx²)³ − 5(dy/dx) + y = 0."},{"m":1,"unit":1,"q":"Find the Integrating Factor of (1+x²)dy/dx + 2xy = 1/(1+x²)."},{"m":1,"unit":2,"q":"Find the roots of the auxiliary equation of (2D² + 5D − 3)y = 0."},{"m":1,"unit":2,"q":"Write the auxiliary equation of a₃y‴ + a₂y″ + a₁y′ + a₀y = 0."},{"m":3,"unit":1,"q":"Form the differential equation by eliminating constants A and B from y = A cos mx + B sin mx."},{"m":3,"unit":1,"q":"Solve dy/dx − y tan x = 0."},{"m":3,"unit":2,"q":"Solve 6 d²x/dt² − dx/dt − 2x = 0."},{"m":3,"unit":2,"q":"Solve (D² − 4)²y = 0."}]}];
   const V17_TOPICS = {"sc103":{"u1":[{"si":0,"title":"1.1 Physical Quantities (Fundamental & Derived)","slos":["1.1","1.10"]},{"si":1,"title":"1.2 Units & The SI System (Base, Supplementary & Advantages)","slos":["1.2","1.3","1.5","1.8"]},{"si":2,"title":"1.3 Dimensions & Dimensional Formulas","slos":["1.4"]},{"si":3,"title":"1.4 Dimensionless Quantities (With & Without Units)","slos":["1.6"]},{"si":4,"title":"1.5 Principle of Homogeneity of Dimensions","slos":["1.7"]},{"si":5,"title":"1.6 Applications & Limitations of Dimensional Analysis","slos":["1.9"]},{"si":6,"title":"1.7 Accuracy, Precision, Least Count & Errors in Measurement","slos":[]}],"u2":[{"si":0,"title":"2.1 Scalars vs Vectors & Graphical Representation","slos":["2.1"]},{"si":1,"title":"2.2 Classification (Types) of Vectors","slos":["2.2","2.3","2.8","2.10","2.13"]},{"si":2,"title":"2.3 Triangle Law & Parallelogram Law of Vectors (Derivation)","slos":["2.5","2.6","2.7","2.14"]},{"si":3,"title":"2.4 Resolution of Vectors & Unit Vectors (î, ĵ, k̂)","slos":["2.4"]},{"si":4,"title":"2.5 Scalar (Dot) Product — Work, Power & Properties","slos":["2.9","2.11"]},{"si":5,"title":"2.6 Vector (Cross) Product — Torque, Areas & Properties","slos":["2.12","2.15"]}],"u3":[{"si":0,"title":"3.1 Equations of Motion (Straight Line & Vertical Gravity)","slos":["3.1","3.2"]},{"si":1,"title":"3.2 Projectile Motion — Trajectory (Parabola) Derivation","slos":["3.3","3.4"]},{"si":2,"title":"3.3 Projectile Formulas — Height, Time of Flight & Range","slos":["3.5"]},{"si":3,"title":"3.4 Friction — Causes, Types, Laws & Angle of Repose","slos":["3.6","3.7","3.8","3.9","3.13","3.14"]},{"si":4,"title":"3.5 Motion on Rough Horizontal & Inclined Surfaces (Derivations)","slos":["3.10","3.11","3.12"]}],"u4":[{"si":0,"title":"4.1 Elasticity, Stress & Strain (Definitions & Types)","slos":["4.1","4.2","4.3"]},{"si":1,"title":"4.2 Elastic Limit, Hooke's Law, Stress–Strain Curve & Young's Modulus","slos":["4.4","4.5","4.6"]},{"si":2,"title":"4.3 Cohesive/Adhesive Forces, Surface Tension & Capillarity","slos":["4.7","4.8","4.9","4.10","4.11","4.15"]},{"si":3,"title":"4.4 Viscosity, Newton's Formula, Poiseuille's Law & Lubricants","slos":["4.12","4.13","4.14","4.16"]}],"u5":[{"si":0,"title":"5.1 Work, Power & Energy (Concepts, Units & Relations)","slos":["5.1"]},{"si":1,"title":"5.2 Work–Energy Theorem (Statement & Complete Proof)","slos":["5.2","5.3","5.4"]},{"si":2,"title":"5.3 Law of Conservation of Energy (Free Fall & Simple Pendulum Proofs)","slos":["5.5","5.6","5.7"]},{"si":3,"title":"5.4 Renewable vs Non-Renewable Energy (Solar Heater & Wind Mill)","slos":["5.8","5.9"]}],"u6":[{"si":0,"title":"6.1 Heat Transmission, Thermal Expansion & Bimetallic Thermostat","slos":["6.1","6.2","6.3","6.4","6.5"]},{"si":1,"title":"6.2 Boyle's Law, Absolute Zero, Charles' Law & Ideal Gas Equation","slos":["6.6","6.7","6.8","6.9","6.10"]},{"si":2,"title":"6.3 Isothermal vs Adiabatic Processes & Work Done by a Gas","slos":["6.11","6.12","6.13"]},{"si":3,"title":"6.4 First & Second Laws of Thermodynamics (Applications)","slos":["6.14","6.15","6.16"]}]},"hu101":{"u1":[{"si":0,"title":"1.1 How to Learn a New Word (Structure, Sound & Usage)","slos":["1.1","1.2","1.3","1.8","1.9","1.10"]},{"si":1,"title":"1.2 Synonyms, Antonyms & One-Word Substitutes","slos":["1.4","1.5"]},{"si":2,"title":"1.3 Reading Comprehension — Purpose, Types & Question Styles","slos":["1.6","1.7"]}],"u2":[{"si":0,"title":"2.1 Need for English & Classroom English","slos":["2.1","2.2"]},{"si":1,"title":"2.2 Expressing Likes, Dislikes & Feelings","slos":["2.3","2.4"]}],"u3":[{"si":0,"title":"3.1 Basic Sentence Structures (SV, SVO, SVC, SVOO, SVOC)","slos":["3.1"]},{"si":1,"title":"3.2 Tenses I & II — Complete 12-Tense Matrix","slos":["3.2","3.3"]},{"si":2,"title":"3.3 Active & Passive Voice (Conversion Rules)","slos":["3.4"]}],"u4":[{"si":0,"title":"4.1 Self-Introduction & Talking About Daily Routine","slos":["4.1","4.2"]},{"si":1,"title":"4.2 Fixing/Rescheduling Appointments & Invitations","slos":["4.3","4.4"]}],"u5":[{"si":0,"title":"5.1 Adjectives (Order & Degrees of Comparison)","slos":["5.1"]},{"si":1,"title":"5.2 Prepositions (Time, Place & Direction)","slos":["5.2"]},{"si":2,"title":"5.3 Asking Questions — Yes/No, Question Tags & Wh-Questions","slos":["5.3","5.4"]}],"u6":[{"si":0,"title":"6.1 Paragraph Writing — Unity, Coherence & Development","slos":["6.1","6.2"]},{"si":1,"title":"6.2 Letter Writing — Formal vs Informal Formats","slos":["6.3","6.4"]}]},"sc102":{"u1":[{"si":0,"title":"1.1 Logarithms — Definition, Natural vs Common & Meaning of e","slos":["1.1","1.2","1.3","1.4","1.5","1.6"]},{"si":1,"title":"1.2 Fundamental Laws (Properties) of Logarithms","slos":[]},{"si":2,"title":"1.3 Rational, Proper & Improper Algebraic Fractions","slos":["1.8","1.9","1.10","1.11","1.12","1.13"]},{"si":3,"title":"1.4 Partial Fractions — Official C-24 Types (i)–(v)","slos":[]}],"u2":[{"si":0,"title":"2.1 Matrices — Definition, Order & Standard Types","slos":["2.1","2.2","2.9","2.10","2.11","2.16"]},{"si":1,"title":"2.2 Matrix Algebra (Addition, Multiplication, Transpose & Symmetry)","slos":["2.3","2.4","2.5","2.6","2.7","2.8"]},{"si":2,"title":"2.3 Determinants (2×2, 3×3 Laplace Expansion & Properties)","slos":["2.12","2.13","2.15"]},{"si":3,"title":"2.4 Minors, Cofactors, Adjoint & Multiplicative Inverse (A⁻¹)","slos":[]}],"u3":[{"si":0,"title":"3.1 Angle Measurement — Degrees, Radians & Standard Ratios","slos":["3.1","3.3","3.4","3.5","3.11","3.12"]},{"si":1,"title":"3.2 Quadrant Signs (ASTC Rule) & Allied Angles","slos":["3.6","3.7","3.8"]},{"si":2,"title":"3.3 Compound Angles — Addition & Subtraction Formulas","slos":["3.2","3.9","3.10"]}],"u4":[{"si":0,"title":"4.1 Multiple Angles (2A & 3A)","slos":["4.1","4.3","4.7"]},{"si":1,"title":"4.2 Sub-Multiple Angles (A/2)","slos":["4.2","4.4"]},{"si":2,"title":"4.3 Product ↔ Sum/Difference Transformations & Conditional Identities","slos":["4.5","4.6"]}],"u5":[{"si":0,"title":"5.1 Inverse Trigonometric Functions (Principal Values & Properties)","slos":["5.1","5.2","5.3","5.4","5.6"]},{"si":1,"title":"5.2 Properties of Triangles — Sine, Cosine, Projection & Tangent Rules","slos":["5.5","5.7","5.8"]}],"u6":[{"si":0,"title":"6.1 Solving Triangles — SSS, SAS & SAA Cases","slos":["6.1","6.2","6.3"]},{"si":1,"title":"6.2 Simultaneous Linear Equations — Cramer's Rule & Matrix Inversion","slos":["6.4","6.5","6.6","6.7","6.8","6.9"]}]},"sc104":{"u1":[{"si":0,"title":"1.1 Atomic Number, Mass Number, Isotopes & Isobars","slos":["1.1","1.2","1.11","1.12","1.13","1.16"]},{"si":1,"title":"1.2 Bohr's Atomic Theory (Postulates & Limitations)","slos":["1.3","1.17"]},{"si":2,"title":"1.3 Quantum Numbers, Orbitals (s, p, d) & Electronic Configuration","slos":["1.4","1.5","1.6","1.7"]},{"si":3,"title":"1.4 Chemical Bonding & Oxidation–Reduction (Redox)","slos":["1.8","1.9","1.10","1.14","1.15","1.18"]}],"u2":[{"si":0,"title":"2.1 Solutions, Solubility & Classification","slos":["2.1","2.2","2.3","2.13"]},{"si":1,"title":"2.2 Mole Concept, Equivalent Weight, Molarity & Normality","slos":["2.4","2.5","2.6","2.7","2.8","2.9"]},{"si":2,"title":"2.3 Colloids — Types, Properties & Industrial Applications","slos":["2.10","2.11","2.12","2.14"]}],"u3":[{"si":0,"title":"3.1 Theories of Acids & Bases (Arrhenius, Brønsted–Lowry, Lewis)","slos":["3.1","3.2","3.3"]},{"si":1,"title":"3.2 Ionic Product of Water, pH Scale & Numericals","slos":["3.4"]},{"si":2,"title":"3.3 Buffer Solutions, Buffer Action & Ostwald's Indicator Theory","slos":["3.5","3.7","3.8","3.9"]}],"u4":[{"si":0,"title":"4.1 Environment, Ecosystem & Food Chains","slos":["4.1","4.2","4.3","4.4","4.8","4.9"]},{"si":1,"title":"4.2 Biodiversity, Green Chemistry & E-Waste Management","slos":["4.5","4.6","4.7","4.10"]}],"u5":[{"si":0,"title":"5.1 Hard vs Soft Water, Types & Units of Hardness","slos":["5.1","5.2","5.3","5.4","5.6","5.13"]},{"si":1,"title":"5.2 Water Softening (Permutit & Ion-Exchange) & Desalination (RO)","slos":["5.5","5.7","5.8","5.9","5.10","5.11"]}],"u6":[{"si":0,"title":"6.1 Conductors, Electrolytes & Arrhenius Dissociation Theory","slos":["6.2","6.3","6.4","6.7","6.10"]},{"si":1,"title":"6.2 Electrolysis (Fused vs Aqueous NaCl) & Faraday's Laws","slos":["6.1","6.5","6.6","6.8","6.9"]}]},"ec105":{"u1":[{"si":0,"title":"1.1 Classification & Specifications of Resistors","slos":["1.1","1.2","1.3","1.4","1.7","1.8"]},{"si":1,"title":"1.2 Resistor Colour Coding (4-Band & 5-Band) & Common Faults","slos":["1.5","1.6","1.26"]},{"si":2,"title":"1.3 Variable Resistors — Potentiometer vs Preset (Carbon vs Wire-Wound)","slos":["1.9","1.15","1.16"]},{"si":3,"title":"1.4 Specific Resistance (R = ρl/A), Temperature Effect & Series/Parallel","slos":["1.14","1.17","1.18","1.19","1.20","1.21"]}],"u2":[{"si":0,"title":"2.1 Capacitors — Principle, Capacitance Formula & Specifications","slos":["2.1","2.2","2.4","2.5","2.6","2.11"]},{"si":1,"title":"2.2 Types of Capacitors, Polarity, Self-Healing & AC Coupling","slos":["2.3","2.7","2.8","2.9","2.10","2.14"]}],"u3":[{"si":0,"title":"3.1 Inductors — Self/Mutual Inductance, Coupling & Series/Parallel","slos":["3.1","3.2","3.3","3.4","3.5","3.6"]},{"si":1,"title":"3.2 Transformers — Principle, Transformation Ratio K & Applications","slos":["3.8"]}],"u4":[{"si":0,"title":"4.1 Switches (Poles/Throws & Mechanisms) & Connectors","slos":["4.1","4.2","4.3","4.4","4.6","4.9"]},{"si":1,"title":"4.2 Fuses, MCB & Electromagnetic Relays","slos":["4.5","4.7","4.8","4.12"]}],"u5":[{"si":0,"title":"5.1 Kirchhoff's Laws (KCL & KVL)","slos":["5.1"]},{"si":1,"title":"5.2 Ideal/Practical Sources & Source Transformation","slos":["5.2","5.3","5.4","5.5","5.6"]},{"si":2,"title":"5.3 Star (Y) ↔ Delta (Δ) Network Transformation","slos":["5.7","5.8","5.9","5.10"]}],"u6":[{"si":0,"title":"6.1 AC Sine Wave — Terms & Instantaneous Equation","slos":["6.1","6.2","6.3","6.4","6.5","6.6"]},{"si":1,"title":"6.2 Average Value, RMS Value, Form Factor & Peak Factor","slos":["6.7","6.12","6.13"]},{"si":2,"title":"6.3 Phase Difference, Leading/Lagging & Phasor Addition","slos":["6.8","6.9","6.10","6.11"]}]},"ec106":{"u1":[{"si":0,"title":"1.1 Energy Band Diagrams — Conductors, Semiconductors & Insulators","slos":["1.1","1.2","1.6","1.12"]},{"si":1,"title":"1.2 Intrinsic vs Extrinsic Semiconductors, Doping & Fermi Level","slos":["1.3","1.4","1.5","1.7","1.8","1.9"]}],"u2":[{"si":0,"title":"2.1 PN Junction Diode — No Bias, Forward & Reverse Bias + V–I Curve","slos":["2.1","2.2","2.3","2.4","2.5","2.6"]},{"si":1,"title":"2.2 Zener Diode & Zener vs Avalanche Breakdown","slos":["2.7","2.8","2.9","2.10","2.11","2.12"]}],"u3":[{"si":0,"title":"3.1 BJT Construction, Symbols & Working (NPN vs PNP)","slos":["3.1","3.2","3.3","3.4","3.5","3.6"]},{"si":1,"title":"3.2 CB, CE & CC Configurations & α, β, γ Relations","slos":["3.8","3.10","3.11","3.12","3.13","3.15"]}],"u4":[{"si":0,"title":"4.1 Regulated DC Power Supply & Rectifier Comparison (HWR, CT-FWR, Bridge)","slos":["4.1","4.2","4.3","4.4","4.5","4.6"]},{"si":1,"title":"4.2 Filters, SMPS & Online vs Offline UPS","slos":["4.13","4.15","4.16"]}],"u5":[{"si":0,"title":"5.1 JFET Construction, Symbols & Operating Principle","slos":["5.1","5.2","5.3","5.4","5.5","5.6"]},{"si":1,"title":"5.2 JFET Drain & Transfer Characteristics (Shockley's Equation)","slos":["5.9"]},{"si":2,"title":"5.3 JFET Parameters (r_d, g_m, μ) & BJT vs JFET Comparison","slos":["5.12"]}],"u6":[{"si":0,"title":"6.1 MOSFET Structure, SiO₂ Gate Insulation & ESD Precautions","slos":["6.1","6.2","6.3","6.4","6.5","6.6"]},{"si":1,"title":"6.2 Depletion MOSFET (D-MOSFET) — Dual-Mode Operation","slos":["6.7","6.15"]},{"si":2,"title":"6.3 Enhancement MOSFET (E-MOSFET) — Threshold V_th & Comparison","slos":[]}]},"hu201":{"u1":[{"si":0,"title":"1.1 Vocabulary Building — Synonyms, Antonyms & One-Word Substitutes","slos":["1.1","1.2"]},{"si":1,"title":"1.2 Collocations, Phrasal Verbs & Technical Homophones","slos":["1.3","1.4"]}],"u2":[{"si":0,"title":"2.1 Speaking III — Seeking & Giving Directions, Asking Information & Requests","slos":["2.1","2.2"]},{"si":1,"title":"2.2 Expressing Opinions, Agreeing/Disagreeing & Making Presentations","slos":["2.3","2.4"]}],"u3":[{"si":0,"title":"3.1 Grammar III — Active & Passive Voice + Direct & Indirect Speech","slos":["3.1","3.2"]},{"si":1,"title":"3.2 Degrees of Comparison, Conditionals & Question Tags / Concord","slos":["3.3","3.4"]}],"u4":[{"si":0,"title":"4.1 Narrating Past Events & Talking About Future Plans","slos":["4.1","4.2","4.3"]},{"si":1,"title":"4.2 JAM (Just A Minute) Talks & Group Discussions (GD)","slos":[]},{"si":2,"title":"4.3 Complete Summary & Speaking IV — Telephonic Etiquette, Group Discussions & Interviews","slos":["4.4"]}],"u5":[{"si":0,"title":"5.1 Writing II — Paragraph, Note-Making, Summarizing & Information Transfer","slos":["5.1","5.2","5.3","5.4","5.5","5.6"]},{"si":1,"title":"5.2 Formal Letters, Complaint/Enquiry/Order Letters & Job Application + Resume","slos":["5.9","5.10","5.11","5.12","5.13","5.14"]}],"u6":[{"si":0,"title":"6.1 Writing III — Professional Emails, Notices, Circulars, Memos & Minutes","slos":["6.1","6.2","6.3","6.4","6.5","6.6"]},{"si":1,"title":"6.2 Technical Report Writing (Industrial Visit, Trouble/Lab, Project & Proposal)","slos":["6.9","6.10","6.11","6.12","6.13","6.14"]}]},"sc202":{"u1":[{"si":0,"title":"1.1 Straight Lines — Distance, Slope, Forms, Angle & Perpendicular Distance","slos":["1.1","1.2","1.3","1.4","1.5","1.6"]},{"si":1,"title":"1.2 Circles — Standard, General & Diameter Forms + Center & Radius","slos":["1.10","1.11","1.12","1.13","1.14","1.15"]}],"u2":[{"si":0,"title":"2.1 Conic Sections & Eccentricity (e = SP / PM)","slos":["2.1","2.5"]},{"si":1,"title":"2.2 Worked Parabola, Ellipse & Hyperbola Identifications","slos":[]},{"si":2,"title":"2.3 Complete Summary & Conic Sections — Parabola, Ellipse & Hyperbola","slos":["2.2","2.3","2.4","2.6"]}],"u3":[{"si":0,"title":"3.1 Functions — Domain, Range, Even/Odd & Standard Types","slos":["3.1","3.2","3.3","3.4","3.5","3.6"]},{"si":1,"title":"3.2 Concept of Limits & Standard Engineering Limits","slos":["3.7","3.8","3.9","3.10","3.11"]},{"si":2,"title":"3.3 Complete Summary & Functions, Types & Standard Limits (Incl. L'Hôpital & Continuity)","slos":[]}],"u4":[{"si":0,"title":"4.1 Derivative from First Principles & Standard Derivatives Table","slos":["4.1","4.2","4.3"]},{"si":1,"title":"4.2 Differentiation Rules — Product, Quotient & Chain Rule","slos":["4.4","4.5"]},{"si":2,"title":"4.3 Complete Summary & Differential Calculus I — First Principles, Standard Derivatives & Rules","slos":[]}],"u5":[{"si":0,"title":"5.1 Implicit, Logarithmic (xˣ) & Parametric Differentiation","slos":["5.4"]},{"si":1,"title":"5.2 Successive Differentiation & Partial Derivatives (Euler's Theorem)","slos":["5.1","5.2","5.3","5.5","5.6","5.7"]},{"si":2,"title":"5.3 Complete Summary & Differential Calculus II — Implicit, Logarithmic, Parametric, Higher & Partial","slos":[]}],"u6":[{"si":0,"title":"6.1 Tangents, Normals & Rate of Change (Velocity/Acceleration)","slos":["6.1","6.2","6.3","6.4"]},{"si":1,"title":"6.2 Maxima & Minima (Second Derivative Test)","slos":["6.6","6.7","6.8","6.9","6.10","6.11"]},{"si":2,"title":"6.3 Complete Summary & Applications — Tangents/Normals, Rates, Maxima/Minima & Errors","slos":["6.5"]}]},"sc203":{"u1":[{"si":0,"title":"1.1 Simple Harmonic Motion (SHM) — Conditions & Equations","slos":["1.2","1.3"]},{"si":1,"title":"1.2 Simple Pendulum & Seconds Pendulum","slos":["1.4","1.6","1.7","1.8"]},{"si":2,"title":"1.3 Complete Summary & Simple Harmonic Motion (SHM) & Simple Pendulum","slos":["1.1","1.5"]}],"u2":[{"si":0,"title":"2.1 Waves, Beats & Doppler Effect","slos":["2.1","2.2","2.3","2.4","2.5","2.8"]},{"si":1,"title":"2.2 Acoustics of Buildings (Sabine's Formula) & Ultrasonics","slos":["2.6","2.7","2.10","2.11"]},{"si":2,"title":"2.3 Complete Summary & Waves (Transverse/Longitudinal), Beats, Doppler Effect & Acoustics/Sabine","slos":["2.12","2.13"]}],"u3":[{"si":0,"title":"3.1 Electricity — Ohm's Law, Specific Resistance, Kirchhoff's Laws & Meter Bridge","slos":["3.1","3.2","3.3","3.4","3.5","3.6"]},{"si":1,"title":"3.2 Deep Concept Notes & Extended Details","slos":[]}],"u4":[{"si":0,"title":"4.1 Electromagnetism — Coulomb's Law, Biot-Savart, Force, Torque & Galvanometer","slos":["4.1","4.2","4.3","4.4","4.5","4.6"]},{"si":1,"title":"4.2 Deep Concept Notes & Extended Details","slos":[]}],"u5":[{"si":0,"title":"5.1 Photoelectric Effect (Einstein's Equation)","slos":["5.1","5.2","5.3","5.4","5.5","5.6"]},{"si":1,"title":"5.2 LASER — Principle, Characteristics & Ruby / He-Ne Lasers","slos":["5.7","5.8","5.9","5.10","5.11","5.17"]},{"si":2,"title":"5.3 Optical Fiber — TIR, Acceptance Angle & Numerical Aperture","slos":["5.12","5.13","5.14","5.15"]},{"si":3,"title":"5.4 Complete Summary & Modern Physics — Photoelectric Effect, Lasers, Optical Fiber & Nanotechnology","slos":["5.16"]}],"u6":[{"si":0,"title":"6.1 Semiconductor Physics — Energy Bands, Intrinsic/Extrinsic, PN Diode, LED & Solar Cell","slos":["6.1","6.2","6.3","6.4","6.5","6.6"]},{"si":1,"title":"6.2 Deep Concept Notes & Extended Details","slos":[]}]},"sc204":{"u1":[{"si":0,"title":"1.1 Galvanic Cells, EMF, Nernst Equation & Batteries (Primary, Secondary, Fuel Cells)","slos":["1.1","1.2","1.3","1.4","1.5","1.6"]},{"si":1,"title":"1.2 Deep Concept Notes & Extended Details","slos":[]}],"u2":[{"si":0,"title":"2.1 Metallurgy — Ores, Extraction Steps, Refining & Alloys (Brass, Solder, Nichrome)","slos":["2.1","2.2","2.3","2.4","2.5","2.6"]},{"si":1,"title":"2.2 Deep Concept Notes & Extended Details","slos":[]}],"u3":[{"si":0,"title":"3.1 Corrosion — Dry/Wet Mechanisms, Factors & Prevention (Galvanizing, CP)","slos":["3.1","3.2","3.3","3.4","3.5","3.6"]},{"si":1,"title":"3.2 Deep Concept Notes & Extended Details","slos":[]}],"u4":[{"si":0,"title":"4.1 Polymers — Polymerization, Thermoplastics vs Thermosets, Rubber & Biopolymers","slos":["4.1","4.2","4.3","4.4","4.5","4.6"]},{"si":1,"title":"4.2 Deep Concept Notes & Extended Details","slos":[]}],"u5":[{"si":0,"title":"5.1 Industrial Fuels, Calorific Value (HCV/LCV), Petroleum, Biofuels & Cement","slos":["5.1","5.2","5.3","5.4","5.5","5.6"]},{"si":1,"title":"5.2 Deep Concept Notes & Extended Details","slos":[]}],"u6":[{"si":0,"title":"6.1 Environmental Pollution (Air/Water/Soil/E-Waste), Greenhouse, Acid Rain & Control","slos":["6.1","6.2","6.3","6.4","6.5","6.6"]},{"si":1,"title":"6.2 Deep Concept Notes & Extended Details","slos":[]}]},"cs205":{"u1":[{"si":0,"title":"1.1 Algorithms, Flowcharts & Pseudocode","slos":["1.2","1.3","1.4","1.5","1.6","1.7"]},{"si":1,"title":"1.2 Structure of a C Program, printf & scanf","slos":["1.9","1.12","1.13","1.14","1.15"]},{"si":2,"title":"1.3 Complete Summary & Algorithms, Flowcharts, C Basics, Compilation & Structure of a C Program","slos":["1.1","1.8","1.10","1.11"]}],"u2":[{"si":0,"title":"2.1 Keywords, Identifiers & Data Types","slos":["2.3","2.4"]},{"si":1,"title":"2.2 Operators, Precedence & Type Casting","slos":["2.5","2.6","2.7","2.8","2.9","2.10"]},{"si":2,"title":"2.3 Complete Summary & C Tokens, Data Types, Constants, Variables, Operators & Type Casting","slos":["2.1","2.2","2.12","2.13"]}],"u3":[{"si":0,"title":"3.1 Decision Making — if, if-else, else-if & switch-case","slos":["3.1","3.3"]},{"si":1,"title":"3.2 Loops (while, do-while, for) & Jump Statements","slos":["3.4","3.5","3.6","3.7","3.10"]},{"si":2,"title":"3.3 Complete Summary & Decision Making (if/else/switch) & Loops (for, while, do-while, break/continue)","slos":["3.2","3.8","3.9"]}],"u4":[{"si":0,"title":"4.1 1D & 2D Arrays (Search, Sort & Matrices)","slos":["4.1","4.2","4.3","4.4","4.5","4.6"]},{"si":1,"title":"4.2 Strings & <string.h> Standard Functions","slos":["4.9","4.10","4.11","4.12","4.13","4.14"]},{"si":2,"title":"4.3 Complete Summary & 1D/2D Arrays, Matrix Ops, Sorting/Searching & C Strings (`string.h`)","slos":["4.8"]}],"u5":[{"si":0,"title":"5.1 User-Defined Functions — Call by Value vs Reference & Recursion","slos":["5.1","5.2","5.3","5.4","5.5","5.6"]},{"si":1,"title":"5.2 Storage Classes (auto, extern, static, register)","slos":["5.7"]},{"si":2,"title":"5.3 Complete Summary & Functions, Call by Value vs Reference (Pointers), Recursion & Storage Classes","slos":["5.8","5.9","5.10","5.11","5.12"]}],"u6":[{"si":0,"title":"6.1 Structures (`struct`), Nested/Array of Structs, Unions, Files & Preprocessor","slos":["6.1","6.2","6.3","6.4","6.5","6.6"]},{"si":1,"title":"6.2 Deep Concept Notes & Extended Details","slos":[]}]},"ec206":{"u1":[{"si":0,"title":"1.1 DC Load Line, Q-Point & Thermal Runaway","slos":["1.1","1.3","1.4","1.5"]},{"si":1,"title":"1.2 Biasing Circuits — Fixed, Collector-to-Base & Voltage-Divider","slos":["1.2","1.7","1.8","1.9","1.10","1.11"]},{"si":2,"title":"1.3 Complete Summary & Transistor Biasing, Q-Point, DC Load Line, Stability Factor & Thermal Runaway","slos":["1.6"]}],"u2":[{"si":0,"title":"2.1 h-Parameters & Multistage Coupling (RC, Transformer, Direct)","slos":["2.13"]},{"si":1,"title":"2.2 Frequency Response, Bandwidth & Gain in Decibels (dB)","slos":["2.2","2.3","2.4","2.5","2.6","2.8"]},{"si":2,"title":"2.3 Complete Summary & Small-Signal CE Amplifier, Coupling (RC/Transformer/Direct) & Frequency Response","slos":["2.1","2.7","2.9","2.10","2.11","2.12"]}],"u3":[{"si":0,"title":"3.1 Feedback Amplifiers (Positive vs Negative, 4 Topologies & Emitter Follower)","slos":["3.1","3.2","3.3","3.4","3.5","3.6"]},{"si":1,"title":"3.2 Deep Concept Notes & Extended Details","slos":[]}],"u4":[{"si":0,"title":"4.1 Power Amplifiers (Class A, B, AB, C, Push-Pull, Efficiency & Heat Sinks)","slos":["4.1","4.2","4.3","4.4","4.5","4.6"]},{"si":1,"title":"4.2 Deep Concept Notes & Extended Details","slos":[]}],"u5":[{"si":0,"title":"5.1 Oscillators — Barkhausen Criterion, LC (Hartley/Colpitts), RC & Crystal","slos":["5.1","5.2","5.3","5.4","5.5","5.6"]},{"si":1,"title":"5.2 Deep Concept Notes & Extended Details","slos":[]}],"u6":[{"si":0,"title":"6.1 Special Semiconductor Devices (UJT, SCR, DIAC, TRIAC, Varactor, Tunnel, Opto)","slos":["6.1","6.2","6.3","6.4","6.5","6.6"]},{"si":1,"title":"6.2 Deep Concept Notes & Extended Details","slos":[]}]},"sc301":{"u1":[{"si":0,"title":"1.1 Indefinite Integration — Reverse of Differentiation & Standard Formulae","slos":["1.1","1.2","1.3","1.4"]},{"si":1,"title":"1.2 Integration by Substitution & f'(x)/f(x) Rule","slos":["1.5","1.6","1.7"]},{"si":2,"title":"1.3 Trigonometric Identities & Trigonometric Substitutions","slos":["1.8","1.9","1.10"]}],"u2":[{"si":0,"title":"2.1 The Nine Standard Integrals (Quadratic Denominators & Radicals)","slos":["2.1"]},{"si":1,"title":"2.2 Completing the Square, Linear-over-Quadratic & tan(x/2) Integrals","slos":["2.2","2.3","2.4"]}],"u3":[{"si":0,"title":"3.1 Integration by Partial Fractions","slos":["3.1","3.2"]},{"si":1,"title":"3.2 Integration by Parts (ILATE), Bernoulli Rule & eᵃˣ Forms","slos":["3.3","3.4","3.5"]}],"u4":[{"si":0,"title":"4.1 Definite Integral, Fundamental Theorem & Substitution Limits","slos":["4.1","4.2","4.3"]},{"si":1,"title":"4.2 Key Properties of Definite Integrals (King's Rule & Even/Odd)","slos":["4.4","4.5"]}],"u5":[{"si":0,"title":"5.1 Area Under a Curve & Between Two Curves","slos":["5.1","5.2","5.3","5.4","5.5"]},{"si":1,"title":"5.2 Volumes of Solids of Revolution (Disk & Washer Methods)","slos":["5.6","5.7","5.8","5.9","5.10"]}],"u6":[{"si":0,"title":"6.1 Mean (Average) Value & RMS Value of AC Waveforms","slos":["6.1","6.2","6.3"]},{"si":1,"title":"6.2 Numerical Integration — Trapezoidal & Simpson's 1/3 Rule","slos":["6.4","6.5"]}]},"ec302":{"u1":[{"si":0,"title":"1.1 Number Systems (Decimal, Binary, Octal, Hex) & Conversions","slos":["1.1","1.2","1.3","1.4","1.5","1.6"]},{"si":1,"title":"1.2 Binary Arithmetic, 1's & 2's Complement Subtraction","slos":["1.7","1.8","1.9"]},{"si":2,"title":"1.3 Binary Codes (BCD 8421, Excess-3, Gray, ASCII) & Parity","slos":["1.10","1.11","1.12","1.13","1.14"]}],"u2":[{"si":0,"title":"2.1 Boolean Algebra, Logic Gates, Universal Gates & De Morgan's Theorems","slos":["2.1","2.2","2.3","2.4","2.5","2.6"]},{"si":1,"title":"2.2 SOP / POS Forms, Karnaugh Maps (2/3/4-Var) & Don't-Care (X)","slos":["2.8","2.9","2.10","2.11","2.12","2.13"]}],"u3":[{"si":0,"title":"3.1 Half Adder, Full Adder, Subtractors & NAND/NOR Realization","slos":["3.1","3.2","3.3","3.4","3.5","3.6"]},{"si":1,"title":"3.2 Parallel Adder, 2's Comp Adder/Subtractor, BCD Adder & Comparator","slos":["3.8","3.9","3.10","3.11","3.12"]}],"u4":[{"si":0,"title":"4.1 Multiplexers (MUX) & Demultiplexers (DEMUX)","slos":["4.1","4.2","4.3","4.4","4.5"]},{"si":1,"title":"4.2 Encoders, Decoders, BCD-to-7-Segment & Tri-State Buffers","slos":["4.6","4.7","4.8","4.9","4.10","4.11"]}],"u5":[{"si":0,"title":"5.1 Latches (SR) & Flip-Flops (Clocked SR, D, JK, T, Master-Slave)","slos":["5.1","5.2","5.3","5.4","5.5","5.6"]},{"si":1,"title":"5.2 Shift Registers (SISO, SIPO, PISO, PIPO, Bidirectional & Universal)","slos":["5.14","5.15","5.16","5.17","5.18","5.19"]}],"u6":[{"si":0,"title":"6.1 Asynchronous (Ripple) vs Synchronous, Decade, Up/Down, Ring & Johnson Counters","slos":["6.1","6.2","6.3","6.4","6.5","6.6"]},{"si":1,"title":"6.2 Semiconductor Memories (RAM: SRAM/DRAM, ROM/PROM/EPROM/EEPROM/Flash)","slos":["6.11","6.12","6.13","6.14","6.15","6.16"]}]},"ec303":{"u1":[{"si":0,"title":"1.1 Communication System Block Diagram, Modulation & Need","slos":["1.1","1.2","1.3","1.4","1.5","1.6"]},{"si":1,"title":"1.2 Amplitude Modulation (AM) — Index, Spectrum, Power & DSB-SC/SSB/VSB","slos":["1.9","1.10","1.11","1.12","1.13","1.14"]},{"si":2,"title":"1.3 Angle Modulation (FM & PM), Carson's Rule, Pre/De-Emphasis & AM vs FM","slos":["1.19","1.20","1.21","1.22","1.23","1.24"]}],"u2":[{"si":0,"title":"2.1 AM & FM Transmitters (High-Level, Low-Level, Direct/Indirect)","slos":["2.1","2.2","2.3","2.4","2.5","2.6"]},{"si":1,"title":"2.2 Superheterodyne Receiver, Demodulators (AM Diode / FM Foster-Seeley) & AGC","slos":["2.8","2.9","2.10","2.11","2.12","2.13"]}],"u3":[{"si":0,"title":"3.1 Digital Communication System, Information Capacity & Nyquist Sampling","slos":["3.1","3.2","3.3","3.4","3.5","3.6"]},{"si":1,"title":"3.2 PAM, PWM, PPM & PCM (Quantization, Companding, DPCM, Delta Mod)","slos":["3.11","3.12","3.13","3.14","3.15","3.16"]}],"u4":[{"si":0,"title":"4.1 Bit Rate vs Baud Rate & Digital Modulation (ASK, FSK, PSK, BPSK, QPSK, QAM)","slos":["4.1","4.2","4.3","4.4","4.5","4.6"]}],"u5":[{"si":0,"title":"5.1 Multiplexing (FDM, TDM, WDM) & Multiple Access (FDMA, TDMA, CDMA)","slos":["5.1","5.2","5.3","5.4","5.5","5.6"]}],"u6":[{"si":0,"title":"6.1 Errors, Bit Overhead, Parity (VRC/LRC), Checksum, CRC & Hamming Code","slos":["6.1","6.2","6.3","6.4","6.5","6.6"]}]},"ec304":{"u1":[{"si":0,"title":"1.1 Classification of Elements & Pure R, L, C in AC Circuits","slos":["1.1","1.2","1.3","1.4","1.5","1.6"]},{"si":1,"title":"1.2 Series RL, RC, RLC, Parallel AC Circuits, Power Triangle & Star-Delta","slos":["1.10","1.11","1.12","1.13","1.14","1.15"]}],"u2":[{"si":0,"title":"2.1 Network Topology & Mesh Current Analysis (KVL + Supermesh)","slos":["2.1","2.2","2.3","2.4","2.5","2.6"]},{"si":1,"title":"2.2 Node Voltage Analysis (KCL + Supernode)","slos":["2.9","2.10","2.11","2.12","2.13","2.14"]}],"u3":[{"si":0,"title":"3.1 Superposition & Reciprocity Theorems","slos":["3.1","3.2","3.3","3.4","3.5","3.17"]},{"si":1,"title":"3.2 Thevenin's & Norton's Theorems (+ Duality Conversion)","slos":["3.6","3.7","3.8","3.9","3.10","3.11"]},{"si":2,"title":"3.3 Maximum Power Transfer Theorem (DC & AC)","slos":["3.13","3.14","3.15","3.16"]}],"u4":[{"si":0,"title":"4.1 Series & Parallel Resonance, Q-Factor, Bandwidth & Selectivity","slos":["4.1","4.2","4.3","4.4","4.5","4.6"]},{"si":1,"title":"4.2 DC Transient Analysis of RL, RC & RLC Circuits + Laplace S-Domain","slos":["4.13","4.14","4.15","4.16","4.17","4.18"]}],"u5":[{"si":0,"title":"5.1 Two-Port Concepts, Z (Impedance) & Y (Admittance) Parameters","slos":["5.1","5.2","5.3","5.4","5.5","5.6"]},{"si":1,"title":"5.2 ABCD (Transmission) & h (Hybrid) Parameters + Interconversions","slos":["5.12","5.13","5.14","5.15","5.16","5.17"]}],"u6":[{"si":0,"title":"6.1 Decibel, Neper & Passive Filters (Constant-k LPF, HPF, BPF, BSF)","slos":["6.1","6.2","6.3","6.4","6.5","6.6"]},{"si":1,"title":"6.2 m-Derived Filters, Attenuators (T, Π, Lattice) & Equalizers","slos":["6.11","6.12","6.13","6.14","6.15","6.16"]}]},"ec305":{"u1":[{"si":0,"title":"1.1 Wave Shaping — RC Differentiator/Integrator, Clippers & Clampers","slos":["1.1","1.2","1.3","1.4","1.5","1.6"]},{"si":1,"title":"1.2 Sweep / Time-Base Generators (Miller, Bootstrap, UJT & Errors)","slos":["1.11","1.12","1.13","1.14","1.15","1.16"]}],"u2":[{"si":0,"title":"2.1 Differential Amplifier — Need, Operation, A_d, A_c & CMRR","slos":["2.1","2.2","2.3","2.4","2.5"]},{"si":1,"title":"2.2 IC 741 Op-Amp — Symbol, 8-Pin Diagram, Block Diagram & Parameters","slos":["2.6","2.7","2.8","2.9","2.10","2.11"]}],"u3":[{"si":0,"title":"3.1 Inverting, Non-Inverting, Voltage Follower, Adder & Subtractor","slos":["3.1","3.2","3.3","3.4","3.5","3.6"]},{"si":1,"title":"3.2 Integrator, Differentiator, Comparator, V-I/I-V & Active Filters","slos":["3.10","3.11","3.12","3.13","3.14","3.15"]}],"u4":[{"si":0,"title":"4.1 Op-Amp Multivibrators — Bistable (Schmitt Trigger), Monostable & Astable","slos":["4.1","4.2","4.3","4.4","4.5","4.6"]}],"u5":[{"si":0,"title":"5.1 IC 555 Timer — Internal Block Diagram, Monostable & Astable Modes","slos":["5.1","5.2","5.3","5.4","5.5","5.6"]},{"si":1,"title":"5.2 Phase-Locked Loop (PLL — LM565), VCO, Lock/Capture Range & Apps","slos":["5.7","5.8","5.9","5.10","5.11","5.12"]}],"u6":[{"si":0,"title":"6.1 3-Op-Amp Instrumentation Amplifier","slos":["6.1","6.2","6.3","6.4","6.5"]},{"si":1,"title":"6.2 Digital-to-Analog (DAC) & Analog-to-Digital (ADC) Converters","slos":["6.6","6.7","6.8","6.9","6.10","6.11"]}]},"ec306":{"u1":[{"si":0,"title":"1.1 Ideal Meters & PMMC Movement (D'Arsonval)","slos":["1.1","1.2","1.3","1.4"]},{"si":1,"title":"1.2 Range Extension (Shunt & Multiplier), Loading Effect, Ohmmeters & VOM","slos":["1.5","1.6","1.7","1.8","1.9","1.10"]}],"u2":[{"si":0,"title":"2.1 DC & AC Bridges (Wheatstone, Maxwell, Hay, Schering, Wien & LCR Meter)","slos":["2.1","2.2","2.3","2.4","2.5","2.6"]}],"u3":[{"si":0,"title":"3.1 Digital Instruments (Ramp, Dual-Slope, SAR DVM, DMM, 3½ Digit & Freq Meter)","slos":["3.1","3.2","3.3","3.4","3.5","3.6"]}],"u4":[{"si":0,"title":"4.1 Signal Generators — AF Oscillator, Function, RF, Pulse & Sweep Generators","slos":["4.1","4.2","4.3","4.4","4.5","4.6"]}],"u5":[{"si":0,"title":"5.1 General-Purpose CRO — Block Diagram, CRT, Delay Line & Deflection","slos":["5.1","5.2","5.3","5.4","5.5","5.6"]},{"si":1,"title":"5.2 Dual-Trace, Lissajous Figures, CRO Probes & DSO","slos":["5.8","5.9","5.10","5.11","5.12","5.13"]}],"u6":[{"si":0,"title":"6.1 Test Instruments — Q-Meter, Distortion Factor, Spectrum & Logic Analyzers","slos":["6.1","6.2","6.3","6.4","6.5","6.6"]}]},"sc401":{"u1":[{"si":0,"title":"1.1 Differential Equations — Concept, Classification, Order, Degree & Formation","slos":["1.1","1.2","1.3","1.4"]},{"si":1,"title":"1.2 Variable Separable & Homogeneous First-Order ODEs","slos":["1.5","1.6"]},{"si":2,"title":"1.3 Exact Differential Equations","slos":["1.7"]},{"si":3,"title":"1.4 Linear First-Order ODE (Leibnitz) & Bernoulli's Equation","slos":["1.8","1.9"]},{"si":4,"title":"1.5 Engineering Applications of First-Order ODEs (RL/RC & Cooling)","slos":["1.10"]}],"u2":[{"si":0,"title":"2.1 Second-Order Homogeneous LDEs & Auxiliary Equation (3 Root Cases)","slos":["2.1","2.2","2.3"]},{"si":1,"title":"2.2 Higher-Order Homogeneous LDEs (3rd/4th Order) & Engineering Apps","slos":["2.4"]}],"u3":[{"si":0,"title":"3.1 Complementary Function (C.F.), P.I. & Exponential Case Q(x) = eᵃˣ","slos":["3.1","3.2"]},{"si":1,"title":"3.2 Particular Integral — sin(ax+b) & cos(ax+b)","slos":["3.3"]},{"si":2,"title":"3.3 Particular Integral — Polynomial xᵐ, eᵃˣ·V(x) & Engineering Apps","slos":["3.4","3.5"]}],"u4":[{"si":0,"title":"4.1 Periodic Functions, Orthogonality & Dirichlet Conditions","slos":["4.1","4.2","4.4"]},{"si":1,"title":"4.2 Euler's Formulae & Fourier Series in (0, 2π) and (−π, π)","slos":["4.3","4.5"]},{"si":2,"title":"4.3 Even & Odd Functions + Half-Range Sine & Cosine Series","slos":["4.6"]}],"u5":[{"si":0,"title":"5.1 Definition, Existence Conditions & Elementary Laplace Transforms","slos":["5.1","5.2","5.3"]},{"si":1,"title":"5.2 Linearity & First Shifting Theorem (eᵃᵗ·f(t))","slos":["5.4","5.5"]},{"si":2,"title":"5.3 Laplace Transforms of Derivatives & Integrals","slos":["5.6","5.7"]},{"si":3,"title":"5.4 Multiplication by tⁿ & Division by t Properties","slos":["5.8","5.9","5.10"]}],"u6":[{"si":0,"title":"6.1 Inverse Laplace Transform — Elementary Pairs & First Shifting","slos":["6.1","6.2","6.3"]},{"si":1,"title":"6.2 Partial Fractions, Division by s & Log/Arctan Derivatives","slos":["6.4","6.5","6.6"]},{"si":2,"title":"6.3 Convolution Theorem","slos":["6.7","6.8"]},{"si":3,"title":"6.4 Solving Differential Equations & Circuit IVPs via Laplace","slos":["6.9","6.10"]}]},"ec402":{"u1":[{"si":0,"title":"1.1 8085 Microprocessor Architecture, Microcomputer Block Diagram & System Buses","slos":["1.1","1.2","1.3"]},{"si":1,"title":"1.2 Functional Block Diagram of Intel 8085 & Internal Units","slos":["1.4","1.5"]},{"si":2,"title":"1.3 Stack Memory & Stack Pointer (SP) in 8085","slos":["1.6"]},{"si":3,"title":"1.4 Demultiplexing Address/Data Bus (AD₀–AD₇) Using ALE & 74LS373","slos":["1.7"]},{"si":4,"title":"1.5 Instruction Cycle, Machine Cycle, T-State, Fetch & Execute","slos":["1.8","1.9"]}],"u2":[{"si":0,"title":"2.1 Microprocessor vs Microcontroller & Intel 8051 Family","slos":["2.1","2.2","2.3"]},{"si":1,"title":"2.2 8051 Block Diagram, SFRs, Memory Map & External Bus Demux","slos":["2.4","2.5","2.6","2.7","2.8"]},{"si":2,"title":"2.3 8051 Timers/Counters, Serial UART Port & 5 Interrupts","slos":["2.9","2.10","2.11"]},{"si":3,"title":"2.4 40-Pin Diagram of 8051 & Pin Functions","slos":["2.12","2.13"]}],"u3":[{"si":0,"title":"3.1 Computer Languages & 8051 Instruction Format / Sizes","slos":["3.1","3.2","3.5","3.6","3.13"]},{"si":1,"title":"3.2 Addressing Modes of 8051","slos":["3.3","3.4"]},{"si":2,"title":"3.3 Data Transfer, Arithmetic & Logical Instruction Groups","slos":["3.7","3.8","3.9","3.10","3.14"]},{"si":3,"title":"3.4 Boolean (Bit) & Branching Instruction Groups","slos":["3.11","3.12","3.14"]}],"u4":[{"si":0,"title":"4.1 Core 8051 Assembly Programs (Arithmetic, Array Max/Min & Counters)","slos":["4.1"]},{"si":1,"title":"4.2 Subroutines (ACALL / LCALL / RET), Nesting & Multiple Ending","slos":["4.2","4.3","4.4","4.5"]},{"si":2,"title":"4.3 Debugging — Single-Step, Breakpoint & Dry Run","slos":["4.6","4.7"]}],"u5":[{"si":0,"title":"5.1 Interfacing — Meaning, Need & Classification (Official Unit 5!)","slos":["5.1","5.2","5.3"]},{"si":1,"title":"5.2 Parallel Communication & Intel 8255 PPI Block Diagram","slos":["5.4","5.5"]},{"si":2,"title":"5.3 8255 Control Word Format & Modes (BSR, Mode 0, 1, 2)","slos":["5.6"]},{"si":3,"title":"5.4 Serial Communication, RS-232 (9-Pin DB9) & 8251 USART","slos":["5.7","5.8","5.9"]},{"si":4,"title":"5.5 DMA Concept, 8257 DMA Controller & Interrupt Handling","slos":["5.10","5.11","5.12"]}],"u6":[{"si":0,"title":"6.1 Interfacing Pushbuttons, LEDs & Relays to 8051","slos":["6.1","6.2","6.3","6.13"]},{"si":1,"title":"6.2 16×2 Alphanumeric LCD Interfacing (Pins, Commands & Code)","slos":["6.4","6.5","6.6","6.13"]},{"si":2,"title":"6.3 Key Bounce, Debouncing & 4×4 Matrix Keyboard Interfacing","slos":["6.7","6.8","6.9","6.10","6.11"]},{"si":3,"title":"6.4 7-Segment LED Display Interfacing (CC vs CA)","slos":["6.12","6.13"]}]},"cs403":{"u1":[{"si":0,"title":"1.1 Introduction to Python, Versions, Features & Python vs Java","slos":["1.1","1.2","1.3","1.4"]},{"si":1,"title":"1.2 Execution Environment & Running Modes (REPL, Script, IDE)","slos":["1.5","1.6"]},{"si":2,"title":"1.3 Variables, Comments, Indentation & Core Data Types","slos":["1.7","1.8","1.9"]},{"si":3,"title":"1.4 Operators & Precedence in Python","slos":["1.10"]}],"u2":[{"si":0,"title":"2.1 Conditional Statements — if, if-else, nested if & elif","slos":["2.1","2.2","2.3","2.4"]},{"si":1,"title":"2.2 Expression Evaluation & Floating-Point Representation","slos":["2.5"]},{"si":2,"title":"2.3 Loops — while, for, range(), Nested Loops & break/continue","slos":["2.6","2.7","2.8","2.9","2.10"]}],"u3":[{"si":0,"title":"3.1 Functions — Definition, Arguments, Recursion & Variable Scope","slos":["3.1","3.2","3.3","3.4","3.6","3.7"]},{"si":1,"title":"3.2 Mutable vs Immutable Types & Strings (Indexing, Slicing, Methods)","slos":["3.5","3.8","3.9"]},{"si":2,"title":"3.3 Lists, Tuples, Sets & Dictionaries","slos":["3.10"]}],"u4":[{"si":0,"title":"4.1 Classes, Objects, Constructors (__init__) & Identity Operator (is)","slos":["4.1","4.4","4.6"]},{"si":1,"title":"4.2 Inheritance (5 Types) & super()","slos":["4.2","4.3"]},{"si":2,"title":"4.3 Modules, Packages, Virtual Env (venv), pip, math & datetime","slos":["4.5","4.7","4.8","4.9","4.10"]}],"u5":[{"si":0,"title":"5.1 Errors & Exception Handling (try/except/else/finally, raise)","slos":["5.1","5.2","5.3","5.4","5.5"]},{"si":1,"title":"5.2 Multithreading (`threading` Module & Synchronization)","slos":["5.6","5.7","5.8","5.9","5.10"]}],"u6":[{"si":0,"title":"6.1 File & Folder Processing (open, modes, os/shutil)","slos":["6.1","6.2","6.3"]},{"si":1,"title":"6.2 MySQL Connectivity & BLOB Image Storage","slos":["6.4","6.5","6.6"]},{"si":2,"title":"6.3 Tkinter GUI (Widgets, Geometry Managers & Events)","slos":["6.7","6.8","6.9","6.10","6.11"]},{"si":3,"title":"6.4 Regular Expressions (`re`) & NumPy / Pandas / Matplotlib","slos":["6.12","6.13","6.14"]}]},"ec404":{"u1":[{"si":0,"title":"1.1 Data Communication — Characteristics, Components & Flow Modes","slos":["1.1","1.2","1.3","1.4","1.5"]},{"si":1,"title":"1.2 Computer Networks, Categories (PAN/LAN/MAN/WAN) & Topologies","slos":["1.6","1.7","1.8","1.9","1.10"]},{"si":2,"title":"1.3 ISO-OSI 7-Layer Reference Model","slos":["1.11"]}],"u2":[{"si":0,"title":"2.1 Guided Transmission Media — UTP, STP, Coaxial & Optical Fiber","slos":["2.1","2.2"]},{"si":1,"title":"2.2 Switching Techniques — Circuit, Message & Packet Switching","slos":["2.3","2.4"]},{"si":2,"title":"2.3 Networking Devices — Repeater, Hub, Bridge, Switch, Router & Gateway","slos":["2.5","2.6"]},{"si":3,"title":"2.4 Framing, CSMA/CD, CSMA/CA & IEEE 802.3 Ethernet Frame","slos":["2.7","2.8","2.9","2.10"]}],"u3":[{"si":0,"title":"3.1 Internet vs Intranet & Network Layer Protocols (IP, ARP, ICMP, IGMP)","slos":["3.1","3.4","3.5"]},{"si":1,"title":"3.2 IPv4 Addressing Classes vs IPv6 (128-bit)","slos":["3.2","3.3"]},{"si":2,"title":"3.3 TCP/IP Model vs OSI, TCP vs UDP & Gateways","slos":["3.6","3.7","3.8","3.9","3.10","3.11"]}],"u4":[{"si":0,"title":"4.1 DNS, Email (SMTP/POP3/IMAP), FTP & Remote Login (Telnet/SSH)","slos":["4.1","4.2","4.3","4.4","4.5","4.6"]},{"si":1,"title":"4.2 Web Server, Web Browser Architecture & HTTP Commands","slos":["4.7","4.8","4.9","4.10"]}],"u5":[{"si":0,"title":"5.1 Wireless LAN (IEEE 802.11), Topologies, Frame Format & Standards","slos":["5.1","5.2","5.3","5.4","5.5","5.7"]},{"si":1,"title":"5.2 Bluetooth, Low-Rate WPAN (802.15.4), ZigBee & LoRaWAN","slos":["5.6","5.8","5.9","5.10"]}],"u6":[{"si":0,"title":"6.1 Network Security Services, Key Management & Digital Signatures","slos":["6.1","6.2","6.3","6.4","6.5","6.6"]},{"si":1,"title":"6.2 Firewalls, Network Threats, Antivirus & Cyber Security","slos":["6.7","6.8","6.9","6.10","6.11","6.12"]}]},"ec405":{"u1":[{"si":0,"title":"1.1 Transmission Lines — Types, Equivalent Circuit & Primary/Secondary Constants","slos":["1.1","1.2","1.3","1.4"]},{"si":1,"title":"1.2 Velocities, Lossless & Distortionless Line Condition","slos":["1.5","1.6","1.7","1.8"]},{"si":2,"title":"1.3 Reflection Coefficient (Γ) & Voltage Standing Wave Ratio (VSWR)","slos":["1.9","1.10","1.11"]}],"u2":[{"si":0,"title":"2.1 Antenna Fundamentals, Isotropic Source, Half-Wave Dipole & Parameters","slos":["2.1","2.2","2.3","2.4","2.5","2.6"]},{"si":1,"title":"2.2 Antenna Arrays, Yagi-Uda & Parabolic Dish Reflectors","slos":["2.11","2.12","2.13","2.14","2.15","2.16"]}],"u3":[{"si":0,"title":"3.1 EM Wave Properties, Polarization & Free-Space Impedance","slos":["3.1","3.2","3.3","3.4"]},{"si":1,"title":"3.2 Ground Wave, Sky Wave (Ionosphere), Space Wave, LOS & Fading","slos":["3.5","3.6","3.7","3.8","3.9","3.10"]}],"u4":[{"si":0,"title":"4.1 Microwave Bands & Rectangular Waveguides (TE₁₀ Dominant Mode)","slos":["4.1","4.2","4.3","4.4","4.5","4.6"]},{"si":1,"title":"4.2 Microwave Passive Components (Tees, Magic Tee, Coupler, Isolator, Circulator)","slos":["4.8","4.9","4.10","4.11","4.12","4.13"]}],"u5":[{"si":0,"title":"5.1 Conventional Tube Limits & Microwave Tubes (Klystron, Reflex Klystron, TWT)","slos":["5.1","5.2","5.3","5.4","5.5","5.6"]},{"si":1,"title":"5.2 Microwave Semiconductor Devices (Gunn Diode, IMPATT & MICs)","slos":["5.9","5.10","5.11","5.12","5.13","5.14"]}],"u6":[{"si":0,"title":"6.1 TV Scanning (Progressive vs Interlaced) & Composite Video Signal (CVS)","slos":["6.1","6.2","6.3","6.4","6.5","6.6"]},{"si":1,"title":"6.2 Colour TV Theory (Hue/Saturation/Y/C, PAL/NTSC/SECAM), DTH, HDTV & Smart TV","slos":["6.13","6.14","6.15","6.16","6.17","6.18"]}]},"ec406":{"u1":[{"si":0,"title":"1.1 IC Evolution, Moore's Law & Basic MOS Transistor Symbols","slos":["1.1","1.2","1.3","1.4"]},{"si":1,"title":"1.2 VLSI Fabrication Steps, nMOS & CMOS (p-well, n-well, Twin-Tub)","slos":["1.5","1.6","1.7","1.8","1.9","1.10"]}],"u2":[{"si":0,"title":"2.1 MOS Drain Current (Ids–Vds), Threshold Voltage, gₘ, g_ds & Figure of Merit","slos":["2.1","2.2","2.3","2.4","2.5","2.6"]},{"si":1,"title":"2.2 Pass Transistor Logic, nMOS Inverter & Pull-Up to Pull-Down Ratio (Z_pu/Z_pd)","slos":["2.7","2.8","2.9","2.10","2.11"]}],"u3":[{"si":0,"title":"3.1 CMOS Inverter (5 Operating Regions), Advantages & CMOS vs Bipolar","slos":["3.1","3.2","3.8","3.9"]},{"si":1,"title":"3.2 BiCMOS Technology, Latch-Up, FinFET & Full vs Semi-Custom Design","slos":["3.3","3.4","3.5","3.6","3.7","3.10"]}],"u4":[{"si":0,"title":"4.1 Sheet Resistance (Rₛ), Area Capacitance (□Cg) & Delay Unit (τ)","slos":["4.1","4.2","4.3","4.4","4.5","4.6"]},{"si":1,"title":"4.2 nMOS Super Buffers, Pass-Transistor Chains, Long Poly Wires & Wiring Cap","slos":["4.10","4.11","4.12","4.13"]}],"u5":[{"si":0,"title":"5.1 MOS Layers & Colour Coding + Stick Diagrams","slos":["5.1","5.2","5.3","5.4","5.5"]},{"si":1,"title":"5.2 Layout Diagrams & Mead-Conway Lambda (λ) Design Rules","slos":["5.6","5.7","5.8"]},{"si":2,"title":"5.3 Contact Cuts, Buried/Butting Contacts, Vias & Double-Metal Routing","slos":["5.9","5.10","5.11"]}],"u6":[{"si":0,"title":"6.1 CMOS Inverter, 2-Input NAND & 2-Input NOR Gate Design","slos":["6.1","6.2","6.3"]},{"si":1,"title":"6.2 Non-Inverting CMOS AND / OR & Compound AOI/OAI Gates","slos":["6.4","6.5","6.6","6.7"]}]}};
 
-  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+  function esc(s) { return window.__escapeHtml(s); }
   function norm(t){ return String(t||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim(); }
 
   // resolve a topic id like 'ec302:u3:1' -> {sid:'ec302',u:'u3',si:1}
@@ -18670,7 +18646,7 @@ if (typeof window.v13Boot === 'function') window.v13Boot();
 (function(){
 'use strict';
 
-function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function esc(s) { return window.__escapeHtml(s); }
 
 const W=780, H=340;
 const C={ line:'#0f172a', ink:'#1e293b', mut:'#64748b', acc:'#2563eb', acc2:'#7c3aed',
@@ -19075,7 +19051,7 @@ window.v18HasDiagram = function(){ return true; };
 (function(){
 'use strict';
 
-function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function esc(s) { return window.__escapeHtml(s); }
 
 // split a body paragraph into clean sentences
 function sentences(txt){
@@ -19246,7 +19222,7 @@ window.v18Explain = function(ctx){
    ================================================================== */
 (function(){
 'use strict';
-function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function esc(s) { return window.__escapeHtml(s); }
 
 function isNumeric(f){ return !!(f && /[=]/.test(String(f)) && /[A-Za-z0-9]/i.test(String(f))); }
 
@@ -19337,7 +19313,7 @@ window.v18Flowchart = function(ctx){
    ================================================================== */
 (function(){
 'use strict';
-function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function esc(s) { return window.__escapeHtml(s); }
 
 // Build the full v18 block for one topic record
 window.v18ResolveTid = function(topicName, sid, uKey){
@@ -19421,8 +19397,13 @@ window.v18Coverage = function(rows){
  * window.V19_SECTIONS + the branch course map, lazily and without disturbing ECE.
  */
 (function () {
-  var V19 = window.V19_SECTIONS || {};
-  if (!Object.keys(V19).length) return;
+  var V19_LAZY_BRANCHES = { me: 1, ee: 1, ce: 1, cs: 1, ai: 1 };
+  var v19LoadPromises = {};
+
+  function getV19() {
+    window.V19_SECTIONS = window.V19_SECTIONS || {};
+    return window.V19_SECTIONS;
+  }
 
   var BRANCH_NAMES = {
     ME: 'Mechanical Engineering', EE: 'Electrical & Electronics Engineering',
@@ -19433,13 +19414,9 @@ window.v18Coverage = function(rows){
 
   function branchOf(cid) { return String(cid).slice(0, 2).toUpperCase(); }
 
-  function courseTitle(cid) {
-    var s = V19[cid] && V19[cid].u1 && V19[cid].u1[0];
-    return (window.__v19CourseNames && window.__v19CourseNames[cid]) || null;
-  }
-
   /* ---- 1. register branch courses in state.subjects ---- */
   function registerSubjects() {
+    var V19 = getV19();
     if (typeof state === 'undefined' || !state || !Array.isArray(state.subjects)) return 0;
     var have = {};
     state.subjects.forEach(function (s) { have[s.id] = 1; });
@@ -19478,6 +19455,7 @@ window.v18Coverage = function(rows){
 
   /* ---- 2. register branch courses in BOOK_DATA ---- */
   function registerBooks() {
+    var V19 = getV19();
     if (typeof BOOK_DATA === 'undefined' || !BOOK_DATA) return 0;
     var added = 0;
     for (var cid in V19) {
@@ -19498,20 +19476,49 @@ window.v18Coverage = function(rows){
     var s = registerSubjects();
     var b = registerBooks();
     window.__v19Adapter = { subjectsAdded: s, booksAdded: b, at: Date.now() };
-    if (typeof renderAll === 'function') { try { renderAll(); } catch (_) {} }
+    if (typeof window.v19MergeNow === 'function') { try { window.v19MergeNow(); } catch (_) {} }
+    if ((s || b) && typeof renderAll === 'function') { try { renderAll(); } catch (_) {} }
     return window.__v19Adapter;
   }
 
-  // BOOK_DATA and state are closure-scoped; expose via the pump the app already runs
+  window.__loadV19Branch = function (branchCode) {
+    var br = String(branchCode || '').trim().toLowerCase();
+    if (!V19_LAZY_BRANCHES[br]) return Promise.resolve({ loaded: false, branch: br });
+    if (v19LoadPromises[br]) return v19LoadPromises[br];
+    if (typeof fetch !== 'function') return Promise.resolve({ loaded: false, branch: br });
+    v19LoadPromises[br] = fetch('/assets/data/v19/' + br + '.json')
+      .then(function (r) {
+        if (!r.ok) throw new Error('Branch data HTTP ' + r.status);
+        return r.json();
+      })
+      .then(function (data) {
+        var V19 = getV19();
+        if (data && typeof data === 'object') {
+          Object.assign(V19, data);
+        }
+        run();
+        if (typeof window.t4RenderPapers === 'function') { try { window.t4RenderPapers(); } catch (_) {} }
+        if (typeof window.t4RenderCirculars === 'function') { try { window.t4RenderCirculars(); } catch (_) {} }
+        if (typeof window.t4RenderSolvers === 'function') { try { window.t4RenderSolvers(); } catch (_) {} }
+        return { loaded: true, branch: br, courses: Object.keys(data || {}).length };
+      })
+      .catch(function (err) {
+        delete v19LoadPromises[br];
+        return { loaded: false, branch: br, error: String(err && err.message || err) };
+      });
+    return v19LoadPromises[br];
+  };
+
   window.v19AdaptNow = run;
-  var tries = 0;
-  var iv = setInterval(function () {
-    var r = run();
-    if ((r.subjectsAdded || r.booksAdded) || ++tries > 60) clearInterval(iv);
-  }, 300);
+  run();
+  if (window.T4_CTX && window.T4_CTX.branch) {
+    var initialBr = String(window.T4_CTX.branch).toLowerCase();
+    if (V19_LAZY_BRANCHES[initialBr]) window.__loadV19Branch(initialBr);
+  }
 
   /* ---- 3. branch coverage report ---- */
   window.v19BranchReport = function () {
+    var V19 = getV19();
     var out = {};
     for (var cid in V19) {
       var br = branchOf(cid);
@@ -19576,7 +19583,7 @@ window.v18Coverage = function(rows){
   'use strict';
 
   const NS = 'http://www.w3.org/2000/svg';
-  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+  function esc(s) { return window.__escapeHtml(s); }
 
   /* ---------- shared drawing helpers ---------- */
   const C = { wire: '#0f172a', comp: '#1e40af', label: '#0f172a', accent: '#b45309', grid: '#e2e8f0', fill: '#f8fafc' };
@@ -20575,7 +20582,7 @@ window.v18Coverage = function(rows){
 (function () {
   'use strict';
 
-  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+  function esc(s) { return window.__escapeHtml(s); }
   function norm(t) {
     return String(t || '').toLowerCase()
       .replace(/^\s*\d+(\.\d+)*\s*/, '')
@@ -22083,9 +22090,7 @@ window.V20_KNOW_COUNT=function(){var n=0;for(var s in window.V20_KNOW)n+=Object.
     return v.toFixed(3);
   }
 
-  function esc(s) {
-    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  }
+  function esc(s) { return window.__escapeHtml(s); }
 
   /* ==============================================================
      STAGE — assemble a board into a DOM string
@@ -22471,9 +22476,7 @@ window.V20_KNOW_COUNT=function(){var n=0;for(var s in window.V20_KNOW)n+=Object.
   const S = (window.V20_SIMS || {});
   const CH = window.V21_CHARTS || {};
 
-  function esc(s) {
-    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  }
+  function esc(s) { return window.__escapeHtml(s); }
   function clean(t) { return String(t || '').replace(/^\s*\d+(\.\d+)*\s*/, ''); }
 
   /* ---------- concept boards ----------
@@ -23236,4 +23239,12 @@ renderAll();
 try{ if(window.v20VidBoot) window.v20VidBoot(); }catch(_){}
   try{ if(window.v21Boot) window.v21Boot(); }catch(_){}
   try{ if(window.v21FigBind) window.v21FigBind(document); }catch(_){}
+  if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && typeof location !== 'undefined') {
+    var _swLocal = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+    if (location.protocol === 'https:' || _swLocal) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('/sw.js').catch(function () {});
+      });
+    }
+  }
 })();

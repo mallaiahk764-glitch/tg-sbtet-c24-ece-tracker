@@ -17,7 +17,10 @@ Thumbs.db
 .vscode/
 .idea/
 
-# Logs & temp artifacts
+# Logs, build output & temp artifacts
+dist/
+playwright-report/
+test-results/
 *.log
 coverage/
 tmp/
