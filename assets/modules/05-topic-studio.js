@@ -94,6 +94,9 @@
       .replace(/\bin\s+(?:EC|EE|ME|CE|CS|AI|CH|SC|HU)-\d{3}\b/gi, 'in this subject')
       .replace(/\b(?:EC|EE|ME|CE|CS|AI|CH|SC|HU)-\d{3}\b/g, '')
       .replace(/\bSLO\s*\d+(?:\.\d+)*\b/gi, '')
+      .replace(/\bHIGH[- ]YIELD\s+(?:SEE|EXAM|MID)\s+UNIT!?\s*/gi, '')
+      .replace(/\bOPEN\s+BOOK\s+EXAM\s+TIP:?\s*/gi, '')
+      .replace(/\bEXAM\s+TIP:?\s*/gi, '')
       .replace(/\(\s*\)/g, '')
       .replace(/[ \t]{2,}/g, ' ')
       .replace(/\s+([.,;:])/g, '$1')
@@ -813,12 +816,14 @@
       const rawNorm = qObj.raw.replace(/-/g, ' ');
       const exactAliasHits = aliases.filter(function (a) {
         const aNorm = a.replace(/-/g, ' ');
-        if (phrase.length >= 3 && (phrase.includes(a) || phraseNorm.includes(aNorm))) return true;
-        if (a.includes(' ') || a.includes('-')) return qObj.raw.includes(a) || rawNorm.includes(aNorm);
+        if (a.includes(' ') || a.includes('-')) return makeTokenRegex(a).test(qObj.raw) || makeTokenRegex(aNorm).test(rawNorm);
         return qObj.tokens.includes(a);
       });
       if (exactAliasHits.length) {
         s += 60 + exactAliasHits.length * 30;
+      }
+      if (m.model_id === 'm3d_waveguide' && /\b(oven|cooker|kitchen)\b/.test(qObj.raw)) {
+        s = 0;
       }
       if (m.model_id === 'm3d_bjt_npn' && /\b(mosfet|cmos|nmos|pmos|jfet|igbt|triode)\b/.test(qObj.raw) && !/\bbjt\b|\bnpn\b|\bpnp\b/.test(qObj.raw)) {
         s = 0;
@@ -878,6 +883,59 @@
     return null;
   }
 
+  const GENERIC_WORDS = new Set([
+    'system', 'systems', 'block', 'blocks', 'unit', 'units', 'type', 'types',
+    'basic', 'basics', 'overview', 'introduction', 'intro', 'concept', 'concepts',
+    'theory', 'method', 'methods', 'principle', 'principles', 'application', 'applications',
+    'advantage', 'advantages', 'disadvantage', 'disadvantages', 'characteristic', 'characteristics',
+    'property', 'properties', 'function', 'functions', 'operation', 'analysis', 'design',
+    'construction', 'working', 'structure', 'effect', 'law', 'rule', 'mode', 'modes',
+    'case', 'cases', 'control', 'process', 'device', 'devices', 'element', 'elements',
+    'component', 'components', 'formula', 'equation', 'example', 'problem', 'definition',
+    'classification', 'comparison', 'difference', 'between', 'vs', 'versus', 'machine',
+    'equipment', 'tool', 'module', 'section', 'part', 'parts', 'study', 'guide',
+    'network', 'networks', 'sensor', 'controller', 'interface', 'efficiency', 'protocol',
+    'tv', 'engine', 'cell', 'tube', 'motor', 'press', 'reactor', 'turbine', 'oven'
+  ]);
+
+  function passesSpecificityGate(titleText, bodyText, qObj) {
+    if (!qObj || !qObj.tokens || !qObj.tokens.length) return false;
+    const specific = qObj.tokens.filter(function (t) { return !GENERIC_WORDS.has(t); });
+    const tLow = normHay(titleText);
+    const bLow = normHay(bodyText);
+    // All-generic query (e.g. "control system"): require full phrase or every token in title
+    if (!specific.length) {
+      return tokenMatchRatio(tLow, qObj) >= 0.99 || (qObj.phrase.length >= 4 && bLow.includes(qObj.phrase));
+    }
+    const specRes = specific.map(makeTokenRegex);
+    let titleSpecHits = 0;
+    let bodyStrongHits = 0;
+    for (let i = 0; i < specific.length; i++) {
+      const tok = specific[i];
+      const re = specRes[i];
+      if (re.test(tLow)) {
+        titleSpecHits++;
+        bodyStrongHits++;
+        continue;
+      }
+      // In body: ignore single passing analogies like "works like an optical radar"
+      const analogyRe = new RegExp('\\b(?:like|similar\\s+to|just\\s+like|acts\\s+as|works\\s+like|compared\\s+to)\\s+(?:an?|the)?\\s*(?:\\w+\\s+){0,2}' + tok.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'gi');
+      const cleanedBody = bLow.replace(analogyRe, ' ');
+      const gRe = new RegExp(re.source, 'g');
+      const matches = cleanedBody.match(gRe);
+      if (matches && matches.length >= 2) {
+        bodyStrongHits++;
+      } else if (matches && matches.length === 1 && qObj.tokens.length === 1) {
+        // Single-word query may still match if explicitly bolded/listed or repeated, NOT as analogy
+        bodyStrongHits++;
+      }
+    }
+    const need = specific.length === 1 ? 1 : Math.ceil(specific.length * 0.66);
+    if (titleSpecHits >= need) return true;
+    if (qObj.phrase.length >= 4 && (tLow.includes(qObj.phrase) || bLow.includes(qObj.phrase))) return true;
+    return bodyStrongHits >= need;
+  }
+
   function searchAll(query) {
     const safeQuery = String(query == null ? '' : query).replace(/\0/g, '').trim().slice(0, MAX_QUERY_LEN);
     const qObj = tokenize(safeQuery);
@@ -903,11 +961,14 @@
 
         ch.sections.forEach(function (sec, si) {
           if (!sec || !sec.title) return;
-          const allHay = cm.code + ' ' + cm.name + ' ' + uTitle + ' ' + sec.title + ' ' + (sec.formula || '') + ' ' + (sec.body || '');
+          const titleHay = cm.name + ' ' + uTitle + ' ' + sec.title;
+          const bodyHay = (sec.formula || '') + ' ' + (sec.body || '');
+          const allHay = cm.code + ' ' + titleHay + ' ' + bodyHay;
           const ratio = tokenMatchRatio(allHay, qObj);
-          const titleRatio = tokenMatchRatio(cm.name + ' ' + uTitle + ' ' + sec.title, qObj);
+          const titleRatio = tokenMatchRatio(titleHay, qObj);
           if (qObj.tokens.length === 2 && ratio < 0.99 && titleRatio < 0.99) return;
           if (qObj.tokens.length >= 3 && ratio < 0.66 && titleRatio < 0.66) return;
+          if (!passesSpecificityGate(titleHay, bodyHay, qObj)) return;
 
           let s = 0;
           s += scoreText(sec.title, qObj, { phrase: 140, word: 38, sub: 8, allMatch: 80 });
@@ -920,6 +981,7 @@
           if (sec.svgRaw) s += 8;
           if (sec.v11) s += 10;
           if (W.TEXTBOOK_CHAPTERS && W.TEXTBOOK_CHAPTERS[cid] && W.TEXTBOOK_CHAPTERS[cid][uk]) s += 20;
+          if (/^complete summary\b/i.test(cleanTopicTitle(sec.title))) s -= 35;
 
           // Silently apply learned user feedback & branch affinity boost/demote
           const fbBoost = Number(intel.topicBoost[cid + ':' + uk] || 0);
@@ -954,11 +1016,14 @@
     });
     CURATED_TOPICS.forEach(function (ct) {
       const sec = ct.sec;
-      const allHay = ct.code + ' ' + ct.courseName + ' ' + ct.unitTitle + ' ' + sec.title + ' ' + (sec.formula || '') + ' ' + (sec.body || '');
+      const titleHay = sec.title + ' ' + ct.unitTitle;
+      const bodyHay = (sec.formula || '') + ' ' + (sec.body || '');
+      const allHay = ct.code + ' ' + ct.courseName + ' ' + titleHay + ' ' + bodyHay;
       const ratio = tokenMatchRatio(allHay, qObj);
-      const titleRatio = tokenMatchRatio(sec.title + ' ' + ct.unitTitle, qObj);
+      const titleRatio = tokenMatchRatio(titleHay, qObj);
       if (qObj.tokens.length === 2 && ratio < 0.99 && titleRatio < 0.99) return;
       if (qObj.tokens.length >= 3 && ratio < 0.66 && titleRatio < 0.66) return;
+      if (!passesSpecificityGate(titleHay, bodyHay, qObj)) return;
       let s = 0;
       s += scoreText(sec.title, qObj, { phrase: 160, word: 42, sub: 10, allMatch: 95 });
       s += scoreText(ct.unitTitle, qObj, { phrase: 60, word: 16, sub: 4, allMatch: 25 });
@@ -994,9 +1059,12 @@
         const entry = tx[cid][uk];
         const unitIdx = Math.max(0, (parseInt(String(uk).replace(/\D/g, ''), 10) || 1) - 1);
         (entry.topics || []).forEach(function (tp) {
-          const exHay = cm.code + ' ' + cm.name + ' ' + (tp.t || '') + ' ' + (tp.d || '') + ' ' + (tp.f || '');
+          const exTitle = cm.code + ' ' + cm.name + ' ' + (tp.t || '');
+          const exBody = (tp.d || '') + ' ' + (tp.f || '');
+          const exHay = exTitle + ' ' + exBody;
           const exRatio = tokenMatchRatio(exHay, qObj);
-          if (qObj.tokens.length >= 2 && exRatio < 0.5) return;
+          if (qObj.tokens.length >= 2 && exRatio < 0.99) return;
+          if (!passesSpecificityGate(exTitle, exBody, qObj)) return;
           let s = 0;
           s += scoreText(tp.t || '', qObj, { phrase: 100, word: 28, sub: 8, allMatch: 40 });
           s += scoreText(tp.d || '', qObj, { phrase: 35, word: 7, sub: 2, allMatch: 12 });
@@ -1033,8 +1101,10 @@
         (u.slos || []).forEach(function (sl) {
           const text = typeof sl === 'string' ? sl : (sl.text || sl.t || sl.title || '');
           const code = typeof sl === 'string' ? '' : (sl.code || sl.id || '');
-          const slRatio = tokenMatchRatio(text + ' ' + code, qObj);
-          if (qObj.tokens.length >= 2 && slRatio < 0.5) return;
+          const slHay = text + ' ' + code;
+          const slRatio = tokenMatchRatio(slHay, qObj);
+          if (qObj.tokens.length >= 2 && slRatio < 0.99) return;
+          if (!passesSpecificityGate(slHay, '', qObj)) return;
           const s = scoreText(text + ' ' + code, qObj, { phrase: 80, word: 22, sub: 6, allMatch: 30 });
           if (s >= 28 && slRatio > 0) {
             slos.push({
@@ -1834,14 +1904,15 @@
         }).join('') + '</div>'
       : '';
 
-    const slosHtml = res.slos.length
-      ? '<div class="ts-subhd">🎯 Key Learning Objectives (' + res.slos.length + ')</div>' +
-        '<div class="ts-slo-list">' + res.slos.slice(0, 8).map(function (sl) {
-          const cleanSlo = sanitizeProse(String(sl.text || '').split(/STATE BOARD DIPLOMA/i)[0]).trim();
-          if (!cleanSlo) return '';
-          return '<button type="button" class="ts-slo-row" data-on-click="topicStudioSearch(\'' + safeAttrArg(cleanSlo.slice(0, 48)) + '\',\'' + safeAttrArg(targetId) + '\')">' +
-            '<span class="ts-badge">' + esc(areaName(sl.branch)) + '</span>' +
-            '<span>' + esc(cleanSlo) + '</span>' +
+    const cleanSlos = res.slos.map(function (sl) {
+      return { sl: sl, text: sanitizeProse(String(sl.text || '').split(/STATE BOARD DIPLOMA/i)[0]).trim() };
+    }).filter(function (item) { return !!item.text; });
+    const slosHtml = cleanSlos.length
+      ? '<div class="ts-subhd">🎯 Key Learning Objectives (' + cleanSlos.length + ')</div>' +
+        '<div class="ts-slo-list">' + cleanSlos.slice(0, 8).map(function (item) {
+          return '<button type="button" class="ts-slo-row" data-on-click="topicStudioSearch(\'' + safeAttrArg(item.text.slice(0, 48)) + '\',\'' + safeAttrArg(targetId) + '\')">' +
+            '<span class="ts-badge">' + esc(areaName(item.sl.branch)) + '</span>' +
+            '<span>' + esc(item.text) + '</span>' +
           '</button>';
         }).join('') + '</div>'
       : '';

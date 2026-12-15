@@ -686,4 +686,23 @@ test('Topic Studio Pro features: fuzzy typeahead, vs compare, calculators, live 
   assert.equal(rList.length, new Set(rList).size);
   const recsHtml = makeEl('tsIntelHost').innerHTML;
   assert.equal(/Moore|Harmonic/i.test(recsHtml), false);
+
+  // Specificity gate, analogy guard, 3D word-boundary alias check & exam-banner stripping
+  sandbox.topicStudioSearch('radar system', 'tsInlineResults');
+  const radarHtml = makeEl('tsInlineResults').innerHTML;
+  assert.equal(radarHtml.includes('OFC System Block Diagram'), false, '"radar system" must not match OFC analogy');
+  assert.ok(radarHtml.includes('pulsed Radar system'), 'Should retain genuine Radar SLO');
+
+  sandbox.topicStudioSearch('microwave oven', 'tsInlineResults');
+  assert.ok(makeEl('tsInlineResults').innerHTML.includes('No exact local match found'));
+
+  for (const [trap, badModel] of [['geometry', 'm3d_satellite'], ['atmosphere', 'm3d_mosfet'], ['solution', 'm3d_fpga'], ['electron spin', 'm3d_pn_junction']]) {
+    sandbox.topicStudioSearch(trap, 'tsInlineResults');
+    assert.equal(makeEl('tsInlineResults').innerHTML.includes(`data-model-id="${badModel}"`), false, `"${trap}" must not falsely trigger ${badModel}`);
+  }
+
+  sandbox.topicStudioSearch('OFC System Block Diagram & OTDR', 'tsInlineResults');
+  assert.equal(makeEl('tsInlineResults').innerHTML.includes('HIGH-YIELD SEE UNIT'), false);
+  sandbox.topicStudioSearch('Optical Fiber', 'tsInlineResults');
+  assert.equal(/class="ts-res-title">Complete Summary/.test(makeEl('tsInlineResults').innerHTML), false);
 });
