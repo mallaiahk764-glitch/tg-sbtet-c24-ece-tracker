@@ -450,8 +450,8 @@
     const out = document.getElementById('tsCalcOut');
     if (!out) return;
     if (kind === 'rectifier') {
-      const vm = num('tscVm', 12);
-      const rl = num('tscRl', 500);
+      const vm = Math.max(0.1, num('tscVm', 12));
+      const rl = Math.max(1, num('tscRl', 500));
       const typeEl = document.getElementById('tscRectType');
       const full = typeEl && typeEl.value === 'full';
       const vdc = full ? (2 * vm / Math.PI) : (vm / Math.PI);
@@ -467,8 +467,8 @@
       return;
     }
     if (kind === 'rc') {
-      const rK = num('tscR', 10);
-      const cU = num('tscC', 10);
+      const rK = Math.max(0.1, num('tscR', 10));
+      const cU = Math.max(0.1, num('tscC', 10));
       const tauMs = rK * cU; // kOhm * uF = ms
       const fc = 1000 / (2 * Math.PI * tauMs);
       out.innerHTML = '<span>R = <b>' + rK + ' kΩ</b></span>' +
@@ -479,14 +479,14 @@
       return;
     }
     if (kind === 'opamp') {
-      const rf = num('tscRf', 47), rin = num('tscRin', 10), vin = num('tscVin', 1);
+      const rf = Math.max(0, num('tscRf', 47)), rin = Math.max(0.1, num('tscRin', 10)), vin = num('tscVin', 1);
       const invG = -(rf / rin), nonG = 1 + rf / rin;
       out.innerHTML = '<span>Inverting A<sub>v</sub> = <b>' + invG.toFixed(2) + '</b> (V<sub>o</sub> = ' + (invG * vin).toFixed(2) + ' V)</span>' +
         '<span>Non-Inverting A<sub>v</sub> = <b>' + nonG.toFixed(2) + '</b> (V<sub>o</sub> = ' + (nonG * vin).toFixed(2) + ' V)</span>';
       return;
     }
     if (kind === 'carnot') {
-      const th = num('tscTh', 800), tc = Math.min(num('tscTc', 300), th - 10);
+      const th = Math.max(210, num('tscTh', 800)), tc = Math.max(1, Math.min(num('tscTc', 300), th - 10));
       const eta = (1 - tc / th) * 100;
       const cop = tc / Math.max(1, th - tc);
       out.innerHTML = '<span>T<sub>H</sub> = <b>' + th + ' K</b></span>' +
@@ -496,7 +496,7 @@
       return;
     }
     if (kind === 'divider') {
-      const vin = num('tscDvin', 12), r1 = num('tscDr1', 10), r2 = num('tscDr2', 10);
+      const vin = Math.max(0, num('tscDvin', 12)), r1 = Math.max(0.1, num('tscDr1', 10)), r2 = Math.max(0.1, num('tscDr2', 10));
       const vo = vin * (r2 / (r1 + r2));
       out.innerHTML = '<span>V<sub>in</sub> = <b>' + vin.toFixed(1) + ' V</b></span>' +
         '<span>V<sub>out</sub> = <b>' + vo.toFixed(2) + ' V</b></span>' +
@@ -513,7 +513,7 @@
         '<span>Value = <b>' + fmt + ' ±5%</b></span>';
       return;
     }
-    const v = num('tscV', 12), r = num('tscOhmR', 100);
+    const v = Math.max(0, num('tscV', 12)), r = Math.max(1, num('tscOhmR', 100));
     const iMa = (v / r) * 1000;
     const pW = (v * v) / r;
     out.innerHTML = '<span>V = <b>' + v + ' V</b></span>' +

@@ -379,14 +379,30 @@ test('Topic Studio Pro features: fuzzy typeahead, vs compare, calculators, live 
   assert.equal(sandbox.__tsProDetectLiveWave('Mohr Circle'), 'mohr');
   assert.equal(sandbox.__tsProDetectLiveWave('AM Modulation'), 'am');
 
-  // All calculators & live SVG labs render cleanly without errors
+  // All calculators & live SVG labs render cleanly without errors (incl. div-by-zero edge cases)
   for (const k of ['rectifier', 'rc', 'opamp', 'carnot', 'divider', 'resistor', 'ohm']) {
     sandbox.tsCalcUpdate(k);
-    assert.ok(makeEl('tsCalcOut').innerHTML.length > 10, `Calculator ${k} returned empty output`);
+    const out = makeEl('tsCalcOut').innerHTML;
+    assert.ok(out.length > 10, `Calculator ${k} returned empty output`);
+    assert.equal(/NaN|Infinity|undefined/i.test(out), false, `Calculator ${k} produced NaN/Infinity`);
+  }
+  for (const [id, val] of [['tscRin', '0'], ['tscOhmR', '0'], ['tscDr1', '0'], ['tscDr2', '0'], ['tscRl', '0'], ['tscR', '0'], ['tscC', '0']]) {
+    makeEl(id).value = val;
+  }
+  for (const k of ['rectifier', 'rc', 'opamp', 'carnot', 'divider', 'ohm']) {
+    sandbox.tsCalcUpdate(k);
+    assert.equal(/NaN|Infinity/i.test(makeEl('tsCalcOut').innerHTML), false, `Zero-edge calculator ${k} leaked NaN/Infinity`);
   }
   for (const w of ['rectifier', 'rc', 'am', 'mohr']) {
     sandbox.tsWaveUpdate(w);
     assert.match(makeEl('tsWaveSvgHost').innerHTML, /<svg\b/i, `Live wave ${w} did not emit SVG`);
+  }
+
+  // Zero SBTET/C-24/EC-xxx leaks on previously leaking tables/code/SLO topics
+  for (const q of ['Ohms Law', 'Security vs Privacy']) {
+    sandbox.topicStudioSearch(q, 'tsInlineResults');
+    const txt = makeEl('tsInlineResults').innerHTML.replace(/<[^>]+>/g, ' ');
+    assert.equal(/\b(?:SBTET|TG\s*SBTET|C-24|C24|EC-\d{3})\b/i.test(txt), false, `Brand leak found for query "${q}"`);
   }
 
   // Bookmarks, levels, shareable link, and spaced-repetition schedule

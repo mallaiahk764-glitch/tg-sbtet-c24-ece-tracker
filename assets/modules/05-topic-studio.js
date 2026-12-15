@@ -67,23 +67,25 @@
   }
 
   function cleanCourseTitle(raw) {
-    return String(raw || '')
+    return sanitizeProse(String(raw || '')
       .replace(/\[[^\]]*\]/g, '')
-      .replace(/\s*\(Elective[^)]*\)/gi, '')
+      .replace(/\s*\(Elective[^)]*\)/gi, ''))
       .replace(/\s+/g, ' ')
       .trim() || 'Engineering';
   }
 
   function cleanTopicTitle(raw) {
-    return String(raw || '').replace(/^\d+(?:\.\d+)*\.?\s*/, '').trim() || String(raw || '');
+    return sanitizeProse(String(raw || '').replace(/^\d+(?:\.\d+)*\.?\s*/, '')).trim() || String(raw || '');
   }
 
   function sanitizeProse(raw) {
     return String(raw == null ? '' : raw)
       .replace(/\s*\([^)]*(?:TG\s*SBTET|SBTET|C-24|SLO\s*\d)[^)]*\)/gi, '')
-      .replace(/\b(?:TG\s*SBTET|SBTET|Telangana\s+State\s+Board(?:\s+of\s+Technical\s+Education)?)\b/gi, '')
+      .replace(/\bHello\s+TG\s*SBTET\s*C-24\b/gi, 'Hello Topic Studio')
+      .replace(/\bTG\s*SBTET\s*C-24\b/gi, 'Topic Studio')
+      .replace(/\b(?:TG\s*SBTET|SBTET|Telangana\s+State\s+Board(?:\s+of\s+Technical\s+Education)?)\b/gi, 'Topic Studio')
       .replace(/\bC-24\s+(?:Diploma|scheme|curriculum|syllabus|exam)\b/gi, 'core engineering')
-      .replace(/\bC-24\b/gi, '')
+      .replace(/\bC-?24\b/gi, '')
       .replace(/\bexam staples in\s+(?:EC|EE|ME|CE|CS|AI|CH|SC|HU)-\d{3}\b/gi, 'core concepts')
       .replace(/\bin\s+(?:EC|EE|ME|CE|CS|AI|CH|SC|HU)-\d{3}\b/gi, 'in this subject')
       .replace(/\b(?:EC|EE|ME|CE|CS|AI|CH|SC|HU)-\d{3}\b/g, '')
@@ -1118,7 +1120,7 @@
 
     const extraTablesHtml = (primary && Array.isArray(primary.sec.tables))
       ? primary.sec.tables.map(function (tb) {
-          return (tb && tb.title ? '<div class="ts-subhd">' + esc(tb.title) + '</div>' : '') + tblHtml(tb.rows || tb);
+          return (tb && tb.title ? '<div class="ts-subhd">' + esc(sanitizeProse(tb.title)) + '</div>' : '') + tblHtml(tb.rows || tb);
         }).join('')
       : '';
     const symHtml = (primary && Array.isArray(primary.sec.symbols) && primary.sec.symbols.length)
@@ -1128,9 +1130,9 @@
       ? '<div class="ts-subhd">📚 Further Reading &amp; Companion Concepts</div>' +
         '<div class="ts-extras-grid">' + res.extras.slice(0, 6).map(function (e) {
           return '<div class="ts-extra-card">' +
-            '<div class="ts-extra-meta">' + esc(areaName(e.branch)) + ' · ' + esc(e.ref) + '</div>' +
-            '<div class="ts-extra-t">' + esc(e.topic.t) + '</div>' +
-            '<div class="ts-extra-d">' + esc(e.topic.d) + '</div>' +
+            '<div class="ts-extra-meta">' + esc(areaName(e.branch)) + ' · ' + esc(sanitizeProse(e.ref)) + '</div>' +
+            '<div class="ts-extra-t">' + esc(sanitizeProse(e.topic.t)) + '</div>' +
+            '<div class="ts-extra-d">' + esc(sanitizeProse(e.topic.d)) + '</div>' +
             (e.topic.f ? '<div class="ts-formula-sm">' + fmtInline(e.topic.f) + '</div>' : '') +
           '</div>';
         }).join('') + '</div>'
@@ -1151,7 +1153,7 @@
             symHtml +
             (primary.sec.table ? tblHtml(primary.sec.table) : '') +
             extraTablesHtml +
-            (primary.sec.code ? '<pre class="ts-code">' + esc(primary.sec.code) + '</pre>' : '') +
+            (primary.sec.code ? '<pre class="ts-code">' + esc(sanitizeProse(primary.sec.code)) + '</pre>' : '') +
             (primary.sec.example
               ? '<div class="ts-example"><div class="ts-subhd">✏️ Worked Example (Step-by-Step)</div>' + bodyToHtml(primary.sec.example) + '</div>'
               : '') +
@@ -1175,7 +1177,7 @@
         '</div>' +
         (circuit.html
           ? '<div class="ts-circuit-host">' + circuit.html + '</div>'
-          : (asciiFallback || '<div class="ts-none">No circuit schematic applies directly to “' + esc(res.query) + '” — keeping results accurate with zero unrelated diagrams.</div>')) +
+          : (asciiFallback || '<div class="ts-none">No circuit schematic applies directly to “' + esc(sanitizeProse(res.query)) + '” — keeping results accurate with zero unrelated diagrams.</div>')) +
       '</div>';
 
     const modelTabs = res.models.length > 1
@@ -1198,7 +1200,7 @@
             (circuit.has3dStage ? '<p class="ts-muted">Tip: A live interactive 3D circuit stage is also embedded in Step 3 above.</p>' : '')
           : (circuit.has3dStage
               ? '<div class="ts-none">Interactive 3D circuit view is rendered right inside <strong>Step 3</strong> above.</div>'
-              : '<div class="ts-none">No physical 3D simulation exists for “' + esc(res.query) + '” yet — we never substitute an unrelated 3D model.</div>')) +
+              : '<div class="ts-none">No physical 3D simulation exists for “' + esc(sanitizeProse(res.query)) + '” yet — we never substitute an unrelated 3D model.</div>')) +
       '</div>';
 
     const qaHtml = qas.length
@@ -1206,7 +1208,7 @@
           return '<details class="ts-qa"><summary>' +
             (qa.m ? '<span class="ts-mark">' + esc(qa.m) + 'M</span>' : '') +
             '<span>' + fmtInline(qa.q) + '</span>' +
-            (qa.src ? '<span class="ts-qa-src">' + esc(qa.src) + '</span>' : '') +
+            (qa.src ? '<span class="ts-qa-src">' + esc(sanitizeProse(qa.src)) + '</span>' : '') +
           '</summary><div class="ts-qa-a">' + bodyToHtml(qa.a) + '</div></details>';
         }).join('') + '</div>'
       : '';
@@ -1232,9 +1234,11 @@
     const slosHtml = res.slos.length
       ? '<div class="ts-subhd">🎯 Key Learning Objectives (' + res.slos.length + ')</div>' +
         '<div class="ts-slo-list">' + res.slos.slice(0, 8).map(function (sl) {
-          return '<button type="button" class="ts-slo-row" data-on-click="topicStudioSearch(\'' + safeAttrArg(sl.text.slice(0, 48)) + '\',\'' + safeAttrArg(targetId) + '\')">' +
+          const cleanSlo = sanitizeProse(String(sl.text || '').split(/STATE BOARD DIPLOMA/i)[0]).trim();
+          if (!cleanSlo) return '';
+          return '<button type="button" class="ts-slo-row" data-on-click="topicStudioSearch(\'' + safeAttrArg(cleanSlo.slice(0, 48)) + '\',\'' + safeAttrArg(targetId) + '\')">' +
             '<span class="ts-badge">' + esc(areaName(sl.branch)) + '</span>' +
-            '<span>' + esc(sl.text) + '</span>' +
+            '<span>' + esc(cleanSlo) + '</span>' +
           '</button>';
         }).join('') + '</div>'
       : '';

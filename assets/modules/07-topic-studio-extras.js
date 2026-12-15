@@ -148,6 +148,10 @@
     if (vBtn) vBtn.setAttribute('title', tr('voiceTitle'));
     const readBtn = document.getElementById('tsReadBtn');
     if (readBtn) readBtn.textContent = _speaking ? '⏹ ' + tr('stopBtn') : '🔊 ' + tr('listenBtn');
+    const qChip = document.querySelector('#tsExtrasBar .ts-chip[data-on-click*="tsExOpenQuiz"]');
+    if (qChip) qChip.textContent = '⚡ ' + tr('quizBtn');
+    const sChip = document.querySelector('#tsExtrasBar .ts-chip[data-on-click*="tsExOpenSync"]');
+    if (sChip) sChip.textContent = '☁ ' + tr('syncBtn');
     document.querySelectorAll('.ts-lang-btn').forEach(function (b) {
       b.classList.toggle('active', b.getAttribute('data-lang') === lang);
     });
