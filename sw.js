@@ -18,8 +18,6 @@ const PRECACHE_URLS = [
   '/assets/data/v6-data.js',
   '/assets/data/v11-official-syllabus.js',
   '/assets/data/v11-v12-svgs.js',
-  '/assets/data/v13-wm-records.js',
-  '/assets/data/wm-thumbs-map.js',
   '/assets/data/v19-ec.js',
   '/assets/data/v19-meta.js',
   '/assets/data/v20-data.js'
@@ -49,8 +47,8 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Never cache dynamic AI or media searches
-  if (url.pathname === '/api/ai' || url.pathname === '/api/media') return;
+  // Never cache dynamic AI requests
+  if (url.pathname === '/api/ai') return;
 
   // Network-first for bulletin updates and HTML navigations
   if (url.pathname === '/api/news' || req.mode === 'navigate' || url.pathname === '/' || url.pathname === '/index.html') {
@@ -68,7 +66,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Stale-while-revalidate for static assets, lazy branch JSON, and thumbnails
+  // Stale-while-revalidate for static assets and lazy branch JSON
   if (url.pathname.startsWith('/assets/') || /\.(?:png|jpg|webp|svg|webmanifest)$/i.test(url.pathname)) {
     event.respondWith(
       caches.match(req).then((cached) => {

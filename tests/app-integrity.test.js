@@ -47,7 +47,7 @@ function makeFakeElement() {
   };
 }
 
-test('slim index.html uses lazy branch loading, WebP thumbnails, and a11y landmarks', () => {
+test('slim index.html uses lazy branch loading and a11y landmarks', () => {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   assert.ok(Buffer.byteLength(html, 'utf8') < 60 * 1024, 'index.html should stay slim (<60 KB)');
   assert.match(html, /<link rel="stylesheet" href="\/assets\/styles\.css">/);
@@ -158,8 +158,8 @@ test('all extracted data scripts and app.js execute without errors and enforce f
   assert.equal(sandbox.__escapeHtml(`<a href="x">'&'</a>`), '&lt;a href=&quot;x&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;');
   assert.equal(sandbox.t4Esc(`'test'`), '&#39;test&#39;');
 
-  // Extracted globals populated cleanly (EC-only on initial boot)
-  assert.equal(Object.keys(sandbox.V13_WM_THUMBS).length, 70);
+  // Extracted globals populated cleanly (EC-only on initial boot; media assets removed)
+  assert.equal(sandbox.V13_WM_THUMBS, undefined);
   assert.equal(Object.keys(sandbox.V19_SECTIONS).length, 1);
   assert.ok(Object.keys(sandbox.V20_KNOW).length > 0);
   assert.ok(Object.keys(sandbox.V20_GLOSS).length > 0);

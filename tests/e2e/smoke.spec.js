@@ -109,11 +109,14 @@ test.describe('Topic Studio E2E Smoke Suite', () => {
     expect(await page.evaluate(() => window.__cspViolations)).toEqual([]);
   });
 
-  test('serves /api/news with valid bulletin JSON', async ({ request }) => {
+  test('serves /api/news with valid bulletin JSON and removes /api/media', async ({ request }) => {
     const resp = await request.get('/api/news');
     expect(resp.status()).toBe(200);
     const data = await resp.json();
     expect(Array.isArray(data.items)).toBe(true);
     expect(data.items.length).toBeGreaterThan(0);
+
+    const mediaResp = await request.get('/api/media?q=diode');
+    expect(mediaResp.status()).toBe(404);
   });
 });

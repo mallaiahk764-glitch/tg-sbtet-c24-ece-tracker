@@ -16,7 +16,6 @@ const HOST = process.env.HOST || '0.0.0.0';
 
 const apiRoutes = {
   '/api/ai': require(path.join(ROOT, 'api', 'ai.js')),
-  '/api/media': require(path.join(ROOT, 'api', 'media.js')),
   '/api/news': require(path.join(ROOT, 'api', 'news.js'))
 };
 
@@ -107,8 +106,8 @@ const server = http.createServer(async (req, res) => {
     };
     if (ext === '.html') {
       headers['Content-Security-Policy'] =
-        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; " +
-        "connect-src 'self' https://text.pollinations.ai https://generativelanguage.googleapis.com https://api.groq.com https://api.openai.com https://openrouter.ai https://commons.wikimedia.org http://localhost:11434; " +
+        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; " +
+        "connect-src 'self' https://text.pollinations.ai https://generativelanguage.googleapis.com https://api.groq.com https://api.openai.com https://openrouter.ai http://localhost:11434; " +
         "font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'";
     }
     res.writeHead(200, headers);

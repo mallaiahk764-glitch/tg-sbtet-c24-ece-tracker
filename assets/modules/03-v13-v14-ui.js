@@ -229,10 +229,7 @@
     if (!W.EDU_DB) return '';
     const list = W.EDU_DB.queryPublic({ branch_id: br, subject_id: sid, unit_id: uid, chapter_id: chid, topic_id: tid });
     if (!list.length) {
-      return `<div class="v13-tm-empty" data-v13-empty-topic="${esc(tid)}">
-        <span>ℹ No verified resource available for this topic.</span>
-        <button type="button" class="v13-mini-btn" data-on-click="openV13Manager('retrieve',{br:'${esc(br)}',sid:'${esc(sid)}',uid:'${esc(uid)}',chid:'${esc(chid)}',tid:'${esc(tid)}',q:'${esc((topicTitle||'').replace(/['\\]/g,''))}'})">🔎 Retrieve from Wikimedia</button>
-      </div>`;
+      return '';
     }
     const groups = W.EDU_DB.groupBySections(list);
     return `<section class="v13-topic-media" data-v13-scope="${esc(br+'|'+sid+'|'+uid+'|'+chid+'|'+tid)}" aria-label="Verified topic resources">
@@ -300,7 +297,6 @@
       </div>
       <div class="v13-bc-right">
         <button type="button" class="v13-mini-btn" data-on-click="v13ToggleSubjOverview()">${SHOW_SUBJ_OVERVIEW ? 'Hide Overview' : '📋 Subject Overview'}</button>
-        <button type="button" class="v13-mini-btn" data-on-click="openV13Manager('browse',{br:'${esc(br)}',sid:'${esc(subj.id)}',uid:'${esc(uKey)}'})">🗂 Manage Unit Media</button>
       </div>
     </nav>`;
 
@@ -610,69 +606,9 @@
     const out = document.getElementById('v13RetOut');
     const q = qi ? qi.value.trim() : '';
     if (!q || !out) return;
-    out.innerHTML = `<div style="padding:14px;font-size:12px;">⏳ Searching Wikimedia Commons open-licensed repository for "<strong>${esc(q)}</strong>"…</div>`;
-    try {
-      let cands = [];
-      // Try Vercel serverless /api/media first, fall back to direct CORS Wikimedia Commons API
-      const canProxy = W.location && /^https?:/.test(W.location.protocol) && !/localhost|127\.0\.0\.1/.test(W.location.hostname);
-      if (canProxy) {
-        try {
-          const r = await fetch('/api/media?limit=6&q=' + encodeURIComponent(q));
-          if (r.ok) { const j = await r.json(); cands = j.candidates || []; }
-        } catch(_){}
-      }
-      if (!cands.length) {
-        const u = 'https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrlimit=6&prop=imageinfo&iiprop=url|size|mime|sha1|extmetadata&iiurlwidth=440&origin=*&format=json&gsrsearch=' + encodeURIComponent(q);
-        const r = await fetch(u);
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        const data = await r.json();
-        const pages = Object.values((data.query && data.query.pages) || {});
-        const terms = q.toLowerCase().split(/\W+/).filter(x=>x.length>2);
-        for (const p of pages) {
-          const ii = p.imageinfo && p.imageinfo[0];
-          if (!ii || !['image/jpeg','image/png','image/svg+xml','image/webp'].includes(ii.mime)) continue;
-          const m = ii.extmetadata || {};
-          const lic = String((m.LicenseShortName && m.LicenseShortName.value) || '').replace(/<[^>]+>/g,'');
-          if (!/(public|pd|cc0|cc[\s-]*by|gfdl)/i.test(lic) || /(non-free|nc-|nd-)/i.test(lic)) continue;
-          const desc = String((m.ImageDescription && m.ImageDescription.value) || '').replace(/<[^>]+>/g,'').slice(0,180);
-          const hay = (p.title + ' ' + desc).toLowerCase();
-          const score = Math.min(98, Math.round(55 + (terms.length ? (terms.filter(t=>hay.includes(t)).length/terms.length)*40 : 18)));
-          cands.push({
-            file_title: p.title,
-            title: p.title.replace(/^File:/i,'').replace(/\.[^.]+$/,'').replace(/_/g,' '),
-            description: desc,
-            source_url: 'https://commons.wikimedia.org/wiki/' + encodeURIComponent(p.title.replace(/ /g,'_')),
-            remote_url: ii.thumburl || ii.url, orig_url: ii.url,
-            mime: ii.mime, format: ii.mime.split('/').pop().toUpperCase(),
-            width: ii.width, height: ii.height, sha1: ii.sha1 || '',
-            license: lic,
-            author: String((m.Artist && m.Artist.value) || 'Wikimedia Commons').replace(/<[^>]+>/g,'').slice(0,80),
-            relevance_score: score
-          });
-        }
-      }
-      MGR.retResults = cands;
-      if (!cands.length) {
-        out.innerHTML = `<div class="v13-tm-empty">No open-licensed (PD / CC0 / CC BY / CC BY-SA) matches returned for "${esc(q)}". Try broader technical synonyms.</div>`;
-        return;
-      }
-      out.innerHTML = `<div class="v13-res-grid">${cands.map((c, idx) => {
-        const band = W.EDU_DB.scoreBand(c.relevance_score);
-        return `<div class="v13-res-card">
-          <div class="v13-res-thumb"><img src="${esc(c.remote_url)}" alt="${esc(c.title)}" loading="lazy"></div>
-          <div class="v13-res-body">
-            <div class="v13-res-name">${esc(c.title.slice(0,68))}</div>
-            <div class="v13-res-meta">Score: <b>${c.relevance_score}/100</b> (${esc(band.label)})<br>License: <b>${esc(c.license)}</b> · ${c.width}×${c.height}</div>
-            <div class="v13-res-actions">
-              <button type="button" class="v13-mini-btn pri" data-on-click="v13StageCandidate(${idx})">+ Stage for Review</button>
-              <a class="v13-mini-btn" href="${esc(c.source_url)}" target="_blank" rel="noopener">Source ↗</a>
-            </div>
-          </div>
-        </div>`;
-      }).join('')}</div>`;
-    } catch(err) {
-      out.innerHTML = `<div class="v13-broken-box">⚠ Live Wikimedia fetch requires internet access (blocked inside offline iframe preview; works on live Vercel / browser).<br><small>${esc(err.message)}</small></div>`;
-    }
+    MGR.retResults = [];
+    out.innerHTML = `<div class="v13-tm-empty">External media search has been removed.</div>`;
+    return;
   };
 
   W.v13StageCandidate = function(idx){
@@ -1011,14 +947,7 @@
     }
 
     const nav = document.querySelector && document.querySelector('.nav');
-    if (nav && !document.getElementById('v13MgrNavBtn')) {
-      const st = W.EDU_DB ? W.EDU_DB.stats() : { approved: 0 };
-      const mb = document.createElement('button');
-      mb.id = 'v13MgrNavBtn'; mb.type = 'button'; mb.className = 'v13-nav-mgr';
-      mb.innerHTML = `<span>🗂 Media Manager</span><span class="v13-nav-badge">${st.approved}</span>`;
-      mb.onclick = () => W.openV13Manager('browse');
-      if (nav.appendChild) nav.appendChild(mb);
-
+    if (nav && !document.getElementById('v13MoreBtn')) {
       const tg = document.createElement('button');
       tg.id = 'v13MoreBtn'; tg.type = 'button'; tg.className = 'v13-more-toggle';
       tg.innerHTML = wantSimple ? '<span>Show All 16 Tools</span><span>▾</span>' : '<span>Simple View (8 Core)</span><span>▴</span>';
@@ -1031,13 +960,10 @@
       const aiP = document.createElement('button');
       aiP.id = 'v13AiPill'; aiP.type = 'button'; aiP.className = 'v13-top-pill ai-on';
       aiP.onclick = W.openV13AiSetup;
-      const mgrP = document.createElement('button');
-      mgrP.id = 'v13MgrPill'; mgrP.type = 'button'; mgrP.className = 'v13-top-pill';
-      mgrP.textContent = '🗂 Media'; mgrP.onclick = () => W.openV13Manager('browse');
       const simP = document.createElement('button');
       simP.id = 'v13SimplePill'; simP.type = 'button'; simP.className = 'v13-top-pill';
       simP.textContent = wantSimple ? '✨ Simple' : '⊞ All 16'; simP.onclick = W.v13ToggleSimple;
-      safePrepend(tb, simP); safePrepend(tb, mgrP); safePrepend(tb, aiP);
+      safePrepend(tb, simP); safePrepend(tb, aiP);
       syncTopbar();
     }
 
@@ -1060,8 +986,7 @@
         <button type="button" data-on-click="switchTab('overview')"><span>🏠</span>Home</button>
         <button type="button" data-on-click="switchTab('book')"><span>📖</span>Book</button>
         <button type="button" data-on-click="switchTab('labs')"><span>🔬</span>Labs</button>
-        <button type="button" data-on-click="switchTab('ai')"><span>🤖</span>AI</button>
-        <button type="button" data-on-click="openV13Manager('browse')"><span>🗂</span>Media</button>`;
+        <button type="button" data-on-click="switchTab('ai')"><span>🤖</span>AI</button>`;
       document.body.appendChild(mn);
     }
   }
@@ -1913,16 +1838,7 @@
   W.v14SetExplode = function () {};
 
   W.v14GalleryBoot = function () {
-    const origSwitch = W.switchTab;
-    if (typeof origSwitch === 'function' && !origSwitch._v14g) {
-      W.switchTab = function (tab) {
-        const r = origSwitch.apply(this, arguments);
-        if (tab === 'media') { try { W.v14GalleryRender(); } catch (e) { console.warn('[v14] gallery', e); } }
-        return r;
-      };
-      W.switchTab._v14g = true;
-    }
-    try { W.v14GalleryRender(); } catch (_) {}
+    // Media Gallery removed in favor of clean Topic Studio search.
   };
 
   if (W.v13Boot) {
@@ -2050,7 +1966,6 @@
           <div class="v14d-hero-actions">
             <button type="button" class="btn btn-primary" data-on-click="openTopicStudio('')">⚡ Topic Studio (Explain + 3D)</button>
             <button type="button" class="btn" data-on-click="v14OpenSearch('')">🔎 Quick Search <kbd>Ctrl K</kbd></button>
-            <button type="button" class="btn" data-on-click="switchTab('media')">🧊 Media Gallery</button>
             <button type="button" class="btn" data-on-click="switchTab('papers')">📝 Exam Papers</button>
           </div>
         </div>

@@ -68,9 +68,8 @@ async function build() {
     minTotal += Buffer.byteLength(jsRes.code, 'utf8');
   }
 
-  // 3. Copy lazy branch JSON and thumbnails
+  // 3. Copy lazy branch JSON
   copyDirRecursive(path.join(ROOT, 'assets', 'data', 'v19'), path.join(DIST, 'assets', 'data', 'v19'));
-  copyDirRecursive(path.join(ROOT, 'assets', 'thumbs'), path.join(DIST, 'assets', 'thumbs'));
 
   // 4. Copy static root assets
   for (const file of ['manifest.webmanifest', 'robots.txt', 'sitemap.xml', 'icon-192.png', 'icon-512.png', 'og-image.png']) {

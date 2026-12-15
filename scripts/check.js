@@ -3,7 +3,6 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const vm = require('node:vm');
 const { execFileSync } = require('node:child_process');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -21,13 +20,6 @@ function listJsFiles(dir) {
     else if (entry.isFile() && entry.name.endsWith('.js')) out.push(full);
   }
   return out.sort();
-}
-
-function isValidThumbHeader(buf, filePath) {
-  if (filePath.endsWith('.webp')) {
-    return buf.length >= 12 && buf.subarray(0, 4).toString('ascii') === 'RIFF' && buf.subarray(8, 12).toString('ascii') === 'WEBP';
-  }
-  return buf.length >= 2 && buf[0] === 0xff && buf[1] === 0xd8;
 }
 
 // 1. Validate JSON configs + lazy branch JSON files
@@ -125,31 +117,13 @@ if (!/Sitemap:\s*https:\/\//i.test(robots)) {
   fail('robots.txt is missing Sitemap directive');
 }
 
-// 6. Validate extracted Wikimedia thumbnails (WebP / JPEG) match wm-thumbs-map.js
-const thumbsMapCode = fs.readFileSync(path.join(ROOT, 'assets/data/wm-thumbs-map.js'), 'utf8');
-const sandbox = { window: {} };
-vm.runInNewContext(thumbsMapCode, sandbox, { filename: 'wm-thumbs-map.js' });
-const thumbsMap = sandbox.window.V13_WM_THUMBS;
-const thumbEntries = Object.entries(thumbsMap || {});
-if (thumbEntries.length < 70) {
-  fail(`Expected at least 70 thumbnails in wm-thumbs-map.js, found ${thumbEntries.length}`);
-}
-for (const [id, webPath] of thumbEntries) {
-  const full = path.join(ROOT, webPath.replace(/^\//, ''));
-  if (!fs.existsSync(full)) fail(`Missing thumbnail file for ${id}: ${webPath}`);
-  const header = fs.readFileSync(full).subarray(0, 12);
-  if (!isValidThumbHeader(header, webPath)) {
-    fail(`Thumbnail ${webPath} does not have a valid WebP/JPEG header`);
-  }
-}
-
-// 7. Confirm serverless API routes export handler functions
-for (const route of ['api/ai.js', 'api/media.js', 'api/news.js']) {
+// 6. Confirm serverless API routes export handler functions
+for (const route of ['api/ai.js', 'api/news.js']) {
   const mod = require(path.join(ROOT, route));
   if (typeof mod !== 'function') fail(`${route} must export a handler function`);
 }
 
 console.log(
   `CHECK PASSED: ${jsFiles.length} JS files, ${jsonFiles.length} JSON files, ` +
-  `${localRefs.length} HTML asset refs, ${thumbEntries.length} WebP/JPEG thumbnails, 3 API routes.`
+  `${localRefs.length} HTML asset refs, 2 API routes.`
 );
