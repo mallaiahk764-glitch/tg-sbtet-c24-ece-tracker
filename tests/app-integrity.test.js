@@ -281,7 +281,7 @@ test('all extracted data scripts and app.js execute without errors and enforce f
   assert.equal(sem1Pills.includes('EC-402'), false);
   sandbox.setBookSemFilter(0);
 
-  // Full textbook lessons (v8-shell) restored and Textbook Companion extras rendered (14 courses, 84 units, 152 topics)
+  // Full textbook lessons (v8-shell) restored and Textbook Companion extras expanded (31 courses, 118 units, 190 topics)
   let tbCourses = 0, tbUnits = 0, tbTopics = 0;
   for (const cid of Object.keys(sandbox.TEXTBOOK_EXTRAS || {})) {
     tbCourses++;
@@ -290,14 +290,44 @@ test('all extracted data scripts and app.js execute without errors and enforce f
       tbTopics += (sandbox.TEXTBOOK_EXTRAS[cid][uk].topics || []).length;
     }
   }
-  assert.equal(tbCourses, 14);
-  assert.equal(tbUnits, 84);
-  assert.equal(tbTopics, 152);
+  assert.equal(tbCourses, 31);
+  assert.equal(tbUnits, 118);
+  assert.equal(tbTopics, 190);
   sandbox.selectBookUnit('ec106', 0);
   const ec106Pane = document.getElementById('bookReaderPane').innerHTML;
   assert.ok(ec106Pane.includes('v8-shell'), 'Expected full textbook v8-shell lesson on EC-106');
   assert.ok(ec106Pane.includes('tb-companion-card'), 'Expected Textbook Companion extras on EC-106');
   assert.ok(ec106Pane.includes('v21-pane-3d'), 'Expected genuine 3D semiconductor pane on EC-106');
+  assert.ok(ec106Pane.includes('aria-hidden="true"'), 'Expected decorative 3D stage to carry aria-hidden="true"');
+
+  // Gold-standard EC-406 Unit 1 textbook chapter + zero BJT leak + dynamic quiz pass threshold
+  const ec406Ch = bookMap.ec406 && bookMap.ec406.u1;
+  assert.ok(ec406Ch, 'Expected EC-406 u1 textbook chapter');
+  assert.equal(ec406Ch.sections.length, 4);
+  assert.equal(ec406Ch.sections.filter((s) => !!s.svgRaw).length, 4);
+  assert.equal(ec406Ch.sections.reduce((a, s) => a + (s.tables ? s.tables.length : 0), 0), 6);
+  assert.equal(ec406Ch.qa.length, 12);
+  assert.equal(ec406Ch.cards.length, 10);
+  assert.equal(ec406Ch.quiz.length, 8);
+  sandbox.T4_CTX.branch = 'EC';
+  sandbox.selectBookUnit('ec406', 0);
+  const ec406Pane = document.getElementById('bookReaderPane').innerHTML;
+  assert.ok(ec406Pane.includes('Full Textbook (AI)'), 'Expected Full Textbook (AI) button in reader header');
+  assert.ok(ec406Pane.includes('Table 1.6'), 'Expected Table 1.6 CMOS comparison table');
+  assert.ok(ec406Pane.includes('Score 6/8+'), 'Expected dynamic quiz pass threshold 6/8+ for 8 MCQs');
+  assert.ok(ec406Pane.includes('SLO 1.1') && ec406Pane.includes('SLO 1.10'), 'Expected all SLO badges 1.1–1.10');
+  assert.equal(ec406Pane.includes('Common-Emitter'), false, 'MOSFET/CMOS chapter must not leak BJT Common-Emitter content');
+  assert.equal(ec406Pane.includes('v21-stage'), false, 'EC-406 Unit 1 should not inject unrelated 3D stage');
+  assert.ok(ec406Pane.includes('Who invented the silicon planar process'), 'Expected EC-406 Unit 1 flashcards to render');
+
+  // _aiFindKnowledge distinguishes MOSFET / CMOS / JFET from BJT
+  assert.match(sandbox._aiFindKnowledge('Basic MOS Transistor Structure & Circuit Symbols').analogy, /MOSFET/i);
+  assert.match(sandbox._aiFindKnowledge('CMOS Fabrication p-well n-well Twin-Tub').analogy, /MOSFET/i);
+  assert.match(sandbox._aiFindKnowledge('JFET transistor characteristics').analogy, /MOSFET/i);
+  assert.match(sandbox._aiFindKnowledge('BJT Common Emitter Amplifier Biasing').analogy, /BJT/i);
+
+  // V21_TOPIC never falls back to fake conceptPage card filler
+  assert.equal(sandbox.V21_TOPIC({ sid: 'ec406', title: 'Introduction to IC Evolution', body: 'Moore law scaling' }), '');
 
   // No data-on-* attribute uses raw JSON.stringify (double-quote break)
   for (const file of ['index.html', ...fs.readdirSync(path.join(ROOT, 'assets/modules')).filter((f) => f.endsWith('.js')).map((f) => path.join('assets/modules', f))]) {

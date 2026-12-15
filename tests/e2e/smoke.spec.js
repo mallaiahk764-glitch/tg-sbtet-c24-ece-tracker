@@ -103,6 +103,15 @@ test.describe('TG SBTET Study Hub E2E Smoke Suite', () => {
     await expect(page.locator('#bookBranchBar')).toContainText('separate syllabus');
 
     await page.evaluate(() => {
+      window.v13SetBranch('EC');
+      window.selectBookUnit('ec406', 0);
+    });
+    await expect(page.locator('#bookReaderPane')).toContainText('Full Textbook (AI)');
+    await expect(page.locator('#bookReaderPane')).toContainText('Table 1.6');
+    await expect(page.locator('#bookReaderPane')).toContainText('Score 6/8+');
+    await expect(page.locator('#bookReaderPane')).not.toContainText('Common-Emitter');
+
+    await page.evaluate(() => {
       window.v13SetBranch('CH');
       window.selectBookUnit('ch302', 0);
     });

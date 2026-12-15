@@ -2816,7 +2816,7 @@ window.v18Coverage = function(rows){
         [/rectifier|bridge/, 'rectifierFW'],
         [/half wave/, 'rectifierHW'],
         [/astable|monostable|555|timer/, 'timer555'],
-        [/common emitter|common base|common collector|\bbjt\b|transistor|biasing|amplifier/, 'bjtCE'],
+        [/common emitter|common base|common collector|\bbjt\b|voltage divider bias|ce amp|q.?point|load line/, 'bjtCE'],
         [/zener|pn junction|diode|rectif/, 'diodeCurve'],
         [/three phase|star|delta|balanced|unbalanced/, 'threePhase'],
         [/transformer|winding|turns ratio|emf equation/, 'xformer'],
@@ -2878,11 +2878,11 @@ window.v18Coverage = function(rows){
         [/8085|8086|8051|microprocessor|microcontroller|architecture|instruction|addressing/, 'computerBlock'],
         [/modulation|amplitude|frequency modulation|antenna|waveguide|communication/, 'rlc'],
         [/semiconductor|intrinsic|extrinsic|\bpn\b|junction|zener/, 'diodeCurve'],
-        [/transistor|\bbjt\b|fet|mosfet|biasing|amplifier|feedback|oscillator/, 'bjtCE'],
+        [/common emitter|common base|common collector|\bbjt\b|voltage divider bias|ce amp|q.?point|load line/, 'bjtCE'],
         [/op ?amp|operational|instrumentation|\bopamp\b/, 'opampInv'],
         [/sensor|transducer|thermistor|thermocouple|strain gauge/, 'divider'],
         [/\buart\b|\bcan\b|serial|bus|\bi2c\b|protocol/, 'osi'],
-        [/amplifier|\bbjt\b|transistor/, 'bjtCE'],
+        [/common emitter|\bbjt\b|ce amplifier/, 'bjtCE'],
         [/op ?amp|operational/, 'opampInv'],
         [/logic|gate|flip flop|counter|register|adder|multiplex|encoder/, 'gates'],
         [/modulation|antenna|communication/, 'rlc'],
@@ -3870,7 +3870,7 @@ window.V20_KNOW_COUNT=function(){var n=0;for(var s in window.V20_KNOW)n+=Object.
               '<button class="v21-btn dl" data-on-click="v21Save(\'' + String(kind).replace(/[^a-zA-Z0-9_-]/g, '') + '\')" title="Download schematic">⭳ SVG</button>' +
             '</span>' +
           '</div>' +
-          '<div class="v21-stage" id="' + id + 'st" data-rx="-14" data-ry="-24" data-z="1" data-sw="' + spanW.toFixed(0) + '" data-sh="' + spanH.toFixed(0) + '">' +
+          '<div class="v21-stage" aria-hidden="true" id="' + id + 'st" data-rx="-14" data-ry="-24" data-z="1" data-sw="' + spanW.toFixed(0) + '" data-sh="' + spanH.toFixed(0) + '">' +
             '<div class="v21-scene" id="' + id + 'sc"><div class="v21-inner" id="' + id + 'in" style="transform:translate3d(' +
               (-(EXT.x0 + EXT.x1) / 2).toFixed(1) + 'px,' + (-(EXT.y0 + EXT.y1) / 2).toFixed(1) + 'px,0)">' + parts + '</div></div>' +
           '</div>' +
@@ -4304,7 +4304,7 @@ window.V20_KNOW_COUNT=function(){var n=0;for(var s in window.V20_KNOW)n+=Object.
     const R = {
       ee: [[/non invert|follower/, 'opampNon'], [/op ?amp|operational|inverting|integrator|differentiator|comparator|summing/, 'opampInv'],
            [/half wave/, 'rectifierHW'], [/rectifier|bridge/, 'rectifierFW'],
-           [/astable|monostable|555|timer/, 'timer555'], [/common emitter|common base|common collector|bjt|transistor|biasing|amplifier/, 'bjtCE'],
+           [/astable|monostable|555|timer/, 'timer555'], [/common emitter|common base|common collector|\bbjt\b|voltage divider bias|ce amp/, 'bjtCE'],
            [/zener|pn junction|diode/, 'diodeCurve'], [/three phase|star|delta|balanced/, 'threePhase'],
            [/transformer|winding|turns ratio|emf equation/, 'xformer'], [/induction motor|slip|rotor/, 'inductionMotor'],
            [/dc motor|dc machine|dc generator|armature|back emf/, 'dcMotor'], [/resonance|resonant|rlc|q factor|bandwidth|selectivity|tuning/, 'rlc'],
@@ -4317,7 +4317,7 @@ window.V20_KNOW_COUNT=function(){var n=0;for(var s in window.V20_KNOW)n+=Object.
            [/number system|binary|boolean|logic gate|flip flop|adder|register|counter|k map/, 'gates'],
            [/8085|8086|8051|microprocessor|microcontroller|architecture|instruction/, 'computerBlock'],
            [/modulation|antenna|waveguide|communication|filter|oscillator|tuned/, 'rlc'],
-           [/transistor|bjt|fet|mosfet|biasing|amplifier|feedback/, 'bjtCE'],
+           [/common emitter|common base|common collector|\bbjt\b|voltage divider bias|ce amp/, 'bjtCE'],
            [/op ?amp|operational|instrumentation/, 'opampInv'],
            [/sensor|transducer|thermistor|thermocouple|strain gauge/, 'divider'],
            [/kirchhoff|kcl|kvl|mesh|nodal|network/, 'series']],
@@ -4662,9 +4662,9 @@ window.V20_KNOW_COUNT=function(){var n=0;for(var s in window.V20_KNOW)n+=Object.
       return '';
     }
 
-    /* no physical diagram for this topic — show clean 2D concept summary instead (no fake 3D) */
+    /* If no genuine schematic/diagram matches this topic, return '' — never render auto-generated filler cards. */
     if (!kind || !V[kind]) {
-      return conceptPage(ctx, name);
+      return '';
     }
 
     if (false) {
@@ -5307,6 +5307,322 @@ window.TEXTBOOK_EXTRAS = {
       { t: 'Transfer Function H(s), Pole–Zero Map & BIBO Stability', d: 'Left-half s-plane poles imply decaying stable transients; right-half poles cause exponential blow-up.' },
       { t: 'Heaviside Residue Method for Repeated/Complex Poles', d: 'Systematic coefficient calculation speeds up inverse Laplace transforms of 2nd/3rd-order systems.' }
     ]}
+  },
+  ec404: {
+    u1: { ref: 'Behrouz A. Forouzan — Data Communications & Networking', topics: [
+      { t: 'Shannon & Nyquist Channel Capacity Limits', d: 'Nyquist governs noiseless multi-level channels (2B·log₂L); Shannon caps noisy channels.', f: 'C_max = B · log₂(1 + S/N)  bps' },
+      { t: 'TCP/IP Encapsulation & Protocol Data Units (PDUs)', d: 'Bits → Frames → Packets → Segments → Messages across OSI/TCP-IP layers with header/trailer overhead.' }
+    ]},
+    u2: { ref: 'Forouzan & Tanenbaum', topics: [
+      { t: 'CRC (Cyclic Redundancy Check), Checksum & Sliding Window ARQ', d: 'Polynomial modulo-2 division catches burst errors; Go-Back-N and Selective Repeat maximize link utilization.' }
+    ]},
+    u3: { ref: 'Forouzan', topics: [
+      { t: 'CIDR Subnetting, VLSM & NAT / PAT Address Translation', d: 'Variable-length subnet masks conserve IPv4 space; PAT maps many private LAN hosts onto one public IP via TCP/UDP ports.' }
+    ]},
+    u4: { ref: 'Forouzan', topics: [
+      { t: 'TLS/HTTPS Handshake, HTTP/2 Multiplexing & DNS Caching', d: 'Public-key certificate verification + symmetric AES-GCM session encryption secure modern web traffic.' }
+    ]},
+    u5: { ref: 'Tanenbaum', topics: [
+      { t: 'Hidden-Node / Exposed-Node Problem & RTS/CTS in Wi-Fi', d: 'CSMA/CA uses virtual carrier sensing (NAV timer) because wireless radios cannot detect collisions during transmit.' }
+    ]},
+    u6: { ref: 'William Stallings — Cryptography & Network Security', topics: [
+      { t: 'CIA Triad, Symmetric (AES) vs Asymmetric (RSA/ECC) & SHA-256', d: 'Hybrid TLS uses asymmetric keys for exchange and fast symmetric AES for bulk payload encryption.' }
+    ]}
+  },
+  ec405: {
+    u1: { ref: 'David M. Pozar — Microwave Engineering & Kennedy', topics: [
+      { t: 'Smith Chart Impedance Matching & Single-Stub Tuning', d: 'Plots normalized complex reflection coefficient Γ to visually design lossless matching stubs for VSWR → 1.' },
+      { t: 'Quarter-Wave Impedance Transformer (Z_T = √(Z₀·Z_L))', d: 'Matches purely resistive loads cleanly at one design frequency.' }
+    ]},
+    u2: { ref: 'Balanis — Antenna Theory', topics: [
+      { t: 'Friis Transmission Equation & Antenna Radiation Resistance', d: 'Links received power inversely to square of distance and frequency.', f: 'P_r = P_t · G_t · G_r · (λ / 4πR)²' }
+    ]},
+    u3: { ref: 'George Kennedy', topics: [
+      { t: 'Maximum Usable Frequency (MUF), Skip Distance & Multipath Fading', d: 'Ionospheric critical frequency f_c governs HF sky-wave reflection and dead-zone skip distance.' }
+    ]},
+    u4: { ref: 'David M. Pozar', topics: [
+      { t: 'Scattering Parameters (S₁₁, S₂₁) & Dominant TE₁₀ Cutoff Frequency', d: 'Waveguides carry TE/TM modes above f_c = c/(2a) with lower attenuation than coaxial lines at GHz frequencies.' }
+    ]},
+    u5: { ref: 'Samuel Y. Liao — Microwave Devices & Circuits', topics: [
+      { t: 'Transferred-Electron Effect (Gunn Diode) & Cavity Magnetron', d: 'Negative differential mobility in GaAs generates microwave oscillations without PN junctions.' }
+    ]},
+    u6: { ref: 'R.R. Gulati — Monochrome & Colour Television', topics: [
+      { t: 'MPEG/H.264 Compression, DVB-S2 Link Budget & HDMI/HDR Basics', d: 'Spatial/temporal predictive coding shrinks raw 1080p/4K bitrates by >50× for DTH & streaming.' }
+    ]}
+  },
+  ec406: {
+    u2: { ref: 'Pucknell & Eshraghian — Basic VLSI Design', topics: [
+      { t: 'Short-Channel Effects — Velocity Saturation, DIBL & Hot-Carrier Injection', d: 'Below ~180 nm, vertical/lateral electric fields degrade mobility and lower V_th near short drains.' }
+    ]},
+    u3: { ref: 'Weste & Harris — CMOS VLSI Design', topics: [
+      { t: 'CMOS Noise Margins (NM_H, NM_L) & Dynamic/Short-Circuit/Static Power', d: 'Total CMOS power equals switching (α·C_L·V_DD²·f) + short-circuit crowbar + subthreshold leakage.' }
+    ]},
+    u4: { ref: 'Pucknell & Eshraghian', topics: [
+      { t: 'Elmore Delay Model & Logical Effort Gate Sizing', d: 'Models distributed RC interconnect trees linearly to size cascaded inverters for minimum path delay.' }
+    ]},
+    u5: { ref: 'Weste & Harris', topics: [
+      { t: 'Antenna Effect, DRC/LVS Sign-Off & Shallow Trench Isolation (STI)', d: 'DRC verifies spacing/width rules; LVS confirms layout netlist matches schematic identically before tape-out.' }
+    ]},
+    u6: { ref: 'Weste & Harris', topics: [
+      { t: 'Euler Path Stick-Diagram Layout & Transmission Gate Logic', d: 'Sharing source/drain diffusions minimizes parasitic capacitance and silicon area in compound AOI/OAI cells.' }
+    ]}
+  },
+  ec501: {
+    u1: { ref: 'S.S. Khanka — Entrepreneurial Development', topics: [
+      { t: 'Lean Startup Build–Measure–Learn Loop & Business Model Canvas (BMC)', d: 'Validates customer problem-solution fit via rapid MVPs before committing full capital.' }
+    ]},
+    u2: { ref: 'O.P. Khanna — Industrial Engineering & Management', topics: [
+      { t: 'Break-Even Analysis, Payback Period & Cash-Flow Projection', d: 'BEP(units) = Fixed Cost / (Selling Price − Variable Cost per Unit).' }
+    ]}
+  },
+  ec502: {
+    u1: { ref: 'Theodore Rappaport — Wireless Communications', topics: [
+      { t: 'Cellular Frequency Reuse (N = i² + ij + j²) & Co-Channel Interference', d: 'Splits coverage into hexagonal clusters to boost capacity without extra spectrum.' }
+    ]},
+    u5: { ref: 'Gerd Keiser — Optical Fiber Communications', topics: [
+      { t: 'Modal/Chromatic Dispersion, Numerical Aperture & Optical Link Budget', d: 'Single-mode fibers eliminate modal dispersion for long-haul multi-Gbps DWDM links.', f: 'NA = √(n₁² − n₂²) = sin θ_max' }
+    ]}
+  },
+  ec503: {
+    u1: { ref: 'Samir Palnitkar — Verilog HDL', topics: [
+      { t: 'Blocking (=) vs Non-Blocking (<=) Assignments & Race Conditions', d: 'Use non-blocking (<=) in clocked always @(posedge clk) blocks to infer clean flip-flops; blocking (=) in combinational logic.' },
+      { t: 'Inferred Latch Bug & Reset Strategies (Sync vs Async)', d: 'Missing default/else assignments in combinational always blocks synthesize unintended level-sensitive latches.' }
+    ]}
+  },
+  ec504: {
+    u1: { ref: 'Muhammad H. Rashid — Power Electronics', topics: [
+      { t: 'SCR di/dt & dv/dt Snubber Protection + Gate Drive Isolation', d: 'RC snubber across SCR limits dv/dt false triggering; series inductor limits di/dt local hot-spots.' },
+      { t: 'Single-Phase Full-Converter & PWM Inverter Harmonic Elimination', d: 'Sinusoidal PWM shifts switching harmonics to high frequencies easily filtered by small LC output filters.' }
+    ]}
+  },
+  cs302: {
+    u1: { ref: 'Morris Mano — Computer System Architecture', topics: [
+      { t: 'Cache Mapping (Direct, Fully Associative, Set-Associative) & Hit Ratio', d: 'Balances tag-comparator hardware cost against conflict misses in CPU memory hierarchies.' }
+    ]}
+  },
+  cs303: {
+    u1: { ref: 'Cormen (CLRS) & Lipschutz', topics: [
+      { t: 'Asymptotic Complexity (Big-O, Ω, Θ), Recurrence Relations & Master Theorem', d: 'Bounds worst, best, and tight algorithm runtimes independent of CPU clock speed.' }
+    ]},
+    u2: { ref: 'CLRS', topics: [
+      { t: 'AVL Self-Balancing Rotations, Dijkstra Shortest Path & Hash Collisions', d: 'Rotations keep binary search trees O(log n); chaining vs open addressing resolves hash collisions.' }
+    ]}
+  },
+  ee302: {
+    u1: { ref: 'B.L. Theraja & Sadiku', topics: [
+      { t: 'Three-Phase Two-Wattmeter Power Measurement & Unbalanced Star Neutral Shift', d: 'Total power P = W₁ + W₂ works for balanced AND unbalanced 3-wire loads; tan φ = √3(W₁−W₂)/(W₁+W₂).' }
+    ]}
+  },
+  ee402: {
+    u1: { ref: 'Stephen J. Chapman — Electric Machinery Fundamentals', topics: [
+      { t: 'Transformer Scott-T / Parallel Operation & Induction Motor Circle Diagram', d: 'Requires equal voltage ratio, polarity, phase sequence, and comparable %Z to share load safely.' }
+    ]}
+  },
+  me302: {
+    u1: { ref: 'R.K. Bansal & Hibbeler — Mechanics of Materials', topics: [
+      { t: 'Mohr’s Circle for Principal Stresses & Maximum Shear Stress', d: 'Graphically determines σ₁, σ₂, τ_max and principal plane orientation on any 2D stressed element.' }
+    ]}
+  },
+  me303: {
+    u1: { ref: 'P.K. Nag — Engineering Thermodynamics', topics: [
+      { t: 'Carnot, Otto & Diesel Efficiency Comparison + Entropy & Availability (Exergy)', d: 'For identical compression ratio, η_Otto > η_Dual > η_Diesel; for identical peak pressure/heat, Diesel wins.' }
+    ]}
+  },
+  ce302: {
+    u1: { ref: 'S. Ramamrutham & Punmia', topics: [
+      { t: 'Conjugate Beam Method, Torsion Formula & Euler Buckling of Columns', d: 'Slenderness ratio L_eff/r determines critical buckling load P_cr = π²EI / L_eff².' }
+    ]}
+  },
+  ce403: {
+    u1: { ref: 'Pillai & Menon — Reinforced Concrete Design (IS 456)', topics: [
+      { t: 'Limit State Method (LSM) vs Working Stress Method & Doubly Reinforced Beams', d: 'Partial safety factors (γ_c = 1.5, γ_s = 1.15) balance strength, serviceability, deflection, and crack width.' }
+    ]}
+  },
+  ai405: {
+    u1: { ref: 'Russell & Norvig — AI: A Modern Approach', topics: [
+      { t: 'A* Admissible & Consistent Heuristics + Alpha-Beta Pruning Bounds', d: 'Admissible h(n) ≤ h*(n) guarantees optimal shortest path; alpha-beta cuts game-tree nodes from O(bᵈ) toward O(b^{d/2}).' }
+    ]}
+  },
+  ai503: {
+    u1: { ref: 'Ian Goodfellow — Deep Learning', topics: [
+      { t: 'Vanishing/Exploding Gradients, BatchNorm, Residual Skip Connections & Self-Attention', d: 'ResNet identity skips enable 100+ layer training; Transformer scaled dot-product attention replaces sequential RNNs.', f: 'Attention(Q,K,V) = softmax(Q·Kᵀ / √d_k) · V' }
+    ]}
+  }
+};
+
+/* ================= FULL GOLD-STANDARD TEXTBOOK CHAPTER OVERRIDES ================= */
+window.TEXTBOOK_CHAPTERS = {
+  ec406: {
+    u1: {
+      title: 'MOS IC Fabrication & Technology',
+      hook: 'In 1958 Jack Kilby built the first integrated circuit with a single transistor on a sliver of germanium. Today a single EUV lithography fab etches over 100 billion 3-nanometre MOSFETs on a 300 mm wafer of ultra-pure silicon. This chapter covers the complete textbook foundation of IC evolution, Moore’s Law, MOS transistor physics & circuit symbols, the 8-stage wafer fabrication flow, and all three CMOS fabrication processes (p-well, n-well & Twin-Tub).',
+      sections: [
+        {
+          title: '1.1 IC Evolution, Moore’s Law & Dennard Scaling',
+          slos: ['1.1', '1.2'],
+          v11: true,
+          why: 'Understanding why the industry evolved from discrete vacuum tubes to SSI, MSI, LSI, VLSI, ULSI and FinFET/GAA nanosheets explains the power, speed, and cost trade-offs in every chip you design.',
+          body: '**Birth of the Integrated Circuit:** Before 1958, electronic systems suffered from the "tyranny of numbers" — thousands of discrete transistors, resistors, and capacitors hand-soldered together with unreliable wires. In 1958 Jack Kilby (Texas Instruments) demonstrated the first monolithic IC in germanium; in 1959 Robert Noyce (Fairchild) invented the silicon planar process with oxide passivation and evaporated metal interconnects — the blueprint of every modern microchip.\n\n**Evolution Timeline:**\n• **1958–1965 (SSI):** First RTL/TTL gates (7400 quad NAND). Fewer than 10 gates per chip.\n• **1966–1970 (MSI):** Counters, multiplexers, decoders, shift registers (10–100 gates).\n• **1971–1979 (LSI):** Intel 4004 (1971, 2,300 transistors, 10 µm), Intel 8080/8085 microprocessors & early RAM.\n• **1980–1995 (VLSI):** 16/32-bit CPUs (80386/Pentium), CMOS overtakes nMOS due to low standby power.\n• **1996–Present (ULSI / GSI):** Billion-transistor SoCs, FinFET (22 nm, 2011) replacing planar gates to curb leakage, and Gate-All-Around (GAA) nanosheets at 3 nm / 2 nm.\n\n**Moore’s Law (Gordon Moore, 1965, revised 1975):** The number of transistors that can be economically integrated on a silicon die doubles approximately every **18–24 months**, driving exponential reductions in cost per transistor while shrinking gate delay.\n\n**Dennard Scaling (1974) & Why It Ended:** Robert Dennard showed that if transistor length (L), width (W), oxide thickness (t_ox), and supply voltage (V_DD) are all scaled down by factor **k**, then delay drops by 1/k, transistor density jumps by k², and **power density stays constant**. Around 2005–2006 (90 nm → 65 nm), Dennard scaling broke down because threshold voltage V_th could no longer shrink without causing massive subthreshold leakage current — creating the **"Power Wall"** that pushed CPUs toward multi-core architectures instead of higher clock speeds.',
+          svgRaw: '<svg viewBox="0 0 640 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="IC Integration Scale and Moore Law growth chart"><rect width="640" height="220" fill="#ffffff"/><text x="320" y="22" font-size="13" font-weight="800" fill="#0f172a" text-anchor="middle">IC Evolution — Moore’s Law (Log Scale Transistors per Chip)</text><line x1="70" y1="180" x2="600" y2="180" stroke="#334155" stroke-width="1.6"/><line x1="70" y1="180" x2="70" y2="38" stroke="#334155" stroke-width="1.6"/><text x="62" y="176" font-size="9.5" fill="#475569" text-anchor="end">10¹</text><text x="62" y="148" font-size="9.5" fill="#475569" text-anchor="end">10³</text><text x="62" y="120" font-size="9.5" fill="#475569" text-anchor="end">10⁵</text><text x="62" y="92" font-size="9.5" fill="#475569" text-anchor="end">10⁷</text><text x="62" y="64" font-size="9.5" fill="#475569" text-anchor="end">10⁹</text><text x="62" y="44" font-size="9.5" fill="#475569" text-anchor="end">10¹¹</text><line x1="70" y1="145" x2="600" y2="145" stroke="#e2e8f0" stroke-dasharray="4 3"/><line x1="70" y1="117" x2="600" y2="117" stroke="#e2e8f0" stroke-dasharray="4 3"/><line x1="70" y1="89" x2="600" y2="89" stroke="#e2e8f0" stroke-dasharray="4 3"/><line x1="70" y1="61" x2="600" y2="61" stroke="#e2e8f0" stroke-dasharray="4 3"/><polyline points="95,172 175,156 265,134 360,108 465,78 570,48" fill="none" stroke="#2563eb" stroke-width="3"/><circle cx="95" cy="172" r="5" fill="#059669"/><circle cx="175" cy="156" r="5" fill="#0d9488"/><circle cx="265" cy="134" r="5" fill="#2563eb"/><circle cx="360" cy="108" r="5" fill="#7c3aed"/><circle cx="465" cy="78" r="5" fill="#d97706"/><circle cx="570" cy="48" r="5" fill="#dc2626"/><text x="95" y="196" font-size="9.5" font-weight="700" fill="#059669" text-anchor="middle">SSI (1960s)</text><text x="175" y="196" font-size="9.5" font-weight="700" fill="#0d9488" text-anchor="middle">MSI (1968)</text><text x="265" y="196" font-size="9.5" font-weight="700" fill="#2563eb" text-anchor="middle">LSI (1971)</text><text x="360" y="196" font-size="9.5" font-weight="700" fill="#7c3aed" text-anchor="middle">VLSI (1985)</text><text x="465" y="196" font-size="9.5" font-weight="700" fill="#d97706" text-anchor="middle">ULSI (2000s)</text><text x="570" y="196" font-size="9.5" font-weight="700" fill="#dc2626" text-anchor="middle">GSI / 3nm</text><text x="95" y="162" font-size="8.5" fill="#334155" text-anchor="middle">7400</text><text x="175" y="146" font-size="8.5" fill="#334155" text-anchor="middle">7490</text><text x="265" y="124" font-size="8.5" fill="#334155" text-anchor="middle">4004/8085</text><text x="360" y="98" font-size="8.5" fill="#334155" text-anchor="middle">80386</text><text x="465" y="68" font-size="8.5" fill="#334155" text-anchor="middle">Core/ARM</text><text x="570" y="38" font-size="8.5" fill="#334155" text-anchor="middle">FinFET/GAA</text><text x="335" y="213" font-size="9.5" fill="#64748b" text-anchor="middle">Doubling ≈ every 18–24 months (straight line on semi-log plot = exponential growth)</text></svg>',
+          formula: 'N(t) = N₀ · 2^(t / 2)   |   Dennard Power Density: P/A = (C·V²·f) / A ≈ constant (until ~65 nm)',
+          symbols: [['N(t)', 'Transistors per chip after t years', 'count'], ['N₀', 'Initial transistor count at t = 0', 'count'], ['C', 'Gate capacitance (scales by 1/k)', 'F'], ['V', 'Supply voltage (scales by 1/k)', 'V'], ['f', 'Max clock frequency (scales by k)', 'Hz']],
+          tables: [
+            { title: 'Table 1.1 — Complete Classification of IC Integration Scales (SBTET Exam Favorite)', rows: [
+              ['Scale', 'Logic Gates / Chip', 'Approx. Transistors', 'Typical Node', 'Examples'],
+              ['SSI (Small-Scale)', '1 – 10', '< 100', '10–50 µm', '7400 NAND, 7404 NOT, op-amp 741'],
+              ['MSI (Medium-Scale)', '10 – 100', '100 – 1,000', '5–10 µm', 'MUX 74151, counters 7490, adders'],
+              ['LSI (Large-Scale)', '100 – 10,000', '1,000 – 100k', '1–5 µm', 'Intel 4004, 8085, 8-bit RAM'],
+              ['VLSI (Very-Large-Scale)', '10k – 1M', '100k – 10M', '0.18–1 µm', '80386, Pentium, DSPs, microcontrollers'],
+              ['ULSI (Ultra-Large-Scale)', '> 1M', '10M – 1B', '22–130 nm', 'Modern multi-core CPUs, GPUs, SRAM'],
+              ['GSI (Giga-Scale)', '> 100M', '1B – 100B+', '2–14 nm', 'Mobile SoCs, AI accelerators (FinFET/GAA)']
+            ]}
+          ],
+          example: '**Problem:** An IC fabricated in 2010 contained 1 billion transistors. Estimate the count in 2020 assuming Moore’s Law doubling every 2 years.\n**Step 1:** Number of doubling intervals = (2020 − 2010) / 2 = 5.\n**Step 2:** N(10) = 1 × 10⁹ × 2⁵ = **32 billion transistors**.',
+          mistake: 'Do NOT write that Moore’s Law is a law of physics or states CPU clock speed doubles every 2 years — it is an **economic/engineering observation** about **transistor density** (doubling every 18–24 months).',
+          quick: 'IC evolution: SSI → MSI → LSI → VLSI → ULSI → GSI. Moore’s Law: transistor count doubles every 18–24 months. Dennard scaling held constant power density until ~65 nm leakage hit the Power Wall.',
+          qlist: ['1958 Kilby (Ge) & 1959 Noyce (Si planar process with SiO₂ passivation).', 'SSI (<10 gates) → MSI (10–100) → LSI (100–10k) → VLSI (10k–1M) → ULSI (>1M) → GSI (billions).', 'Moore’s Law: N doubles every 18–24 months (semi-log straight line).', 'Dennard scaling broke down near 65 nm because V_th cannot scale without excessive leakage.'],
+          check: [['Who invented the silicon planar process with oxide passivation?', 'Robert Noyce (Fairchild Semiconductor, 1959).'], ['Why did Dennard scaling stall around 65 nm?', 'Supply voltage and threshold voltage V_th stopped shrinking because subthreshold leakage current grew exponentially, causing the Power Wall.']]
+        },
+        {
+          title: '1.2 Basic MOS Transistor Structure, Physics & Circuit Symbols',
+          slos: ['1.3', '1.4'],
+          v11: true,
+          why: 'Every CMOS logic gate, SRAM cell, microcontroller, and AI chip is built from just two transistor families: nMOS and pMOS. You must distinguish their structure and symbols instantly without confusing them with BJTs.',
+          body: '**What is a MOS Transistor (MOSFET)?** Metal–Oxide–Semiconductor Field-Effect Transistor is a **4-terminal, unipolar, voltage-controlled device** whose four terminals are **Gate (G)**, **Source (S)**, **Drain (D)**, and **Substrate/Body (B)**. Unlike a BJT (which requires base current I_B and conducts with both electrons and holes), a MOSFET uses a **single majority carrier** and controls current purely via an **electric field** across an ultra-thin insulating **SiO₂ (or high-k HfO₂)** gate dielectric. Because the gate is electrically insulated from the channel, DC gate current is essentially zero (**I_G ≈ 0**, input resistance 10¹²–10¹⁵ Ω)!\n\n**Physical Operation (nMOS Enhancement):**\n1. **Structure:** Lightly doped p-type substrate with two heavily doped n⁺ pockets (Source & Drain) separated by channel length **L** and width **W**.\n2. **Cut-off (V_GS < V_th):** Back-to-back p–n junctions block current even if V_DS > 0; channel is OFF.\n3. **Channel Inversion (V_GS ≥ V_th):** Positive gate voltage pushes holes away (depletion) and attracts electrons beneath SiO₂, forming a thin **n-type inversion layer** connecting Source to Drain.\n4. **Linear (Triode) Region (V_DS < V_GS − V_th):** Channel behaves like a voltage-controlled resistor.\n5. **Saturation Region (V_DS ≥ V_GS − V_th):** Channel pinches off near the drain and I_D saturates approximately constant.\n\n**Four Fundamental MOS Types:**\n• **nMOS Enhancement (E-nMOS):** Normally OFF (no built-in channel; **broken channel line**); turns ON when V_GS > +V_th.\n• **pMOS Enhancement (E-pMOS):** Normally OFF (**broken channel line**); turns ON when V_GS < −|V_th| (gate pulled LOW).\n• **nMOS Depletion (D-nMOS):** Normally ON (physically implanted channel; **solid channel line**); turned OFF by negative V_GS.\n• **pMOS Depletion (D-pMOS):** Normally ON (**solid channel line**); turned OFF by positive V_GS.\n\n**VLSI Digital Shorthand:** Inside digital CMOS schematics where body ties are implied (nMOS body → GND, pMOS body → V_DD), textbooks omit the 4th substrate terminal and draw a **plain gate** for nMOS and a **bubble on the gate** for pMOS.',
+          svgRaw: '<svg viewBox="0 0 640 245" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Four standard MOS transistor circuit symbols and digital CMOS shorthand"><rect width="640" height="245" fill="#ffffff"/><text x="320" y="21" font-size="13" font-weight="800" fill="#0f172a" text-anchor="middle">Standard MOS Transistor Circuit Symbols (4-Terminal &amp; Digital CMOS)</text><g transform="translate(20,42)"><text x="65" y="12" font-size="10.5" font-weight="700" fill="#2563eb" text-anchor="middle">nMOS Enhancement</text><text x="65" y="25" font-size="8.5" fill="#64748b" text-anchor="middle">(Normally OFF · broken)</text><line x1="25" y1="68" x2="48" y2="68" stroke="#0f172a" stroke-width="2"/><line x1="48" y1="42" x2="48" y2="94" stroke="#0f172a" stroke-width="2.2"/><line x1="56" y1="40" x2="56" y2="53" stroke="#0f172a" stroke-width="2.2"/><line x1="56" y1="61" x2="56" y2="75" stroke="#0f172a" stroke-width="2.2"/><line x1="56" y1="83" x2="56" y2="96" stroke="#0f172a" stroke-width="2.2"/><line x1="56" y1="46" x2="90" y2="46" stroke="#0f172a" stroke-width="1.8"/><line x1="90" y1="46" x2="90" y2="28" stroke="#0f172a" stroke-width="1.8"/><line x1="56" y1="90" x2="90" y2="90" stroke="#0f172a" stroke-width="1.8"/><line x1="90" y1="90" x2="90" y2="112" stroke="#0f172a" stroke-width="1.8"/><line x1="60" y1="68" x2="90" y2="68" stroke="#2563eb" stroke-width="1.8"/><polygon points="57,68 65,64 65,72" fill="#2563eb"/><text x="16" y="71" font-size="9" font-weight="700" fill="#0f172a">G</text><text x="95" y="34" font-size="9" font-weight="700" fill="#0f172a">D</text><text x="95" y="114" font-size="9" font-weight="700" fill="#0f172a">S</text><text x="94" y="71" font-size="8.5" font-weight="700" fill="#2563eb">B(in)</text></g><g transform="translate(175,42)"><text x="65" y="12" font-size="10.5" font-weight="700" fill="#7c3aed" text-anchor="middle">pMOS Enhancement</text><text x="65" y="25" font-size="8.5" fill="#64748b" text-anchor="middle">(Normally OFF · broken)</text><line x1="25" y1="68" x2="48" y2="68" stroke="#0f172a" stroke-width="2"/><line x1="48" y1="42" x2="48" y2="94" stroke="#0f172a" stroke-width="2.2"/><line x1="56" y1="40" x2="56" y2="53" stroke="#0f172a" stroke-width="2.2"/><line x1="56" y1="61" x2="56" y2="75" stroke="#0f172a" stroke-width="2.2"/><line x1="56" y1="83" x2="56" y2="96" stroke="#0f172a" stroke-width="2.2"/><line x1="56" y1="46" x2="90" y2="46" stroke="#0f172a" stroke-width="1.8"/><line x1="90" y1="46" x2="90" y2="28" stroke="#0f172a" stroke-width="1.8"/><line x1="56" y1="90" x2="90" y2="90" stroke="#0f172a" stroke-width="1.8"/><line x1="90" y1="90" x2="90" y2="112" stroke="#0f172a" stroke-width="1.8"/><line x1="56" y1="68" x2="86" y2="68" stroke="#7c3aed" stroke-width="1.8"/><polygon points="88,68 80,64 80,72" fill="#7c3aed"/><text x="16" y="71" font-size="9" font-weight="700" fill="#0f172a">G</text><text x="95" y="34" font-size="9" font-weight="700" fill="#0f172a">S</text><text x="95" y="114" font-size="9" font-weight="700" fill="#0f172a">D</text><text x="92" y="71" font-size="8.5" font-weight="700" fill="#7c3aed">B(out)</text></g><g transform="translate(335,42)"><text x="65" y="12" font-size="10.5" font-weight="700" fill="#0d9488" text-anchor="middle">nMOS Depletion</text><text x="65" y="25" font-size="8.5" fill="#64748b" text-anchor="middle">(Normally ON · solid)</text><line x1="25" y1="68" x2="48" y2="68" stroke="#0f172a" stroke-width="2"/><line x1="48" y1="42" x2="48" y2="94" stroke="#0f172a" stroke-width="2.2"/><line x1="56" y1="40" x2="56" y2="96" stroke="#0f172a" stroke-width="2.8"/><line x1="56" y1="46" x2="90" y2="46" stroke="#0f172a" stroke-width="1.8"/><line x1="90" y1="46" x2="90" y2="28" stroke="#0f172a" stroke-width="1.8"/><line x1="56" y1="90" x2="90" y2="90" stroke="#0f172a" stroke-width="1.8"/><line x1="90" y1="90" x2="90" y2="112" stroke="#0f172a" stroke-width="1.8"/><line x1="60" y1="68" x2="90" y2="68" stroke="#0d9488" stroke-width="1.8"/><polygon points="57,68 65,64 65,72" fill="#0d9488"/><text x="16" y="71" font-size="9" font-weight="700" fill="#0f172a">G</text><text x="95" y="34" font-size="9" font-weight="700" fill="#0f172a">D</text><text x="95" y="114" font-size="9" font-weight="700" fill="#0f172a">S</text><text x="94" y="71" font-size="8.5" font-weight="700" fill="#0d9488">B(in)</text></g><g transform="translate(490,42)"><text x="65" y="12" font-size="10.5" font-weight="700" fill="#d97706" text-anchor="middle">pMOS Depletion</text><text x="65" y="25" font-size="8.5" fill="#64748b" text-anchor="middle">(Normally ON · solid)</text><line x1="25" y1="68" x2="48" y2="68" stroke="#0f172a" stroke-width="2"/><line x1="48" y1="42" x2="48" y2="94" stroke="#0f172a" stroke-width="2.2"/><line x1="56" y1="40" x2="56" y2="96" stroke="#0f172a" stroke-width="2.8"/><line x1="56" y1="46" x2="90" y2="46" stroke="#0f172a" stroke-width="1.8"/><line x1="90" y1="46" x2="90" y2="28" stroke="#0f172a" stroke-width="1.8"/><line x1="56" y1="90" x2="90" y2="90" stroke="#0f172a" stroke-width="1.8"/><line x1="90" y1="90" x2="90" y2="112" stroke="#0f172a" stroke-width="1.8"/><line x1="56" y1="68" x2="86" y2="68" stroke="#d97706" stroke-width="1.8"/><polygon points="88,68 80,64 80,72" fill="#d97706"/><text x="16" y="71" font-size="9" font-weight="700" fill="#0f172a">G</text><text x="95" y="34" font-size="9" font-weight="700" fill="#0f172a">S</text><text x="95" y="114" font-size="9" font-weight="700" fill="#0f172a">D</text><text x="92" y="71" font-size="8.5" font-weight="700" fill="#d97706">B(out)</text></g><line x1="25" y1="170" x2="615" y2="170" stroke="#e2e8f0"/><text x="320" y="188" font-size="10.5" font-weight="800" fill="#0f172a" text-anchor="middle">Digital CMOS VLSI Shorthand Symbols (body implied)</text><g transform="translate(175,193)"><text x="0" y="25" font-size="10" font-weight="700" fill="#2563eb">nMOS (ON when G=1):</text><line x1="120" y1="22" x2="138" y2="22" stroke="#0f172a" stroke-width="1.8"/><line x1="138" y1="8" x2="138" y2="36" stroke="#0f172a" stroke-width="2"/><line x1="143" y1="8" x2="143" y2="36" stroke="#0f172a" stroke-width="2"/><line x1="143" y1="10" x2="160" y2="10" stroke="#0f172a" stroke-width="1.8"/><line x1="143" y1="34" x2="160" y2="34" stroke="#0f172a" stroke-width="1.8"/></g><g transform="translate(365,193)"><text x="0" y="25" font-size="10" font-weight="700" fill="#7c3aed">pMOS (ON when G=0):</text><line x1="120" y1="22" x2="131" y2="22" stroke="#0f172a" stroke-width="1.8"/><circle cx="134.5" cy="22" r="3.5" fill="#fff" stroke="#7c3aed" stroke-width="1.8"/><line x1="138" y1="8" x2="138" y2="36" stroke="#0f172a" stroke-width="2"/><line x1="143" y1="8" x2="143" y2="36" stroke="#0f172a" stroke-width="2"/><line x1="143" y1="10" x2="160" y2="10" stroke="#0f172a" stroke-width="1.8"/><line x1="143" y1="34" x2="160" y2="34" stroke="#0f172a" stroke-width="1.8"/></g></svg>',
+          formula: 'C_ox = ε_ox / t_ox   |   I_D(sat) = ½ · μ·C_ox · (W/L) · (V_GS − V_th)²',
+          symbols: [['C_ox', 'Gate oxide capacitance per unit area', 'F/m²'], ['ε_ox', 'Permittivity of SiO₂ (3.9 × ε₀)', 'F/m'], ['t_ox', 'Gate oxide thickness', 'm'], ['W/L', 'Channel width-to-length aspect ratio', 'ratio'], ['V_th', 'Threshold voltage to invert channel', 'V']],
+          tables: [
+            { title: 'Table 1.2 — BJT vs MOSFET Comparison (Standard Diploma & Interview Question)', rows: [
+              ['Feature', 'BJT (NPN / PNP)', 'MOSFET (nMOS / pMOS)'],
+              ['Control Mechanism', 'Current-controlled (I_B controls I_C)', 'Voltage-controlled (V_GS controls I_D)'],
+              ['Carriers', 'Bipolar (electrons + holes)', 'Unipolar (majority carriers only)'],
+              ['Input Impedance', 'Moderate (~1–10 kΩ)', 'Extremely high (10¹²–10¹⁵ Ω, I_G ≈ 0)'],
+              ['Thermal Runaway', 'Prone (positive temp. coeff. of I_C)', 'Self-limiting (negative temp. coeff. of I_D)'],
+              ['VLSI Packing Density', 'Low (needs isolation + resistors)', 'Ultra-high (no gate current, symmetric S/D)'],
+              ['Static Power (CMOS)', 'Higher (continuous I_B)', 'Near zero in complementary CMOS gates']
+            ]}
+          ],
+          example: '**Problem:** Calculate C_ox for an SiO₂ gate oxide of thickness t_ox = 10 nm (ε₀ = 8.854 × 10⁻¹² F/m, ε_r(SiO₂) = 3.9).\n**Solution:** ε_ox = 3.9 × 8.854 × 10⁻¹² = 3.453 × 10⁻¹¹ F/m.\nC_ox = 3.453 × 10⁻¹¹ / 10⁻⁸ = **3.453 × 10⁻³ F/m² (3.45 fF/µm²)**.',
+          mistake: 'Never swap the substrate arrow direction: **nMOS arrow points IN** (toward channel, since p-body → n-channel); **pMOS arrow points OUT** (n-body → p-channel).',
+          quick: 'MOSFET is a 4-terminal (G, S, D, B) voltage-controlled unipolar device with insulated SiO₂ gate (I_G ≈ 0). Broken line = Enhancement (OFF); solid line = Depletion (ON).',
+          qlist: ['4 terminals: Gate, Source, Drain, Substrate/Body.', 'nMOS arrow IN; pMOS arrow OUT. Broken = Enhancement; Solid = Depletion.', 'Digital CMOS: bubble on pMOS gate (ON when 0), plain nMOS gate (ON when 1).', 'MOSFET dominates VLSI because of tiny footprint, I_G ≈ 0, and near-zero static power in CMOS.'],
+          check: [['Why is DC gate current essentially zero in a MOSFET?', 'Because the metallic/polysilicon gate is physically separated from the silicon channel by a thin insulating SiO₂ (or high-k) oxide dielectric.'], ['How do you tell an enhancement MOSFET symbol from a depletion MOSFET symbol?', 'Enhancement has a broken (dashed) 3-segment channel line (normally OFF); depletion has a solid continuous channel line (normally ON).']]
+        },
+        {
+          title: '1.3 Complete VLSI Wafer Fabrication Process (8 Stages)',
+          slos: ['1.5', '1.6'],
+          v11: true,
+          why: 'Every microchip on Earth is manufactured by repeating a precise cycle of oxidation, lithography, etching, doping, deposition, and metallization inside ultra-clean fabs.',
+          body: 'Fabricating an nMOS or CMOS IC resembles microscopic 3D screen-printing repeated 20–60 times across a **300 mm single-crystal silicon wafer** inside **ISO Class 1–4 cleanrooms** (<10 tiny particles per cubic foot — thousands of times cleaner than a hospital operating room).\n\n**Stage 1 — Wafer Preparation (Czochralski Process):**\nMetallurgical-grade sand (SiO₂) is refined into Electronic-Grade Silicon (EGS, 99.9999999% pure — "nine nines"). A seed crystal is dipped into molten silicon (~1,420°C) and slowly pulled while rotating to grow a cylindrical single-crystal **ingot (boule)**, sliced with diamond wire saws, lapped, chemically etched, and CMP-polished to mirror flatness.\n\n**Stage 2 — Thermal Oxidation (Growing SiO₂):**\nSilicon reacts with oxygen or steam at **900–1,200°C** inside a quartz furnace:\n• **Dry Oxidation** (Si + O₂ → SiO₂): Slow growth, dense, defect-free — used for critical thin **gate oxides**.\n• **Wet Oxidation** (Si + 2H₂O → SiO₂ + 2H₂): ~10× faster — used for thick **field/masking oxides**.\n\n**Stage 3 — Photolithography:**\nWafer is spin-coated with UV-sensitive **photoresist**, soft-baked, aligned under a quartz **photomask (reticle)**, exposed to DUV (193 nm) or EUV (13.5 nm) light, and chemically developed to transfer circuit geometry.\n\n**Stage 4 — Etching (Pattern Transfer):**\nRemoves exposed SiO₂ or silicon using either **wet chemical acids** (HF / buffered HF — isotropic/undercuts) or **dry plasma / Reactive Ion Etching (RIE)** (anisotropic straight vertical walls required for nanometer gates).\n\n**Stage 5 — Doping (Diffusion vs Ion Implantation):**\nIntroduces **Group III (Boron → p-type)** or **Group V (Phosphorus/Arsenic → n-type)** impurities to form wells, source/drain, and threshold-adjust regions.\n\n**Stage 6 — Deposition (CVD / LPCVD / PVD):**\nGrows insulating layers (Si₃N₄, PSG/BPSG) and **polysilicon gate electrodes** across the wafer.\n\n**Stage 7 — Self-Aligned Silicon-Gate nMOS Process:**\nInstead of aligning the Source/Drain mask after the gate (which caused huge overlap capacitance), the **deposited polysilicon gate itself acts as the implant mask** while n⁺ ions bombard both sides — guaranteeing zero misalignment!\n\n**Stage 8 — Metallization, Passivation & Packaging:**\nDeposits Al or **Copper (Dual-Damascene)** interconnect tracks across multiple metal layers (M1–M15), seals the die with protective **passivation glass (Si₃N₄ / SiO₂)** leaving only bond pads open, tests dies on-wafer, dices them, wire-bonds/flip-chips to packages, and runs burn-in testing.',
+          svgRaw: '<svg viewBox="0 0 640 165" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="8-stage VLSI wafer fabrication flow"><rect width="640" height="165" fill="#ffffff"/><text x="320" y="20" font-size="12.5" font-weight="800" fill="#0f172a" text-anchor="middle">8-Stage Self-Aligned VLSI Wafer Fabrication Flow</text><g font-size="9.2" font-weight="700" text-anchor="middle"><rect x="14" y="38" width="136" height="44" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.6"/><text x="82" y="57" fill="#1e40af">1. Wafer Prep</text><text x="82" y="71" font-weight="400" fill="#334155">Czochralski Si ingot</text><rect x="172" y="38" width="136" height="44" rx="8" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.6"/><text x="240" y="57" fill="#0f766e">2. Oxidation</text><text x="240" y="71" font-weight="400" fill="#334155">Dry/Wet SiO₂ (1000°C)</text><rect x="330" y="38" width="136" height="44" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.6"/><text x="398" y="57" fill="#6d28d9">3. Photolithography</text><text x="398" y="71" font-weight="400" fill="#334155">Resist + UV Mask</text><rect x="488" y="38" width="136" height="44" rx="8" fill="#fffbeb" stroke="#d97706" stroke-width="1.6"/><text x="556" y="57" fill="#b45309">4. Etching</text><text x="556" y="71" font-weight="400" fill="#334155">Wet HF / Dry RIE</text><rect x="488" y="104" width="136" height="44" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="1.6"/><text x="556" y="123" fill="#b91c1c">5. Doping</text><text x="556" y="137" font-weight="400" fill="#334155">Ion Implant + Anneal</text><rect x="330" y="104" width="136" height="44" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.6"/><text x="398" y="123" fill="#047857">6. Poly-Si / CVD</text><text x="398" y="137" font-weight="400" fill="#334155">Self-aligned gate</text><rect x="172" y="104" width="136" height="44" rx="8" fill="#f1f5f9" stroke="#475569" stroke-width="1.6"/><text x="240" y="123" fill="#334155">7. Metallization</text><text x="240" y="137" font-weight="400" fill="#334155">Al / Cu Interconnects</text><rect x="14" y="104" width="136" height="44" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.6"/><text x="82" y="123" fill="#1e3a8a">8. Passivation &amp; Pkg</text><text x="82" y="137" font-weight="400" fill="#334155">Si₃N₄ seal + test</text></g><g stroke="#64748b" stroke-width="1.8" fill="#64748b"><line x1="150" y1="60" x2="167" y2="60"/><polygon points="171,60 164,56 164,64"/><line x1="308" y1="60" x2="325" y2="60"/><polygon points="329,60 322,56 322,64"/><line x1="466" y1="60" x2="483" y2="60"/><polygon points="487,60 480,56 480,64"/><line x1="556" y1="82" x2="556" y2="99"/><polygon points="556,103 552,96 560,96"/><line x1="488" y1="126" x2="471" y2="126"/><polygon points="467,126 474,122 474,130"/><line x1="330" y1="126" x2="313" y2="126"/><polygon points="309,126 316,122 316,130"/><line x1="172" y1="126" x2="155" y2="126"/><polygon points="151,126 158,122 158,130"/></g></svg>',
+          tables: [
+            { title: 'Table 1.3 — Positive vs Negative Photoresist (Frequently Asked 3M/5M)', rows: [
+              ['Property', 'Positive Photoresist', 'Negative Photoresist'],
+              ['Effect of UV Exposure', 'Exposed area softens & dissolves away', 'Exposed area cross-links & hardens (stays)'],
+              ['Pattern on Wafer', 'Exact copy of mask opaque pattern', 'Inverse of mask pattern'],
+              ['Resolution', 'Superior (used in all modern VLSI fabs)', 'Lower (swelling during develop limits pitch)'],
+              ['Cost & Step Resistance', 'Higher cost, better dry-etch resistance', 'Lower cost, tougher chemical adhesion']
+            ]},
+            { title: 'Table 1.4 — Thermal Diffusion vs Ion Implantation', rows: [
+              ['Parameter', 'Thermal Diffusion', 'Ion Implantation'],
+              ['Temperature', 'High (900–1,100°C)', 'Room temperature (+ short RTA anneal)'],
+              ['Dose & Depth Control', 'Limited (coupled to temp & time)', 'Extremely precise (beam current & energy)'],
+              ['Lateral Spread', 'Large (~0.8× depth → limits scaling)', 'Minimal (self-aligned vertical profile)'],
+              ['Crystal Damage', 'Virtually none', 'Lattice damage repaired by annealing']
+            ]},
+            { title: 'Table 1.5 — Wet Chemical vs Dry Plasma / RIE Etching', rows: [
+              ['Parameter', 'Wet Etching (e.g. HF)', 'Dry Etching (Plasma / RIE)'],
+              ['Directionality', 'Isotropic (lateral undercutting)', 'Anisotropic (sharp vertical sidewalls)'],
+              ['Resolution', 'Coarse (> 2–3 µm features)', 'Sub-nanometer VLSI capable'],
+              ['Selectivity', 'Very high (stops cleanly on Si)', 'Moderate (controlled via RF/gas mix)']
+            ]}
+          ],
+          steps: [
+            'Grow single-crystal silicon ingot via Czochralski method; slice & polish 300 mm wafers.',
+            'Grow thin field/gate SiO₂ layer via thermal oxidation (Dry for gate, Wet for thick field oxide).',
+            'Perform photolithography: spin photoresist → align mask → UV/EUV expose → develop.',
+            'Etch exposed oxide windows (dry RIE for sharp vertical walls, wet HF for bulk strip).',
+            'Deposit LPCVD polysilicon gate and etch to define exact channel length L.',
+            'Ion-implant self-aligned n⁺ Source/Drain regions (polysilicon gate blocks dopants automatically!) and anneal.',
+            'Deposit dielectric (PSG/SiO₂), open contact vias, and sputter/plate Al or Cu interconnects.',
+            'Seal wafer with Si₃N₄ passivation layer, open bond pads, probe test, dice, wire-bond & package.'
+          ],
+          mistake: 'Students often confuse **positive** and **negative** photoresist! Remember: **Positive = UV removes** (like carving out where the sun hits); **Negative = UV hardens** (like old camera film).',
+          quick: 'Czochralski wafer → Oxidation → Photolithography → Etching → Ion Implantation → Poly-Si Self-Aligned Gate → Al/Cu Metallization → Passivation.',
+          qlist: ['Dry oxidation = slow & dense (gate oxide); Wet oxidation = fast (field/mask oxide).', 'Positive photoresist dissolves where UV hits; higher resolution for VLSI.', 'Dry RIE etching is anisotropic (vertical walls); wet HF is isotropic (undercuts).', 'Ion implantation gives exact room-temp dose/depth control & enables self-aligned gates.'],
+          check: [['Why do modern fabs prefer ion implantation over thermal diffusion?', 'It operates near room temperature, offers ultra-precise independent control of dopant dose (beam current) and depth (beam energy), and produces minimal lateral spread.'], ['What makes the silicon-gate nMOS process "self-aligned"?', 'The deposited polysilicon gate itself masks the underlying channel during Source/Drain ion implantation, eliminating mask misalignment and minimizing overlap capacitance.']]
+        },
+        {
+          title: '1.4 CMOS Fabrication Approaches — p-Well, n-Well & Twin-Tub',
+          slos: ['1.7', '1.8', '1.9', '1.10'],
+          v11: true,
+          why: 'CMOS places both an nMOS and a pMOS transistor side-by-side on the same silicon die so standby power is virtually zero. The three ways to isolate both devices in one wafer are exam staples in EC-406.',
+          body: '**Why CMOS Replaced nMOS:** Pure nMOS gates constantly draw DC current whenever the pull-down network is ON. **CMOS (Complementary MOS)** pairs a pull-down **nMOS** with a complementary pull-up **pMOS** so at steady state (0 or 1), one transistor is always OFF — reducing static power dissipation to tiny leakage currents!\n\nBecause nMOS needs a **p-type body** and pMOS needs an **n-type body**, placing both on one silicon wafer requires creating an isolated doped **well (tub)**.\n\n**1. p-Well CMOS Process (Historical First):**\nStarts on a **lightly doped n-type substrate**. A deep **p-well** is diffused/implanted into one region to hold the nMOS transistors; pMOS sits directly inside the n-type substrate.\n• *Steps:* Start with n-substrate → oxidize & mask p-well window → diffuse/implant Boron p-well → grow field oxide (LOCOS) → grow thin gate oxide → deposit & pattern poly-Si gate → implant n⁺ S/D inside p-well and p⁺ S/D inside n-substrate → metallization & passivation.\n• *Drawback:* Higher p-well doping degrades nMOS mobility, and n-substrate body bias makes legacy nMOS compatibility poorer.\n\n**2. n-Well CMOS Process (Most Widely Used Single-Well Process):**\nStarts on a **lightly doped p-type substrate**. A deep **n-well** (Phosphorus/Arsenic) is diffused to host pMOS devices; nMOS sits natively inside the p-substrate.\n• *Advantages:* Lower cost, directly compatible with legacy nMOS production lines, and keeps fast **nMOS electron mobility (~2.5× hole mobility)** un-degraded inside the lightly doped p-substrate!\n• *Drawback:* Single-well doping compromises either nMOS or pMOS threshold optimization.\n\n**3. Twin-Tub (Twin-Well) CMOS Process (Modern High-Performance Standard):**\nStarts on a **very lightly doped (high-resistivity) n- or p-type epitaxial wafer** and independently creates **BOTH a separate n-well AND a separate p-well** using two masking/implant steps.\n• *Why It Wins:* Designers optimize Boron (p-well) and Phosphorus (n-well) doping concentrations **independently** — achieving symmetrical nMOS/pMOS threshold voltages (V_tn = |V_tp|), balanced speed, higher packing density, and superior **latch-up immunity** (especially on epitaxial substrates).\n\n**Parasitic Latch-Up Caution:** All bulk CMOS processes contain accidental vertical + lateral parasitic BJTs forming a **PNPN thyristor** between V_DD and GND. Guard rings (heavily doped p⁺/n⁺ substrate taps), Twin-Tub epitaxial wafers, and deep trench isolation (DTI) prevent destructive latch-up short-circuits.',
+          svgRaw: '<svg viewBox="0 0 640 190" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Cross-section comparison of p-well, n-well, and Twin-Tub CMOS fabrication"><rect width="640" height="190" fill="#ffffff"/><text x="320" y="20" font-size="12.5" font-weight="800" fill="#0f172a" text-anchor="middle">CMOS Cross-Sections — p-Well vs n-Well vs Twin-Tub</text><g transform="translate(15,38)"><text x="95" y="12" font-size="10.5" font-weight="800" fill="#1e40af" text-anchor="middle">1. p-Well Process</text><rect x="0" y="22" width="190" height="106" rx="4" fill="#fef3c7" stroke="#b45309" stroke-width="1.5"/><text x="142" y="114" font-size="9" font-weight="700" fill="#92400e" text-anchor="middle">n-Substrate</text><path d="M12,22 L95,22 L95,88 Q95,98 85,98 L22,98 Q12,98 12,88 Z" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/><text x="53" y="80" font-size="9" font-weight="700" fill="#1e40af" text-anchor="middle">p-Well</text><rect x="20" y="22" width="16" height="12" fill="#1d4ed8"/><rect x="70" y="22" width="16" height="12" fill="#1d4ed8"/><rect x="38" y="14" width="30" height="6" fill="#334155"/><text x="53" y="47" font-size="8" font-weight="700" fill="#0f172a" text-anchor="middle">nMOS (n⁺)</text><rect x="112" y="22" width="16" height="12" fill="#dc2626"/><rect x="160" y="22" width="16" height="12" fill="#dc2626"/><rect x="130" y="14" width="28" height="6" fill="#334155"/><text x="144" y="47" font-size="8" font-weight="700" fill="#0f172a" text-anchor="middle">pMOS (p⁺)</text><text x="95" y="144" font-size="8.5" fill="#475569" text-anchor="middle">p-well holds nMOS; older process</text></g><g transform="translate(225,38)"><text x="95" y="12" font-size="10.5" font-weight="800" fill="#7c3aed" text-anchor="middle">2. n-Well Process (Popular)</text><rect x="0" y="22" width="190" height="106" rx="4" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/><text x="50" y="114" font-size="9" font-weight="700" fill="#1e40af" text-anchor="middle">p-Substrate</text><path d="M95,22 L178,22 L178,88 Q178,98 168,98 L105,98 Q95,98 95,88 Z" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/><text x="137" y="80" font-size="9" font-weight="700" fill="#92400e" text-anchor="middle">n-Well</text><rect x="18" y="22" width="16" height="12" fill="#1d4ed8"/><rect x="66" y="22" width="16" height="12" fill="#1d4ed8"/><rect x="36" y="14" width="28" height="6" fill="#334155"/><text x="50" y="47" font-size="8" font-weight="700" fill="#0f172a" text-anchor="middle">nMOS (n⁺)</text><rect x="108" y="22" width="16" height="12" fill="#dc2626"/><rect x="156" y="22" width="16" height="12" fill="#dc2626"/><rect x="126" y="14" width="28" height="6" fill="#334155"/><text x="140" y="47" font-size="8" font-weight="700" fill="#0f172a" text-anchor="middle">pMOS (p⁺)</text><text x="95" y="144" font-size="8.5" fill="#475569" text-anchor="middle">Matches nMOS wafers; lower cost</text></g><g transform="translate(435,38)"><text x="95" y="12" font-size="10.5" font-weight="800" fill="#059669" text-anchor="middle">3. Twin-Tub (Best Performance)</text><rect x="0" y="22" width="190" height="106" rx="4" fill="#f1f5f9" stroke="#475569" stroke-width="1.5"/><text x="95" y="114" font-size="9" font-weight="700" fill="#334155" text-anchor="middle">Lightly Doped Epi Substrate</text><path d="M10,22 L91,22 L91,86 Q91,96 81,96 L20,96 Q10,96 10,86 Z" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/><text x="50" y="80" font-size="9" font-weight="700" fill="#1e40af" text-anchor="middle">p-Well</text><path d="M99,22 L180,22 L180,86 Q180,96 170,96 L109,96 Q99,96 99,86 Z" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/><text x="140" y="80" font-size="9" font-weight="700" fill="#92400e" text-anchor="middle">n-Well</text><rect x="18" y="22" width="16" height="12" fill="#1d4ed8"/><rect x="66" y="22" width="16" height="12" fill="#1d4ed8"/><rect x="36" y="14" width="28" height="6" fill="#334155"/><text x="50" y="47" font-size="8" font-weight="700" fill="#0f172a" text-anchor="middle">nMOS (n⁺)</text><rect x="108" y="22" width="16" height="12" fill="#dc2626"/><rect x="156" y="22" width="16" height="12" fill="#dc2626"/><rect x="126" y="14" width="28" height="6" fill="#334155"/><text x="140" y="47" font-size="8" font-weight="700" fill="#0f172a" text-anchor="middle">pMOS (p⁺)</text><text x="95" y="144" font-size="8.5" fill="#475569" text-anchor="middle">Independent V_t tuning &amp; low latch-up</text></g></svg>',
+          tables: [
+            { title: 'Table 1.6 — Complete Comparison: p-Well vs n-Well vs Twin-Tub CMOS', rows: [
+              ['Feature', 'p-Well CMOS', 'n-Well CMOS', 'Twin-Tub CMOS'],
+              ['Starting Substrate', 'n-type silicon', 'p-type silicon', 'Lightly doped epi wafer'],
+              ['Well(s) Created', '1 (Boron p-well for nMOS)', '1 (Phosphorus n-well for pMOS)', '2 (separate p-well + n-well)'],
+              ['nMOS Mobility', 'Slightly degraded (doped well)', 'High (native p-substrate)', 'Independently optimized'],
+              ['V_th Tuning Flexibility', 'One side compromises', 'One side compromises', 'Independent for BOTH devices'],
+              ['Mask Count & Cost', 'Lower (single well mask)', 'Lowest (legacy nMOS compatible)', 'Higher (+1 extra well mask)'],
+              ['Latch-Up Immunity', 'Moderate', 'Moderate', 'Highest (especially w/ epi + guard rings)'],
+              ['Industry Adoption', 'Mostly historical', 'Very popular (general CMOS)', 'Standard for modern CPUs / SoCs']
+            ]}
+          ],
+          steps: [
+            'Select wafer: n-type (p-well), p-type (n-well), or lightly doped epi (Twin-Tub).',
+            'Form well(s) using oxide mask + ion implantation + deep thermal drive-in.',
+            'Grow thick LOCOS/STI field isolation oxide between adjacent nMOS and pMOS devices.',
+            'Grow ultra-thin gate SiO₂ and deposit/pattern self-aligned polysilicon gates.',
+            'Mask & implant n⁺ Source/Drain for nMOS and p⁺ Source/Drain for pMOS (+ substrate taps).',
+            'Deposit inter-layer dielectric, open contact cuts, route Al/Cu metals & passivate.'
+          ],
+          mistake: 'Do NOT write that **p-well** holds **pMOS**! Opposite rule: **p-well holds nMOS** (needs p-type body); **n-well holds pMOS** (needs n-type body)!',
+          quick: 'p-well (n-sub) holds nMOS; n-well (p-sub, popular & cheap) holds pMOS; Twin-Tub creates BOTH wells for independent V_t tuning & best latch-up immunity.',
+          qlist: ['CMOS pairs pull-down nMOS + pull-up pMOS → near-zero static power.', 'p-well holds nMOS (n-substrate); n-well holds pMOS (p-substrate).', 'n-well keeps fast nMOS in native p-substrate & matches legacy nMOS wafers.', 'Twin-Tub optimizes nMOS & pMOS V_t independently with lowest latch-up risk.'],
+          check: [['Which transistor sits inside an n-well?', 'The pMOS transistor — because pMOS requires an n-type body to invert a p-type hole channel beneath its gate.'], ['What causes CMOS latch-up and how do fabs suppress it?', 'Parasitic vertical + lateral BJTs forming a PNPN thyristor between V_DD and GND; suppressed using Twin-Tub epitaxial wafers, substrate tap guard rings, and trench isolation.']]
+        }
+      ],
+      qa: [
+        { m: 1, q: 'Which crystal growth method is used to pull single-crystal silicon ingots?', a: 'The **Czochralski (CZ) method**, where a seed crystal is dipped into molten 9N-pure silicon (~1,420°C) and slowly pulled upward while rotating.' },
+        { m: 1, q: 'State Moore’s Law.', a: 'Gordon Moore (1965, revised 1975) observed that the **number of transistors on an IC doubles approximately every 18–24 months**, lowering cost per transistor.' },
+        { m: 1, q: 'Distinguish wet etching from dry etching in one line.', a: '**Wet etching** (acids like HF) is **isotropic** (undercuts laterally); **dry plasma / RIE etching** is **anisotropic** (straight vertical walls for fine VLSI gates).' },
+        { m: 1, q: 'Which transistor is fabricated inside an n-well in CMOS?', a: '**pMOS** — its p⁺ Source/Drain require an n-type body.' },
+        { m: 3, q: 'Compare SSI, MSI, LSI, VLSI, ULSI and GSI with examples.', a: '**SSI** (1–10 gates, 7400), **MSI** (10–100, 7490/MUX), **LSI** (100–10k, 8085), **VLSI** (10k–1M, 80386), **ULSI** (>1M, desktop CPUs), **GSI** (>1B transistors, modern mobile SoCs / AI accelerators).' },
+        { m: 3, q: 'Compare Positive and Negative Photoresist.', a: '**Positive resist:** UV-exposed regions soften and dissolve away; gives exact mask image & superior VLSI resolution. **Negative resist:** UV-exposed regions cross-link and harden; cheaper with strong adhesion but lower resolution due to swelling.' },
+        { m: 3, q: 'Why is ion implantation preferred over thermal diffusion?', a: '(1) Independent precise control of **dose** (beam current) & **depth** (beam energy); (2) **Room-temperature** operation minimizing lateral spread; (3) Enables **self-aligned polysilicon gate** masking.' },
+        { m: 3, q: 'Why does a MOSFET draw almost zero DC gate current?', a: 'Because the gate electrode is electrically insulated from the semiconductor channel by a thin **SiO₂ (or high-k HfO₂)** dielectric layer, yielding input impedance of **10¹²–10¹⁵ Ω**.' },
+        { m: 5, q: 'Draw and explain all four MOS transistor circuit symbols.', a: 'Refer to the **SVG symbol diagram in Section 1.2**: **Enhancement** (broken channel line, normally OFF) vs **Depletion** (solid channel line, normally ON), and **nMOS** (body arrow pointing **IN**) vs **pMOS** (body arrow pointing **OUT**). Digital CMOS shorthand uses a plain gate for nMOS and a gate bubble for pMOS.' },
+        { m: 5, q: 'Sketch and compare p-well, n-well and Twin-Tub CMOS fabrication.', a: '**p-well:** n-substrate + Boron p-well for nMOS (older, degrades nMOS mobility). **n-well:** p-substrate + Phosphorus n-well for pMOS (lowest cost, matches legacy nMOS lines, keeps nMOS fast). **Twin-Tub:** lightly doped epi wafer + separate p-well & n-well (independent V_th tuning, balanced speed, highest latch-up immunity — modern CPU/SoC standard).' },
+        { m: 5, q: 'List and explain the 8 stages of VLSI wafer fabrication.', a: '(1) Czochralski wafer prep → (2) Dry/Wet thermal oxidation (SiO₂) → (3) Photolithography (spin resist, UV mask, develop) → (4) Etching (RIE/HF) → (5) Doping (ion implant + anneal) → (6) LPCVD polysilicon self-aligned gate → (7) Al/Cu dual-damascene metallization → (8) Si₃N₄ passivation, testing, dicing & packaging.' },
+        { m: 10, q: 'Explain Dennard scaling, why it stalled, and compare BJT vs MOSFET for VLSI.', a: 'Scaling L, W, t_ox and V_DD by factor k increases density k², boosts speed k×, and holds **power density constant**. Around 65 nm, V_th stopped scaling because subthreshold leakage shot up exponentially → **Power Wall** → shift to multi-core, FinFET & GAA. MOSFET beats BJT in VLSI due to voltage control (I_G ≈ 0), unipolar majority-carrier action, no thermal runaway, symmetric S/D packing density, and near-zero static CMOS power.' }
+      ],
+      cards: [
+        { q: 'Who invented the silicon planar process with oxide passivation?', a: 'Robert Noyce (Fairchild Semiconductor, 1959).' },
+        { q: 'What does Moore’s Law state?', a: 'The number of transistors per IC doubles roughly every 18–24 months.' },
+        { q: 'Why did Dennard scaling stall around 65 nm?', a: 'V_th stopped shrinking because subthreshold leakage shot up exponentially (Power Wall).' },
+        { q: 'Enhancement vs Depletion MOSFET symbol?', a: 'Enhancement = broken channel line (normally OFF); Depletion = solid channel line (normally ON).' },
+        { q: 'Body arrow direction on nMOS vs pMOS?', a: 'nMOS arrow points IN (p-body → n-channel); pMOS arrow points OUT (n-body → p-channel).' },
+        { q: 'Which crystal growth method pulls single-crystal silicon ingots?', a: 'Czochralski (CZ) method (~1,420°C molten 9N-pure silicon).' },
+        { q: 'Dry vs Wet thermal oxidation?', a: 'Dry (O₂) = slow, dense gate oxide; Wet (H₂O) = ~10× faster thick field/mask oxide.' },
+        { q: 'Positive vs Negative photoresist?', a: 'Positive = UV-exposed dissolves (higher VLSI resolution); Negative = UV-exposed hardens.' },
+        { q: 'Which transistor sits inside an n-well in CMOS?', a: 'pMOS (needs an n-type body); nMOS sits in the p-substrate.' },
+        { q: 'Why does Twin-Tub CMOS dominate modern SoCs?', a: 'Separate p-well & n-well allow independent V_th tuning and superior latch-up immunity.' }
+      ],
+      quiz: [
+        { q: 'Which doping method gives the most precise low-temperature depth and dose control?', opts: ['Thermal diffusion', 'Ion implantation', 'Casting', 'Soldering'], ans: 1, exp: 'Ion implantation accelerates dopant ions at controlled energy (depth) and beam current (dose) at room temperature.' },
+        { q: 'In positive photoresist, the UV-exposed region:', opts: ['Hardens', 'Dissolves away during development', 'Turns metallic', 'Grows SiO₂'], ans: 1, exp: 'Positive resist breaks down under UV exposure and dissolves away in developer, matching the opaque mask geometry.' },
+        { q: 'Which CMOS process independently optimizes threshold voltage (V_th) for BOTH nMOS and pMOS?', opts: ['p-well', 'n-well', 'Twin-Tub (Twin-Well)', 'Single-diffusion nMOS'], ans: 2, exp: 'Twin-Tub creates separate p-well and n-well regions on a lightly doped epi wafer for independent doping optimization.' },
+        { q: 'On a 4-terminal Enhancement nMOS symbol, the channel line and body arrow are:', opts: ['Solid, arrow OUT', 'Broken, arrow IN', 'Broken, arrow OUT', 'Solid, arrow IN'], ans: 1, exp: 'Enhancement = broken line (normally OFF); nMOS body arrow points IN from p-substrate toward the n-channel.' },
+        { q: 'Why is DRY thermal oxidation used for gate oxides instead of wet oxidation?', opts: ['It is 10× faster', 'It produces a denser, cleaner, defect-free thin SiO₂', 'It needs no furnace', 'It creates metallic copper'], ans: 1, exp: 'Dry O₂ grows slowly yielding the high dielectric quality and low interface traps needed for thin gate oxides.' },
+        { q: 'Which etching process achieves sharp anisotropic vertical sidewalls for nanoscale gates?', opts: ['Buffered HF dip', 'Boiling nitric acid', 'Dry plasma / Reactive Ion Etching (RIE)', 'Sandblasting'], ans: 2, exp: 'RIE uses directional plasma ions to etch vertically with minimal lateral undercutting.' },
+        { q: 'In the self-aligned silicon-gate nMOS process, what acts as the mask during S/D implantation?', opts: ['Aluminum bond pad', 'Polysilicon gate electrode', 'Passivation glass', 'Plastic package'], ans: 1, exp: 'The polysilicon gate blocks dopants from entering the channel directly underneath, preventing mask misalignment.' },
+        { q: 'According to Moore’s Law, transistor count on an IC doubles roughly every:', opts: ['6 months', '18–24 months', '10 years', '20 years'], ans: 1, exp: 'Gordon Moore’s revised 1975 observation predicts doubling roughly every 18–24 months.' }
+      ]
+    }
   }
 };
 
@@ -5316,6 +5632,32 @@ window.TEXTBOOK_EXTRAS = {
 
 (function () {
   'use strict';
+  try {
+    var TC = window.TEXTBOOK_CHAPTERS;
+    var BD = typeof window.__v13BookData === 'function' ? window.__v13BookData() : null;
+    if (TC && BD) {
+      Object.keys(TC).forEach(function (cid) {
+        if (!BD[cid]) BD[cid] = {};
+        Object.keys(TC[cid]).forEach(function (uk) {
+          var up = TC[cid][uk];
+          if (!up) return;
+          var base = BD[cid][uk] || { sections: [], qa: [], cards: [], quiz: [] };
+          BD[cid][uk] = Object.assign({}, base, up);
+          if (!Array.isArray(BD[cid][uk].qa)) BD[cid][uk].qa = [];
+          if (!Array.isArray(BD[cid][uk].cards) || !BD[cid][uk].cards.length) {
+            var derivedCards = [];
+            (BD[cid][uk].sections || []).forEach(function (s) {
+              (s.check || []).forEach(function (pair) {
+                if (Array.isArray(pair) && pair[0] && pair[1]) derivedCards.push({ q: pair[0], a: pair[1] });
+              });
+            });
+            BD[cid][uk].cards = derivedCards;
+          }
+          if (!Array.isArray(BD[cid][uk].quiz)) BD[cid][uk].quiz = [];
+        });
+      });
+    }
+  } catch (_) {}
   if (typeof window.__appRenderAll === 'function') window.__appRenderAll();
   try { if (window.v20VidBoot) window.v20VidBoot(); } catch (_) {}
   try { if (window.v21Boot) window.v21Boot(); } catch (_) {}

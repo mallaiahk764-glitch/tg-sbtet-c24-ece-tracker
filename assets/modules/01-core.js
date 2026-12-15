@@ -3483,12 +3483,12 @@
                 <div class="fc-inner">
                   <div class="fc-face fc-front">
                     <span class="fc-lbl">Card ${ci + 1} · Question ${mastered ? '· ★ Mastered' : ''}</span>
-                    <div class="fc-text">${escapeHtml(c.q)}</div>
+                    <div class="fc-text">${escapeHtml(c.q || c.f || c.front || '')}</div>
                     <span class="fc-hint"><span>Tap to flip ↻</span></span>
                   </div>
                   <div class="fc-face fc-back">
                     <span class="fc-lbl" style="color:var(--primary);">Answer</span>
-                    <div class="fc-text">${escapeHtml(c.a)}</div>
+                    <div class="fc-text">${escapeHtml(c.a || c.b || c.back || '')}</div>
                     <span class="fc-hint">
                       <span>Tap to flip back</span>
                       <button class="unit-mini-btn" data-on-click="event.stopPropagation();markInlineCard('${fk}')">${mastered ? '✓ Mastered' : 'Got it +5 XP'}</button>
@@ -3509,10 +3509,11 @@
             if (unitQuizAnswers[k] === qz.ans) correct++;
           }
         });
+        const quizPassReq = Math.max(1, Math.ceil(ch.quiz.length * 0.67));
         bodyHtml += `
           <div class="book-block-heading">
             <h3>⚡ Unit ${bookUidx + 1} Check-Yourself Mini-Quiz (${ch.quiz.length} MCQs)</h3>
-            ${answered === ch.quiz.length ? `<span class="badge ${correct >= 2 ? 'badge-emerald' : 'badge-amber'} mono">Score: ${correct}/${ch.quiz.length} ${correct >= 2 ? '· Passed! 🎉' : ''}</span>` : `<span class="muted" style="font-size:12px;">Score 2/3+ to auto-tick Quiz ✓ &amp; earn +25 XP</span>`}
+            ${answered === ch.quiz.length ? `<span class="badge ${correct >= quizPassReq ? 'badge-emerald' : 'badge-amber'} mono">Score: ${correct}/${ch.quiz.length} ${correct >= quizPassReq ? '· Passed! 🎉' : ''}</span>` : `<span class="muted" style="font-size:12px;">Score ${quizPassReq}/${ch.quiz.length}+ to auto-tick Quiz ✓ &amp; earn +25 XP</span>`}
           </div>
           ${ch.quiz.map((qz, qi) => {
             const k = `${subj.id}_${uKey}_q${qi}`;
@@ -3577,7 +3578,8 @@
             <button class="mode-pill ${bookMode === 'cards' ? 'active' : ''}" data-on-click="setBookMode('cards')">🃏 Cards (${ch && Array.isArray(ch.cards) ? ch.cards.length : 0})</button>
             <button class="mode-pill ${bookMode === 'quiz' ? 'active' : ''}" data-on-click="setBookMode('quiz')">⚡ Quiz (${ch && Array.isArray(ch.quiz) ? ch.quiz.length : 0})</button>
           </div>
-          <div style="display:flex;gap:5px;align-items:center;">
+          <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
+            <button class="btn btn-sm btn-soft" data-on-click="openFullTextbookAi('${escapeHtml(subj.id)}', ${bookUidx})" title="Generate a full textbook-style chapter covering every official SLO &amp; standard textbook subtopic">📖 Full Textbook (AI)</button>
             <button class="btn btn-sm" data-on-click="stepBookFont(-1)" title="Smaller text">A−</button>
             <button class="btn btn-sm" data-on-click="stepBookFont(1)" title="Larger text">A+</button>
             <button class="btn btn-sm" ${prevDisabled} data-on-click="selectBookUnit('${escapeHtml(subj.id)}', ${bookUidx - 1})">← Prev</button>
@@ -3866,13 +3868,14 @@
       ensureTurn3State();
       state.boost.quizzesDone = (state.boost.quizzesDone || 0) + 1;
       if (score === ch.quiz.length) state.boost.perfectQuizzes = (state.boost.perfectQuizzes || 0) + 1;
-      if (score >= 2) {
+      const passReq = Math.max(1, Math.ceil(ch.quiz.length * 0.67));
+      if (score >= passReq) {
         const s = state.subjects.find(x => x.id === sid);
         const u = s && s.units[uIdx];
         if (u) u.quiz = true;
         awardXp(25, `uquiz_${sid}_${uKey}`, `Passed Unit ${uIdx + 1} Quiz (${score}/${ch.quiz.length})! +25 XP 🎉`);
       } else {
-        showToast(`Scored ${score}/${ch.quiz.length} — review explanations & retry!`);
+        showToast(`Scored ${score}/${ch.quiz.length} (need ${passReq}) — review explanations & retry!`);
         saveState();
       }
       renderSidebarBadges();
@@ -3888,6 +3891,21 @@
     ch.quiz.forEach((_, i) => { delete unitQuizAnswers[`${sid}_${uKey}_q${i}`]; });
     renderBook();
   };
+  window.openFullTextbookAi = function (sid, uIdx) {
+    const subj = state.subjects.find(x => x.id === sid) || (window.t4GetBranchCourses ? (window.t4GetBranchCourses((window.T4_CTX && window.T4_CTX.branch) || 'EC', 0) || []).find(x => x.id === sid) : null);
+    if (!subj) return;
+    const u = (subj.units || [])[uIdx] || {};
+    const uKey = 'u' + (uIdx + 1);
+    const cur = (window.V6_CURRICULUM && window.V6_CURRICULUM[sid]) || null;
+    const refs = cur && Array.isArray(cur.refs) && cur.refs.length ? cur.refs.slice(0, 2).join('; ') : 'standard diploma textbook';
+    const offUnit = window.V11_OFFICIAL_SYLLABUS && window.V11_OFFICIAL_SYLLABUS[sid] && window.V11_OFFICIAL_SYLLABUS[sid].units && window.V11_OFFICIAL_SYLLABUS[sid].units[uKey];
+    const sloText = offUnit && Array.isArray(offUnit.slos) && offUnit.slos.length
+      ? offUnit.slos.map(o => o.code + ' ' + o.text).join(' | ')
+      : (u.topics || '');
+    const prompt = `Write a complete, textbook-depth chapter explanation for ${subj.code} ${subj.name} — ${u.title || ('Unit ' + (uIdx + 1))}. Reference textbooks: ${refs}. Cover EVERY official TG SBTET C-24 learning outcome AND standard skipped textbook subtopics: ${sloText}. Include: full definitions, physical/theoretical derivation, labeled comparison tables, step-by-step solved numerical examples, common exam mistakes, and 5 exam-ready Q&As (1M/3M/5M).`;
+    if (typeof window.openAiDrawer === 'function') window.openAiDrawer(prompt, sid);
+  };
+
   window.copyUnitExplainPrompt = function (code, unitLbl, question) { if(window.t4AskAiDirect){ window.t4AskAiDirect(`${code} ${unitLbl}: ${question}`); return; }
     const prompt = window.buildProfessorTopicPrompt(`Course: ${code} — ${unitLbl}\nTopic / Question: ${question}`, 'Curriculum: Official Telangana SBTET C-24 Diploma ECE.');
     copyTextOrShowModal('Study Question Note', prompt);
@@ -8107,7 +8125,14 @@ ${sec.formula}`
       trick: 'HWR = 1 diode (40.6%), Center-Tap = 2 diodes (81.2%, PIV=2V_m), Bridge = 4 diodes (81.2%, PIV=V_m!). Zener breakdown <6V (NTC), Avalanche >6V (PTC).'
     },
     {
-      rx: /\bbjt|transistor|bias|q.?point|load\s*line|voltage.?divider|thermal\s*runaway|common\s*emitter/i,
+      rx: /\b(mosfet|cmos|nmos|pmos|vlsi|ic evolution|moore|wafer|photolithography|p-?well|n-?well|twin-?tub|finfet|gaa|mos\s+transistor|mos[\s-]+ic|field[\s-]+effect|jfet)\b/i,
+      analogy: 'A MOSFET is a voltage-controlled electronic faucet with a glass insulator (SiO₂) under the handle: raising Gate voltage attracts electrons to open a conducting channel underneath — without steady-state current entering the Gate! CMOS pairs one nMOS + one pMOS so only one is ever ON at rest, slashing standby power nearly to zero.',
+      ascii: '           Gate (G)  ← Insulated by thin SiO₂ oxide (I_G ≈ 0)\n         ════════════\n  Source [n+] ░░░░ [n+] Drain     (Channel forms when V_GS > V_th)\n  ┌─────────────────────────┐\n  │       p-Substrate (B)   │',
+      parts: ['Gate (G) & SiO₂ Oxide: Electrostatic control electrode; ~infinite DC input impedance.', 'Source (S) & Drain (D): Heavily doped n⁺/p⁺ regions supplying and collecting channel carriers.', 'Substrate/Body (B): Semiconductor bulk; holds the well/tub in CMOS ICs (n-well, p-well, or Twin-Tub).'],
+      trick: 'Enhancement MOSFET = broken channel line (normally OFF); Depletion = solid channel line (normally ON). nMOS arrow points IN to body; pMOS arrow points OUT.'
+    },
+    {
+      rx: /\bbjt\b|bias(?:ing)?|q.?point|load\s*line|voltage.?divider|thermal\s*runaway|common\s*emitter|(?<!mos\s)(?<!nmos\s)(?<!pmos\s)(?<!cmos\s)(?<!jfet\s)(?<!fet\s)(?<!mos)(?<!nmos)(?<!pmos)(?<!cmos)(?<!jfet)\btransistor\b/i,
       analogy: 'A BJT works like a power-steering water valve: a tiny trickle of finger pressure at the Base (I_B in microamps) smoothly controls a massive waterfall flowing from Collector to Emitter (I_C = β · I_B in milliamps!). Biasing parks that valve halfway open (Q-point) so sound waves can swing up and down freely without crashing into fully shut or fully open stops!',
       ascii: '             +V_CC\n          ┌────┴────┐\n         [R₁]      [R_C] ──► V_out (Collector)\n          ├── Base──┤◄ NPN BJT (I_E = I_B + I_C)\n         [R₂]      [R_E] || [C_E]\n          └────┬────┘\n              GND',
       parts: ['R₁ & R₂ Voltage Divider: Sets rock-steady base voltage V_B independent of transistor β.', 'R_C (Collector Resistor): Converts amplified collector current changes into output voltage swings.', 'R_E & Bypass C_E: R_E stops thermal runaway via DC negative feedback; C_E shorts AC to GND preserving high AC gain!'],
@@ -8465,8 +8490,8 @@ Provide TWO SEPARATE explanations:
     if (out.length < 4 && ch && Array.isArray(ch.cards)) {
       for (const c of ch.cards) {
         if (out.length >= 6) break;
-        const front = String(c.q || c.front || c.term || '').replace(/\?$/, '').trim();
-        const back = String(c.a || c.back || c.def || '').trim();
+        const front = String(c.q || c.f || c.front || c.term || '').replace(/\?$/, '').trim();
+        const back = String(c.a || c.b || c.back || c.def || '').trim();
         if (!front || !back || front.length > 55) continue;
         const k = front.toLowerCase();
         if (seen.has(k)) continue;
@@ -11718,9 +11743,11 @@ Your only responsibility is to teach every topic in the provided SBTET curriculu
     const sloBadges = slos.length
       ? `<div class="v11-slo-badges">${slos.map(c=>`<span class="v11-sbadge">SLO ${_esc(c)}</span>`).join('')}</div>`
       : '';
-    const svgHtml = (sec.svg && window.V11_SVGS && V11_SVGS[sec.svg])
-      ? `<figure class="v11-svg-fig">${V11_SVGS[sec.svg]}<figcaption class="v11-svg-cap">Figure — ${_esc(topicClean)} (${_esc(subj.code)} · ${uKey.toUpperCase()})</figcaption></figure>`
-      : '';
+    const svgHtml = sec.svgRaw
+      ? `<figure class="v11-svg-fig">${sec.svgRaw}<figcaption class="v11-svg-cap">Figure — ${_esc(topicClean)} (${_esc(subj.code)} · ${uKey.toUpperCase()})</figcaption></figure>`
+      : (sec.svg && window.V11_SVGS && V11_SVGS[sec.svg])
+        ? `<figure class="v11-svg-fig">${V11_SVGS[sec.svg]}<figcaption class="v11-svg-cap">Figure — ${_esc(topicClean)} (${_esc(subj.code)} · ${uKey.toUpperCase()})</figcaption></figure>`
+        : '';
     const symHtml = (Array.isArray(sec.symbols) && sec.symbols.length)
       ? `<table class="v11-sym-tbl"><thead><tr><th>Symbol</th><th>Meaning</th><th>Unit</th></tr></thead><tbody>${sec.symbols.map(r=>`<tr><td><strong>${_fmt(r[0])}</strong></td><td>${_fmt(r[1])}</td><td>${_fmt(r[2]||'—')}</td></tr>`).join('')}</tbody></table>`
       : '';
@@ -11730,7 +11757,10 @@ Your only responsibility is to teach every topic in the provided SBTET curriculu
     const know = (typeof window._aiFindKnowledge === 'function')
       ? (window._aiFindKnowledge(sec.title || '') || null)
       : null;
-    const hasStep3 = !!(svgHtml || sec.formula || symHtml || sec.table || sec.code || sec.example || (know && know.ascii));
+    const extraTablesHtml = Array.isArray(sec.tables) && sec.tables.length
+      ? sec.tables.map(t => (t && t.title ? `<div style="margin:12px 0 4px;font-size:12.5px;font-weight:800;color:var(--text-2);">${_esc(t.title)}</div>` : '') + _tblHtml(t.rows || t)).join('')
+      : '';
+    const hasStep3 = !!(svgHtml || sec.formula || symHtml || sec.table || extraTablesHtml || sec.code || sec.example || (!svgHtml && know && know.ascii));
 
     // Distinct, non-redundant Quick Revision bullets
     const qItems = (Array.isArray(sec.qlist) && sec.qlist.length)
@@ -11763,6 +11793,7 @@ Your only responsibility is to teach every topic in the provided SBTET curriculu
       ${sec.formula ? `<div class="v8-math-display" style="margin:8px 0">${_fmt(sec.formula)}</div>` : ''}
       ${symHtml}
       ${sec.table ? _tblHtml(sec.table) : ''}
+      ${extraTablesHtml}
       ${sec.code ? `<pre class="v8-code" style="overflow-x:auto">${_esc(sec.code)}</pre>` : ''}
       ${(!svgHtml && know && know.ascii) ? `<pre class="v8-code" style="background:var(--surface-2);color:var(--text);overflow-x:auto">${_esc(know.ascii)}</pre>` : ''}
       ${sec.example ? `<div class="v8-simple v6-example" style="margin:8px 0"><span class="v6-example-lbl">✏️ Worked Example (Step-by-Step)</span>${_bodyToHtml(sec.example)}</div>` : ''}
