@@ -90,7 +90,7 @@
       const k = t.toLowerCase();
       if (seen.has(k)) return;
       seen.add(k);
-      items.push({ t: t, k: k, tokens: k.split(/[^a-z0-9]+/).filter(Boolean), kind: kind, badge: badge || '' });
+      items.push({ t: t, k: k, tokens: k.replace(/['’]/g, '').split(/[^a-z0-9]+/).filter(Boolean), kind: kind, badge: badge || '' });
     };
 
     // High-priority curated concepts first
@@ -178,7 +178,7 @@
     const bdNow = typeof W.__v13BookData === 'function' ? W.__v13BookData() : (W.BOOK_DATA || {});
     const nowCount = Object.keys(bdNow || {}).length;
     const idx = (!INDEX || nowCount !== INDEX_COURSE_COUNT) ? buildIndex() : INDEX;
-    const qTokens = q.split(/[^a-z0-9]+/).filter(Boolean);
+    const qTokens = q.replace(/['’]/g, '').split(/[^a-z0-9]+/).filter(Boolean);
     const maxN = limit || 6;
     const scored = [];
 
@@ -193,10 +193,13 @@
         let fuzzy = 0;
         for (let qt = 0; qt < qTokens.length; qt++) {
           const tok = qTokens[qt];
-          if (it.k.includes(tok)) hit++;
-          else if (tok.length >= 4) {
+          const tokHit = tok.length <= 3
+            ? it.tokens.some(function (wt) { return wt === tok || wt.startsWith(tok); })
+            : it.k.includes(tok);
+          if (tokHit) hit++;
+          else if (tok.length >= 2) {
             const maxD = tok.length >= 7 ? 2 : 1;
-            if (it.tokens.some(function (wt) { return editDistance(tok, wt, maxD) <= maxD; })) {
+            if (it.tokens.some(function (wt) { return wt.length >= 2 && editDistance(tok, wt, maxD) <= maxD; })) {
               fuzzy++;
             }
           }

@@ -360,6 +360,12 @@ test('Topic Studio Pro features: fuzzy typeahead, vs compare, calculators, live 
   // Fuzzy typo correction
   const rectSugg = sandbox.__tsProSuggestions('rectifer', 5);
   assert.ok(rectSugg.some((s) => /rectifier/i.test(s.t)), 'Expected typo "rectifer" to suggest rectifier');
+  const ohmTypo = sandbox.__tsProSuggestions('ohms lw', 5);
+  assert.ok(ohmTypo.length > 0 && /ohm/i.test(ohmTypo[0].t), `Expected Ohm's Law for "ohms lw", got: ${JSON.stringify(ohmTypo)}`);
+  assert.equal(ohmTypo.some((s) => /always|railway|spillway/i.test(s.t)), false, 'Short token matched mid-word substring');
+  // No leftover "diploma" wording in rendered Arduino topic
+  sandbox.topicStudioSearch('Embedded Systems Overview & Arduino Platform', 'tsInlineResults');
+  assert.equal(/\bdiploma\b/i.test(makeEl('tsInlineResults').innerHTML.replace(/<[^>]+>/g, ' ')), false, 'Rendered topic leaked "diploma"');
   const mosSugg = sandbox.__tsProSuggestions('mosft', 5);
   assert.ok(mosSugg.some((s) => /mosfet/i.test(s.t)), 'Expected typo "mosft" to suggest MOSFET');
 
