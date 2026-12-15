@@ -3111,7 +3111,13 @@
     return 'shared';
   }
 
+  function isBookLegacyHidden() {
+    const bw = document.getElementById('bookLegacyWrap');
+    return !!(bw && (bw.hidden || (typeof bw.hasAttribute === 'function' && bw.hasAttribute('hidden'))));
+  }
+
   function renderBook() {
+    if (isBookLegacyHidden()) return;
     ensureTurn3State();
     ensureValidBookSubj();
     const pillsEl = document.getElementById('bookSubjPills');
@@ -3621,7 +3627,7 @@
   }
 
   const _origRenderBook = renderBook;
-  renderBook = function(){ _origRenderBook(); if(window.t4InjectBookExtras) window.t4InjectBookExtras(); if(window.v8HydrateSims) window.v8HydrateSims(); };
+  renderBook = function(){ if (isBookLegacyHidden()) return; _origRenderBook(); if(window.t4InjectBookExtras) window.t4InjectBookExtras(); if(window.v8HydrateSims) window.v8HydrateSims(); };
 
   function renderBookTable(tbl) {
     return `<div class="book-table-wrap"><table class="book-table">
@@ -7429,7 +7435,7 @@ I answer only from the official C-24 curriculum so you never get wrong study mat
     if (activeTab === 'papers' && window.t4RenderPapers) window.t4RenderPapers();
     if (activeTab === 'solvers' && window.t4RenderSolvers) window.t4RenderSolvers();
     if (activeTab === 'ai' && window.t4RenderAiFeedsEnhanced) window.t4RenderAiFeedsEnhanced();
-    if (activeTab === 'book' && window.t4InjectBookExtras) window.t4InjectBookExtras();
+    if (activeTab === 'book' && !isBookLegacyHidden() && window.t4InjectBookExtras) window.t4InjectBookExtras();
     if (activeTab === 'curriculum' && window.v6RenderCurriculum) window.v6RenderCurriculum();
   };
 

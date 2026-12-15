@@ -1479,9 +1479,12 @@
     const open = !!show;
     wrap.classList.toggle('book-legacy-collapsed', !open);
     if (open) {
+      wrap.hidden = false;
       wrap.removeAttribute('hidden');
       wrap.removeAttribute('aria-hidden');
+      if (typeof W.renderBook === 'function') W.renderBook();
     } else {
+      wrap.hidden = true;
       wrap.setAttribute('hidden', '');
       wrap.setAttribute('aria-hidden', 'true');
     }
