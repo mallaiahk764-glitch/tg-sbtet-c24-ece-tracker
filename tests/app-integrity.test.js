@@ -264,6 +264,41 @@ test('all extracted data scripts and app.js execute without errors and enforce f
   }
   assert.equal(ec106Has3d, true, 'Expected EC-106 to keep its genuine 3D semiconductor/diode models');
 
+  // Grouped subject picker (no merged flat soup), semester filter, and IoT typo fixed
+  sandbox.T4_CTX.branch = 'EC';
+  sandbox.toggleShowAllBookSubjs();
+  const branchBar = document.getElementById('bookBranchBar').innerHTML;
+  assert.ok(branchBar.includes('Switch branch (separate syllabus):'));
+  const pillsHtml = document.getElementById('bookSubjPills').innerHTML;
+  assert.ok(pillsHtml.includes('Core EC Subjects'));
+  assert.ok(pillsHtml.includes('Electives'));
+  assert.ok(pillsHtml.includes('Shared Inter-Dept Courses'));
+  assert.ok(pillsHtml.includes('Common Foundation (HU / SC)'));
+  assert.equal(pillsHtml.includes('IoT (IoT)'), false);
+  sandbox.setBookSemFilter(1);
+  const sem1Pills = document.getElementById('bookSubjPills').innerHTML;
+  assert.ok(sem1Pills.includes('EC-105') && sem1Pills.includes('SC-102'));
+  assert.equal(sem1Pills.includes('EC-402'), false);
+  sandbox.setBookSemFilter(0);
+
+  // Full textbook lessons (v8-shell) restored and Textbook Companion extras rendered (14 courses, 84 units, 152 topics)
+  let tbCourses = 0, tbUnits = 0, tbTopics = 0;
+  for (const cid of Object.keys(sandbox.TEXTBOOK_EXTRAS || {})) {
+    tbCourses++;
+    for (const uk of Object.keys(sandbox.TEXTBOOK_EXTRAS[cid] || {})) {
+      tbUnits++;
+      tbTopics += (sandbox.TEXTBOOK_EXTRAS[cid][uk].topics || []).length;
+    }
+  }
+  assert.equal(tbCourses, 14);
+  assert.equal(tbUnits, 84);
+  assert.equal(tbTopics, 152);
+  sandbox.selectBookUnit('ec106', 0);
+  const ec106Pane = document.getElementById('bookReaderPane').innerHTML;
+  assert.ok(ec106Pane.includes('v8-shell'), 'Expected full textbook v8-shell lesson on EC-106');
+  assert.ok(ec106Pane.includes('tb-companion-card'), 'Expected Textbook Companion extras on EC-106');
+  assert.ok(ec106Pane.includes('v21-pane-3d'), 'Expected genuine 3D semiconductor pane on EC-106');
+
   // No data-on-* attribute uses raw JSON.stringify (double-quote break)
   for (const file of ['index.html', ...fs.readdirSync(path.join(ROOT, 'assets/modules')).filter((f) => f.endsWith('.js')).map((f) => path.join('assets/modules', f))]) {
     const src = fs.readFileSync(path.join(ROOT, file), 'utf8');

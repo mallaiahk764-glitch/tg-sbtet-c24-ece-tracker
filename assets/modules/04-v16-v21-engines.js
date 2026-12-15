@@ -4958,6 +4958,358 @@ window.V20_KNOW_COUNT=function(){var n=0;for(var s in window.V20_KNOW)n+=Object.
 })();
 
 
+/* ================= STANDARD TEXTBOOK COMPANION TOPICS (BEYOND C-24 SYLLABUS) ================= */
+window.TEXTBOOK_EXTRAS = {
+  ec105: {
+    u1: { ref: 'V.K. Mehta — Principles of Electronics & Bhargava', topics: [
+      { t: 'Power Derating Curve of Resistors', d: 'Above the rated ambient temperature (typically 70°C), maximum permissible power drops linearly to zero at maximum operating temperature (125–155°C).', f: 'P_max(T) = P_rated · (T_max − T) / (T_max − T_rated)' },
+      { t: 'SMD Resistor Markings (3-Digit, 4-Digit & EIA-96)', d: 'Surface-mount resistors use numeric codes (e.g. 472 = 4.7 kΩ, 1001 = 1 kΩ, 4R7 = 4.7 Ω) and EIA-96 two-digit lookup + multiplier letter for 1% precision parts.' },
+      { t: 'Thermal & Shot Noise in Resistors (Johnson–Nyquist)', d: 'Every physical resistor generates random thermal noise proportional to resistance, temperature, and bandwidth, limiting low-signal receiver sensitivity.', f: 'v_n(rms) = √(4 · k_B · T · R · Δf)' },
+      { t: 'Nonlinear Resistors — LDR, NTC/PTC Thermistor & Varistor (VDR)', d: 'Resistance changes sharply with light (LDR), temperature (NTC drops, PTC rises), or surge voltage (MOV/VDR clamps transients).' }
+    ]},
+    u2: { ref: 'V.K. Mehta & Boylestad', topics: [
+      { t: 'Dielectric Breakdown Voltage & Leakage Current', d: 'Exceeding dielectric strength ruptures the insulator permanently; real capacitors carry finite insulation resistance producing small DC leakage current.' },
+      { t: 'Capacitor ESR, Dissipation Factor (tan δ) & Quality Factor (Q)', d: 'Real capacitors behave as ideal C in series with Equivalent Series Resistance (ESR). High ESR causes heating in SMPS filter banks.', f: 'tan δ = ESR / X_C = 1 / Q' },
+      { t: 'RC Transient Charging & Discharging (Time Constant τ)', d: 'Voltage across a charging capacitor reaches 63.2% of V_s after 1τ and 99.3% after 5τ; governed by an exponential differential equation.', f: 'v_C(t) = V_s(1 − e^(−t/RC)),  τ = R·C' }
+    ]},
+    u3: { ref: 'V.K. Mehta & B.L. Theraja', topics: [
+      { t: 'Transformer Losses — Hysteresis, Eddy Current & Copper Loss', d: 'Core (iron) loss is constant regardless of load (reduced by silicon-steel thin laminations); copper loss varies with I². Maximum efficiency occurs when P_core = P_cu.', f: 'P_h ∝ B_m^1.6 · f,   P_e ∝ B_m² · f² · t²' },
+      { t: 'Dot Convention & Coefficient of Coupling (k)', d: 'Dots indicate terminals with identical instantaneous polarity. Mutual inductance depends on coupling k (0 ≤ k ≤ 1).', f: 'M = k · √(L₁ · L₂)' },
+      { t: 'Open-Circuit (OC) & Short-Circuit (SC) Tests on Transformers', d: 'OC test (at rated V, LV side) finds core losses and magnetizing branch; SC test (at rated I, HV side) finds copper loss and equivalent impedance.' }
+    ]},
+    u4: { ref: 'R.S. Sedha — Applied Electronics', topics: [
+      { t: 'Switch Contact Bounce & Hardware/Software Debouncing', d: 'Mechanical contacts vibrate for 1–20 ms upon closure, causing false digital edges. Fixed using RC low-pass + Schmitt trigger, SR latch, or timer delay.' },
+      { t: 'RCCB / ELCB vs MCB Trip Mechanisms', d: 'MCB combines bimetallic thermal (overload) and solenoid magnetic (short-circuit) trips; RCCB detects earth-leakage imbalance (typically 30 mA) via core-balance CT.' },
+      { t: 'Solid-State Relays (SSR) & Zero-Cross Switching', d: 'Opto-isolated triac/MOSFET switches eliminate moving parts, arcing, and EMI; zero-cross SSRs turn on near AC zero crossings.' }
+    ]},
+    u5: { ref: 'Hayt & Kemmerly — Engineering Circuit Analysis', topics: [
+      { t: 'Mesh Analysis (Supermesh) & Nodal Analysis (Supernode)', d: 'Systematic KVL loop and KCL node methods solve multi-source networks cleanly; supermesh/supernode handle ideal current/voltage sources shared between loops or nodes.' },
+      { t: 'Thévenin, Norton & Maximum Power Transfer Theorems', d: 'Any linear two-terminal network simplifies to V_th in series with R_th (or I_N ∥ R_N). Maximum DC power transfers when R_L = R_th (50% efficiency).', f: 'P_max = V_th² / (4 · R_th)' },
+      { t: 'Superposition, Millman & Reciprocity Theorems', d: 'Superposition sums responses from each independent source acting alone (power is NOT superposed). Millman combines parallel practical voltage sources.' }
+    ]},
+    u6: { ref: 'B.L. Theraja & Boylestad', topics: [
+      { t: 'Complex Impedance (j-Notation) & Polar ↔ Rectangular Form', d: 'Impedance Z = R + j(X_L − X_C) turns differential equations into phasor algebra. Convert between magnitude/angle and real/imaginary components.', f: 'Z = |Z|∠φ,  |Z| = √(R² + X²),  φ = tan⁻¹(X/R)' },
+      { t: 'AC Power Triangle — Active, Reactive & Apparent Power', d: 'Active power (W) performs work, reactive power (VAR) circulates in L/C, and apparent power (VA) sizes equipment. Power factor correction adds shunt capacitors.', f: 'S² = P² + Q²,  P = V·I·cos φ,  pf = cos φ' },
+      { t: 'Series & Parallel RLC Resonance', d: 'At resonant frequency f₀, X_L = X_C so impedance is purely resistive (minimum in series, maximum in parallel).', f: 'f₀ = 1 / (2π√LC),  Q = f₀ / BW' }
+    ]}
+  },
+  ec106: {
+    u1: { ref: 'Boylestad & Millman–Halkias', topics: [
+      { t: 'Direct vs Indirect Bandgap Semiconductors', d: 'GaAs/InP (direct) allow vertical radiative recombination ideal for LEDs and lasers; Si/Ge (indirect) emit mostly heat via phonons.' },
+      { t: 'Hall Effect, Carrier Mobility & Einstein Relation', d: 'Transverse voltage across a current-carrying semiconductor in a magnetic field identifies carrier type (p/n) and density. Diffusion links to mobility via thermal voltage.', f: 'V_H = (I·B)/(n·q·t),  D/μ = k_B·T/q = V_T' },
+      { t: 'Mass-Action Law & Charge Neutrality Equation', d: 'Under thermal equilibrium, n·p = n_i² holds even after doping; donor/acceptor concentrations satisfy N_d + p = N_a + n.' }
+    ]},
+    u2: { ref: 'Boylestad — Electronic Devices & Circuit Theory', topics: [
+      { t: 'Shockley Diode Equation & Dynamic Resistance (r_d)', d: 'Exponential forward current yields small-signal AC resistance r_d inversely proportional to bias current.', f: 'I_D = I_S(e^(V_D/ηV_T) − 1),  r_d ≈ η·V_T / I_D' },
+      { t: 'Diode Clippers (Limiters) & Clampers (DC Restorers)', d: 'Series/shunt biased clippers slice peaks above/below thresholds; RC clampers shift the entire AC waveform DC level without distorting shape.' },
+      { t: 'Special Diodes — Schottky, Varactor, Tunnel, PIN & Laser', d: 'Schottky offers low forward drop (0.2–0.3 V) and ultra-fast recovery; varactor acts as voltage-controlled capacitor; tunnel exhibits negative resistance.' }
+    ]},
+    u3: { ref: 'Boylestad & V.K. Mehta', topics: [
+      { t: 'DC Load Line, Q-Point & Bias Stabilization Factor (S)', d: 'Load line plots I_C vs V_CE constraints. Placing Q-point near center maximizes undistorted output swing; stability factor S measures sensitivity to I_CO drift.', f: 'V_CE = V_CC − I_C(R_C + R_E),  S = ∂I_C / ∂I_CO' },
+      { t: 'Early Effect (Base-Width Modulation)', d: 'Higher reverse V_CB widens the collector-base depletion region, shrinking effective base width, slightly raising I_C and lowering output resistance r_o.' },
+      { t: 'Thermal Runaway & Heat Sink Design', d: 'Rising junction temperature boosts I_CBO → more I_C → higher power → hotter junction. Prevented via emitter degeneration R_E and heat sinks.' }
+    ]},
+    u4: { ref: 'Boylestad & Ramakant Gayakwad', topics: [
+      { t: 'Rectifier Derivations — Form Factor, Ripple Factor (γ) & TUF', d: 'HWR: γ = 1.21, η = 40.6%, TUF = 0.287. FWR/Bridge: γ = 0.482, η = 81.2%. Bridge avoids center-tap winding and halves PIV per diode relative to center-tap.' },
+      { t: 'Bleeder Resistor & Critical Inductance in Choke-Input Filter', d: 'Bleeder resistor drains filter capacitors safely on power-off and keeps inductor current continuous for better load regulation.' },
+      { t: 'Buck, Boost & Buck-Boost SMPS Topologies', d: 'High-frequency PWM switches inductors to step DC voltage down (V_o = D·V_in), up (V_o = V_in/(1−D)), or invert with 85–95% efficiency.' }
+    ]},
+    u5: { ref: 'Boylestad & Sedra–Smith', topics: [
+      { t: 'Pinch-Off Mechanism & Channel Length Modulation', d: 'At V_DS = V_GS − V_P, drain-end depletion touches and current saturates; further V_DS slightly shortens channel length giving finite output slope.' },
+      { t: 'JFET Self-Bias & Voltage-Divider Bias Graphical Solution', d: 'Source resistor R_S sets V_GS = −I_D·R_S; intersecting this bias line with Shockley’s parabola fixes the Q-point.' },
+      { t: 'JFET as Voltage-Variable Resistor (VVR) & Analog Switch', d: 'Inside the ohmic/triode region, small-signal r_DS varies smoothly with gate voltage V_GS, enabling AGC attenuators and choppers.' }
+    ]},
+    u6: { ref: 'Sedra & Smith — Microelectronic Circuits', topics: [
+      { t: 'MOSFET Body Effect & Subthreshold Conduction', d: 'Non-zero source-to-substrate voltage V_SB raises threshold voltage V_th. Below V_th, weak exponential leakage still flows in low-power CMOS.' },
+      { t: 'Power MOSFETs (VMOS/DMOS) & IGBT Comparison', d: 'Vertical structure handles high current/voltage without secondary breakdown; IGBT combines MOS gate drive with low-loss BJT conduction.' },
+      { t: 'CMOS Latch-Up & Guard Rings', d: 'Parasitic PNPN thyristor across CMOS n-well/p-sub can trigger destructive short-circuit; mitigated using guard rings and epitaxial wafers.' }
+    ]}
+  },
+  ec206: {
+    u1: { ref: 'Boylestad & Millman–Halkias', topics: [
+      { t: 'Small-Signal Hybrid (h-Parameter) & r_e Models', d: 'Linearizes BJT around Q-point to derive exact voltage gain A_v, current gain A_i, input impedance Z_i, and output impedance Z_o.' },
+      { t: 'Cascade Coupling & Miller Effect Capacitance', d: 'Feedback capacitance C_bc multiplies by (1 + |A_v|) at the input, drastically lowering high-frequency upper cutoff f_H.', f: 'C_M(in) = C_bc · (1 − A_v)' }
+    ]},
+    u2: { ref: 'Boylestad', topics: [
+      { t: 'Frequency Response & Bode Plot Roll-Off (±3 dB)', d: 'Coupling/bypass capacitors set lower cutoff f_L (+20 dB/dec per pole); internal junction capacitances set f_H (−20 dB/dec).' },
+      { t: 'Gain-Bandwidth Product (GBW)', d: 'Constant trade-off between mid-band voltage gain and bandwidth in multi-stage amplifiers.' }
+    ]},
+    u3: { ref: 'Boylestad & Sedra–Smith', topics: [
+      { t: 'Four Feedback Topologies (Series/Shunt Mixing & Voltage/Current Sampling)', d: 'Negative feedback stabilizes gain, cuts distortion/noise, extends bandwidth, and modifies R_in and R_out predictably.' },
+      { t: 'Nyquist & Barkhausen Criteria for Stability/Oscillation', d: 'Loop gain Aβ = 1∠0° sustains oscillation; phase margin > 45° ensures stable amplifier operation.' }
+    ]},
+    u4: { ref: 'V.K. Mehta', topics: [
+      { t: 'Class A, B, AB, C & D Power Amplifier Efficiency & Distortion', d: 'Transformer-coupled Class A peaks at 50%; Class B push-pull hits 78.5% with crossover distortion eliminated by Class AB diode biasing.' },
+      { t: 'Total Harmonic Distortion (THD)', d: 'Quantifies nonlinear waveform harmonics introduced by large-signal swings.', f: 'THD = √(V₂² + V₃² + …) / V₁' }
+    ]},
+    u5: { ref: 'Boylestad', topics: [
+      { t: 'RC Phase-Shift, Wien Bridge, Hartley, Colpitts & Crystal Oscillators', d: 'Low-frequency RC oscillators suit audio; LC tank oscillators serve RF; piezoelectric quartz crystals reach ppm frequency stability.' }
+    ]},
+    u6: { ref: 'Millman & Taub', topics: [
+      { t: 'Astable, Monostable & Bistable Multivibrators + Schmitt Trigger', d: 'Switching regeneration shapes pulses, builds square-wave clocks, debounces noisy inputs, and generates precision delays.' }
+    ]}
+  },
+  ec302: {
+    u1: { ref: 'Morris Mano — Digital Design', topics: [
+      { t: 'Signed Representations (1’s/2’s Complement) & Overflow Detection', d: '2’s complement yields unique zero and single adder-subtractor hardware; signed overflow occurs when carry-in ≠ carry-out of MSB.' },
+      { t: 'BCD, Excess-3, Gray Code & Hamming Error-Correcting Code', d: 'Gray code changes only 1 bit per step (encoders/K-maps); Hamming(7,4) detects 2-bit and corrects 1-bit errors.' }
+    ]},
+    u2: { ref: 'Morris Mano', topics: [
+      { t: 'Consensus Theorem & Quine–McCluskey Tabular Method', d: 'Systematic prime-implicant reduction scales Boolean minimization cleanly beyond 4–5 K-map variables for CAD tools.' },
+      { t: 'Don’t-Care Conditions & Static/Dynamic Hazards', d: 'Glitches caused by unequal gate propagation delays during input transitions are prevented with redundant consensus terms.' }
+    ]},
+    u3: { ref: 'Morris Mano', topics: [
+      { t: 'Carry Look-Ahead (CLA) Adder vs Ripple-Carry Adder', d: 'Generate (G = AB) and Propagate (P = A⊕B) signals cut addition delay from O(n) to O(log n).' },
+      { t: 'TTL vs CMOS Logic Families & Fan-Out / Noise Margin', d: 'Compare propagation delay, static/dynamic power (P = C·V²·f), noise margins (NM_H, NM_L), and interfacing pull-ups.' }
+    ]},
+    u4: { ref: 'Morris Mano & Tocci', topics: [
+      { t: 'Race-Around Condition in JK Flip-Flop & Master-Slave Fix', d: 'When J=K=1 and clock pulse width > t_pd, output toggles continuously; resolved with edge-triggering or Master-Slave topology.' },
+      { t: 'Setup Time (t_su), Hold Time (t_h) & Metastability', d: 'Data must stay stable around the clock edge; violations cause unpredictable output settling and limit f_max.' }
+    ]},
+    u5: { ref: 'Morris Mano', topics: [
+      { t: 'Mealy vs Moore Finite State Machines (FSM) & State Reduction', d: 'Moore outputs depend solely on state; Mealy depends on state + input (fewer states, faster response, glitch risk).' },
+      { t: 'Ring, Johnson (Twisted Ring) & LFSR Counters', d: 'Johnson counter gives 2N glitch-free decoded states with N flip-flops; LFSRs generate pseudo-random bit sequences.' }
+    ]},
+    u6: { ref: 'Morris Mano & R.P. Jain', topics: [
+      { t: 'Static RAM (6T) vs Dynamic RAM (1T1C) & Refresh Cycles', d: 'SRAM is fast and latches data without refresh; DRAM achieves high density using capacitor charge refreshed every few milliseconds.' },
+      { t: 'PROM, PLA, PAL & FPGA Lookup Tables (LUTs)', d: 'Compare programmable AND/OR arrays and modern SRAM-based reconfigurable logic blocks.' }
+    ]}
+  },
+  ec303: {
+    u1: { ref: 'George Kennedy & Simon Haykin', topics: [
+      { t: 'Noise Figure (NF), Noise Temperature & Friis Formula', d: 'The first amplifier stage dominates total receiver noise floor; LNA placement at the antenna is critical.', f: 'F_total = F₁ + (F₂−1)/G₁ + (F₃−1)/(G₁G₂)' },
+      { t: 'Hilbert Transform & Envelope Detection Distortion', d: 'Diagonal clipping and negative-peak clipping limit modulation index and RC time constant of diode detectors.' }
+    ]},
+    u2: { ref: 'George Kennedy', topics: [
+      { t: 'Carson’s Rule, Bessel Functions & Narrowband vs Wideband FM', d: 'FM bandwidth depends on frequency deviation Δf and modulating frequency f_m.', f: 'BW_FM ≈ 2(Δf + f_m) = 2f_m(β + 1)' },
+      { t: 'Pre-Emphasis, De-Emphasis & Threshold Effect in FM', d: 'Boosts high-frequency audio prior to transmission and attenuates it at the receiver to equalize FM noise PSD.' }
+    ]},
+    u3: { ref: 'George Kennedy', topics: [
+      { t: 'Image Frequency Rejection & Double-Conversion Superheterodyne', d: 'Local oscillator tracking creates f_im = f_s + 2f_IF; higher IF improves image rejection while lower IF sharpens selectivity.' }
+    ]},
+    u4: { ref: 'Simon Haykin & B.P. Lathi', topics: [
+      { t: 'Nyquist Sampling Theorem, Aliasing & Anti-Aliasing Filter', d: 'Sampling below 2·f_max folds high frequencies back into baseband irreversibly.' },
+      { t: 'Companding (μ-Law / A-Law) & Quantization SNR (6N + 1.76 dB)', d: 'Non-uniform quantization improves dynamic range for low-amplitude speech without extra bits per sample.' }
+    ]},
+    u5: { ref: 'Proakis & Haykin', topics: [
+      { t: 'Constellation Diagrams & BER of BPSK, QPSK, QAM & FSK', d: 'Higher-order M-QAM packs log₂M bits/symbol for spectral efficiency at the cost of tighter SNR requirements.' },
+      { t: 'Matched Filter & Eye Diagram Analysis', d: 'Maximizes SNR at sampling instant; eye opening reveals noise margin, jitter, and inter-symbol interference (ISI).' }
+    ]},
+    u6: { ref: 'Haykin & Lathi', topics: [
+      { t: 'Shannon–Hartley Channel Capacity Theorem', d: 'Sets the theoretical maximum error-free bit rate for bandwidth B and signal-to-noise ratio SNR.', f: 'C = B · log₂(1 + S/N)  bps' },
+      { t: 'TDM, FDM, CDM & OFDM Spectral Efficiency', d: 'Compare guard bands, synchronization overhead, and multipath resilience across multiplexing schemes.' }
+    ]}
+  },
+  ec304: {
+    u1: { ref: 'Van Valkenburg — Network Analysis', topics: [
+      { t: 'Graph Theory — Trees, Cotrees, Cut-Sets & Tie-Sets', d: 'Incidence matrices systematically generate minimal independent KVL and KCL equations for automated circuit simulators like SPICE.' }
+    ]},
+    u2: { ref: 'Van Valkenburg', topics: [
+      { t: 'Laplace-Domain Transient Solution with Initial Conditions', d: 'Replaces initial inductor current I₀ and capacitor voltage V₀ with equivalent s-domain sources.' }
+    ]},
+    u3: { ref: 'Van Valkenburg', topics: [
+      { t: 'Two-Port Parameters — Z, Y, h, g, ABCD (Transmission) & Conversions', d: 'ABCD parameters cascade effortlessly by matrix multiplication; reciprocity holds when Z₁₂ = Z₂₁ or AD − BC = 1.' }
+    ]},
+    u4: { ref: 'A. Sudhakar & Shyammohan', topics: [
+      { t: 'Constant-k vs m-Derived Passive Filters & Image Impedance', d: 'm-derived sections add sharp attenuation poles near cutoff to overcome slow roll-off of constant-k prototypes.' }
+    ]},
+    u5: { ref: 'Van Valkenburg', topics: [
+      { t: 'Foster & Cauer Network Synthesis & Positive-Real Functions', d: 'Realizes driving-point impedance functions directly as LC, RC, or RL ladder networks.' }
+    ]},
+    u6: { ref: 'Hayt & Kemmerly', topics: [
+      { t: 'Attenuators (T, Π, Bridged-T & Lattice) & Characteristic Impedance', d: 'Resistive pads introduce exact dB loss while preserving matched source and load impedances.' }
+    ]}
+  },
+  ec305: {
+    u1: { ref: 'Ramakant Gayakwad — Op-Amps & Linear ICs', topics: [
+      { t: 'Internal 741 Architecture — Differential Stage, Current Mirror & Class-AB Output', d: 'Explains origin of high CMRR, input bias current, offset voltage, and slew rate directly from transistor blocks.' },
+      { t: 'Slew Rate Limiting & Full-Power Bandwidth', d: 'Output distortion occurs when dV_out/dt exceeds slew rate SR.', f: 'f_max = SR / (2π · V_p)' }
+    ]},
+    u2: { ref: 'Gayakwad', topics: [
+      { t: 'Precision Rectifiers (Super Diodes) & Peak Detectors', d: 'Placing a diode inside the op-amp feedback loop reduces effective forward drop from 0.7 V to 0.7 V / A_OL.' },
+      { t: 'Log / Antilog Amplifiers & Analog Multipliers', d: 'Exploits BJT exponential I_C–V_BE law for logarithmic compression across decades.' }
+    ]},
+    u3: { ref: 'Gayakwad & Sergio Franco', topics: [
+      { t: 'Butterworth, Chebyshev & Bessel Active Filters (Sallen-Key)', d: 'Trade-offs between maximally flat passband, steeper roll-off with ripple, and linear phase (constant group delay).' }
+    ]},
+    u4: { ref: 'Gayakwad', topics: [
+      { t: 'Phase-Locked Loop (PLL IC 565) — Lock Range vs Capture Range', d: 'Phase detector + LPF + VCO tracks noisy carrier frequencies for FM demodulation and frequency synthesis.' }
+    ]},
+    u5: { ref: 'Gayakwad', topics: [
+      { t: 'DAC Architectures — R-2R Ladder vs Binary-Weighted + INL/DNL', d: 'R-2R requires only two resistor values, improving IC matching and monotonicity across 8–16 bit resolution.' },
+      { t: 'ADC Architectures — Flash, SAR, Dual-Slope & Sigma-Delta', d: 'Compare conversion speed, noise rejection, and resolution across instrumentation vs RF applications.' }
+    ]},
+    u6: { ref: 'Gayakwad', topics: [
+      { t: 'Low-Dropout (LDO) Regulators vs Switching Regulators & Foldback Current Limit', d: 'LDOs offer low ripple with tiny dropout voltage; foldback limiting protects pass transistors during sustained shorts.' }
+    ]}
+  },
+  ec306: {
+    u1: { ref: 'A.K. Sawhney — Electrical & Electronic Measurements', topics: [
+      { t: 'Gaussian Error Distribution, Standard Deviation & Limiting Error', d: 'Statistical propagation combines instrument tolerances across indirect measurements like P = V²/R.' }
+    ]},
+    u2: { ref: 'A.K. Sawhney', topics: [
+      { t: 'Loading Effect of Voltmeters (Ω/V Sensitivity) & True-RMS Meters', d: 'Low-impedance analog meters alter high-resistance circuits; True-RMS detects non-sinusoidal crest factors accurately.' }
+    ]},
+    u3: { ref: 'A.K. Sawhney', topics: [
+      { t: 'AC Bridges — Maxwell, Hay, Schering & Wien Bridge', d: 'Measures unknown inductance, capacitance, dissipation factor, and frequency via zero-current null detection.' }
+    ]},
+    u4: { ref: 'A.K. Sawhney', topics: [
+      { t: 'DSO Sampling, Triggering, Probe Compensation (1× / 10×) & FFT Mode', d: 'Proper 10× probe trimmer adjustment removes overshoot/rounding and cuts capacitive circuit loading by 10×.' }
+    ]},
+    u5: { ref: 'A.K. Sawhney', topics: [
+      { t: 'Spectrum Analyzer vs Logic Analyzer vs Network Analyzer (S-Params)', d: 'Frequency-domain harmonics/spur measurement vs multi-channel timing/protocol decoding vs RF reflection/transmission.' }
+    ]},
+    u6: { ref: 'A.K. Sawhney', topics: [
+      { t: 'LVDT, Strain Gauge Wheatstone Bridge & Thermocouple Cold-Junction Compensation', d: 'Converts displacement, micro-strain, and temperature linearly into conditioned millivolt signals.' }
+    ]}
+  },
+  ec402: {
+    u1: { ref: 'Ramesh Gaonkar — 8085 Microprocessor', topics: [
+      { t: '8085 Timing Diagrams — T-States, Machine Cycles & Wait States', d: 'Visualizes ALE, RD̅, WR̅, and IO/M̅ waveforms across Opcode Fetch (4T/6T) and Memory Read/Write (3T).' },
+      { t: 'Memory Interfacing & Address Decoding (Partial vs Absolute)', d: 'Uses NAND/74LS138 decoders to assign non-overlapping chip-select ranges and prevent bus contention.' }
+    ]},
+    u2: { ref: 'Mazidi — The 8051 Microcontroller', topics: [
+      { t: '8051 Internal RAM Map (Register Banks, Bit-Addressable 20h–2Fh, Scratchpad)', d: 'Exact byte/bit addresses accelerate interrupt context switching and fast Boolean flag manipulation.' }
+    ]},
+    u3: { ref: 'Mazidi', topics: [
+      { t: '8051 Timers/Counters (Modes 0–3) & Baud-Rate Reload Calculation', d: 'Using an 11.0592 MHz crystal yields exact zero-error UART baud rates (9600 bps → TH1 = 0xFD).' }
+    ]},
+    u4: { ref: 'Mazidi', topics: [
+      { t: 'Interrupt Vector Table, Priority (IP) & Latency Analysis', d: 'Hardware auto-pushes PC to stack and jumps to fixed vectors (0003h–0023h) with deterministic nesting.' }
+    ]},
+    u5: { ref: 'Mazidi & Douglas Hall', topics: [
+      { t: '8255 Control Word Programming & Handshake Strobing (Modes 1 & 2)', d: 'Strobe, IBF, and INTR signals coordinate asynchronous parallel peripheral transfers safely.' }
+    ]},
+    u6: { ref: 'Mazidi', topics: [
+      { t: 'ADC0804, DAC0808 & Stepper Motor (Full/Half-Step) Interfacing', d: 'Covers SOC/EOC polling, current-to-voltage op-amp conversion, and flyback diode protection for inductive coils.' }
+    ]}
+  },
+  cs403: {
+    u1: { ref: 'Allen B. Downey — Think Python & Mark Lutz', topics: [
+      { t: 'CPython Bytecode, PVM & Memory Model (id(), Reference Counting & GC)', d: 'Source compiles to .pyc bytecode executed by the Python Virtual Machine; cyclic garbage collection frees reference cycles.' },
+      { t: 'Short-Circuit Evaluation, Chained Comparisons & Walrus Operator (:=)', d: 'Python supports expressive idioms like 0 < x < 10 and lazy and/or return values.' }
+    ]},
+    u2: { ref: 'Allen B. Downey', topics: [
+      { t: 'Loop `else` Clause & Structural Pattern Matching (`match`/`case`)', d: 'for/while-else executes only when the loop terminates without hitting break; Python 3.10+ match simplifies nested elif trees.' },
+      { t: 'IEEE 754 Floating-Point Precision & `decimal` / `fractions`', d: 'Explains why 0.1 + 0.2 != 0.3 in binary float and when to use math.isclose() or Decimal.' }
+    ]},
+    u3: { ref: 'Mark Lutz — Learning Python', topics: [
+      { t: 'List, Dict & Set Comprehensions + Generators (`yield`)', d: 'Lazy generators stream arbitrarily large sequences in O(1) memory instead of materializing full lists.' },
+      { t: 'Closures, Decorators (`@functools.wraps`) & Shallow vs Deep Copy', d: 'Understand mutable aliasing bugs and wrap cross-cutting logging/caching logic cleanly.' }
+    ]},
+    u4: { ref: 'Luciano Ramalho — Fluent Python', topics: [
+      { t: 'Dunder (Magic) Methods, Dataclasses & MRO (C3 Linearization)', d: 'Customize __repr__, __eq__, __len__, and iteration protocols; inspect diamond inheritance resolution via Class.mro().' }
+    ]},
+    u5: { ref: 'Fluent Python & Python Docs', topics: [
+      { t: 'Context Managers (`with`), Custom Exceptions & `asyncio` vs GIL', d: 'The CPython GIL serializes CPU-bound threads — use multiprocessing for CPU parallelism and asyncio/threads for I/O.' }
+    ]},
+    u6: { ref: 'Wes McKinney — Python for Data Analysis', topics: [
+      { t: 'Unit Testing (`pytest` / `unittest`), Type Hints & Packaging (`pyproject.toml`)', d: 'Write reproducible automated tests, static-checkable annotations, and shareable installable packages.' },
+      { t: 'JSON, CSV, SQLite Parameterized Queries (SQL-Injection Prevention)', d: 'Always bind parameters with `?` placeholders rather than f-string concatenation.' }
+    ]}
+  },
+  sc102: {
+    u1: { ref: 'B.S. Grewal — Higher Engineering Mathematics', topics: [
+      { t: 'Characteristic & Mantissa (Logarithm Tables) & Exponential Equations', d: 'Separates log₁₀(x) into integer characteristic and positive mantissa for hand computation and pH/dB scaling.' },
+      { t: 'Heaviside Cover-Up Rule & Algebraic Long Division', d: 'Instantly finds coefficients of distinct linear partial-fraction factors; divide whenever deg(num) ≥ deg(den).' }
+    ]},
+    u2: { ref: 'B.S. Grewal', topics: [
+      { t: 'Rank of a Matrix (Row-Echelon Form) & Consistency (Rouché–Capelli)', d: 'System AX = B is consistent iff rank(A) = rank([A|B]); unique solution iff rank = number of unknowns.' },
+      { t: 'Cayley–Hamilton Theorem & Eigenvalues (Intro)', d: 'Every square matrix satisfies its own characteristic polynomial det(A − λI) = 0, giving A⁻¹ and Aⁿ rapidly.' }
+    ]},
+    u3: { ref: 'B.S. Grewal', topics: [
+      { t: 'Exact Ratios of 15°, 18°, 36°, 72° & Arc Length / Sector Area', d: 'Derived using compound/triple-angle identities; fundamental for circular motion and phasor angles.' },
+      { t: 'Extremum of a·sin θ + b·cos θ', d: 'Rewriting as R·sin(θ + α) immediately yields range [−√(a²+b²), +√(a²+b²)].' }
+    ]},
+    u4: { ref: 'B.S. Grewal', topics: [
+      { t: 'De Moivre’s Theorem & Complex Exponential Form (Euler’s Formula)', d: 'Links trigonometry directly to AC phasors and modulation identities.', f: 'e^(jθ) = cos θ + j sin θ,  (cos θ + j sin θ)ⁿ = cos nθ + j sin nθ' },
+      { t: 'Telescoping Trigonometric Series Sums', d: 'Multiplying by 2 sin(d/2) collapses arithmetic-progression sine/cosine sums cleanly.' }
+    ]},
+    u5: { ref: 'B.S. Grewal', topics: [
+      { t: 'Domain, Range & Graphs of Inverse Trig Functions', d: 'Prevents principal-branch sign mistakes when solving sin⁻¹(sin x) outside [−π/2, π/2].' },
+      { t: 'Half-Angle Triangle Rules, Heron’s Area, Inradius (r) & Circumradius (R)', d: 'Connects triangle sides (a, b, c) and semi-perimeter s to areas and inscribed/circumscribed circles.' }
+    ]},
+    u6: { ref: 'B.S. Grewal', topics: [
+      { t: 'Gauss Elimination & Gauss–Jordan Row Reduction', d: 'Numerically stable alternative to Cramer’s rule for larger engineering circuit nodal systems.' },
+      { t: '3D Heights, Distances & Compass Bearings', d: 'Two-plane elevation problems combining orthogonal right triangles in survey engineering.' }
+    ]}
+  },
+  sc202: {
+    u1: { ref: 'B.S. Grewal', topics: [
+      { t: 'Pair of Straight Lines, Radical Axis & Orthogonal Circles', d: 'Homogeneous 2nd-degree equations represent lines through the origin; orthogonality requires 2g₁g₂ + 2f₁f₂ = c₁ + c₂.' },
+      { t: 'Family of Lines & Chord of Contact', d: 'L₁ + λL₂ = 0 models all lines passing through an intersection without computing coordinates.' }
+    ]},
+    u2: { ref: 'B.S. Grewal', topics: [
+      { t: 'Tangents, Normals & Reflection Properties of Conics', d: 'Parabolic mirrors focus parallel rays (satellite dishes); ellipses reflect from one focus to the other.' },
+      { t: 'Rectangular Hyperbola (xy = c²) & Asymptotes', d: 'Models inverse laws like Boyle’s law (PV = const) and gain-bandwidth curves.' }
+    ]},
+    u3: { ref: 'B.S. Grewal & Thomas’ Calculus', topics: [
+      { t: 'Bijective Functions, Composition (f∘g) & Inverse Functions', d: 'A function has an inverse iff it is one-to-one and onto; graphs mirror across y = x.' },
+      { t: 'Squeeze (Sandwich) Theorem & Types of Discontinuity', d: 'Proves lim (sin x)/x = 1 rigorously and classifies removable, jump, and infinite discontinuities.' }
+    ]},
+    u4: { ref: 'B.S. Grewal', topics: [
+      { t: 'Rolle’s Theorem, Lagrange & Cauchy Mean Value Theorems', d: 'Guarantees existence of points where instantaneous slope equals average secant slope — underpins L’Hôpital’s rule.' }
+    ]},
+    u5: { ref: 'B.S. Grewal', topics: [
+      { t: 'Leibnitz’s Theorem for nth Derivative of a Product', d: 'Binomial-style expansion computes Dⁿ(u·v) directly without repeating product rules.' },
+      { t: 'Total Differential, Error Propagation & Jacobian Determinant', d: 'Estimates measurement uncertainty dz ≈ (∂z/∂x)dx + (∂z/∂y)dy and coordinate-transform scaling.' },
+      { t: 'Taylor & Maclaurin Series Expansions', d: 'Approximates sin x, cos x, eˣ, ln(1+x) as polynomials used inside calculators and small-signal linearization.' }
+    ]},
+    u6: { ref: 'B.S. Grewal', topics: [
+      { t: 'Radius of Curvature, Center of Curvature & Curve Tracing', d: 'Identifies symmetry, intercepts, asymptotes, inflection points, and bending tightness.', f: 'ρ = (1 + y′²)^(3/2) / |y″|' },
+      { t: 'Subtangent, Subnormal & Linear Approximation', d: 'Geometric projections under tangent/normal lines and fast mental estimates like √4.04.' }
+    ]}
+  },
+  sc301: {
+    u1: { ref: 'B.S. Grewal', topics: [
+      { t: 'Hyperbolic Functions (sinh, cosh, tanh) & Inverse Integrals', d: 'Models catenary cable curves, transmission-line propagation constants, and clean radical substitutions.' }
+    ]},
+    u2: { ref: 'B.S. Grewal', topics: [
+      { t: 'Irrational Integrands ∫(px+q)/√(ax²+bx+c) dx & Euler Substitutions', d: 'Splits numerator into k·(derivative of quadratic) + constant to reduce to standard forms.' }
+    ]},
+    u3: { ref: 'B.S. Grewal', topics: [
+      { t: 'Reduction Formulas & Wallis’s Formula for ∫₀^(π/2) sinⁿx dx', d: 'Recursively drops powers of sinⁿ, cosⁿ, tanⁿ, secⁿ down to elementary integrals.' },
+      { t: 'Tabular Integration by Parts (DI Method)', d: 'Rapidly integrates xⁿ·eᵃˣ, xⁿ·sin ax, and xⁿ·cos ax without sign errors.' }
+    ]},
+    u4: { ref: 'B.S. Grewal', topics: [
+      { t: 'Improper Integrals (Type I/II Convergence) & Gamma / Beta Functions', d: 'Evaluates infinite-limit integrals directly using Γ(n+1) = n! and B(m,n) = Γ(m)Γ(n)/Γ(m+n).' },
+      { t: 'Differentiation Under the Integral Sign (Leibnitz’s Rule)', d: 'Turns parameter-dependent definite integrals into easy ODEs.' }
+    ]},
+    u5: { ref: 'B.S. Grewal', topics: [
+      { t: 'Polar Area (½∫r²dθ), Arc Length & Surface Area of Revolution', d: 'Calculates perimeter/area of cardioids, spirals, parabolic reflectors, and tanks.' },
+      { t: 'Centroids & Pappus–Guldinus Theorems', d: 'Computes surface area and volume by multiplying arc/area by path traveled by its centroid.' }
+    ]},
+    u6: { ref: 'B.S. Grewal', topics: [
+      { t: 'Simpson’s 3/8 Rule & Numerical Error Bounds', d: 'Uses cubic interpolants for multiples of 3 subintervals; bounds errors using |f⁽²⁾| and |f⁽⁴⁾|.' }
+    ]}
+  },
+  sc401: {
+    u1: { ref: 'B.S. Grewal & Erwin Kreyszig', topics: [
+      { t: 'Clairaut’s Equation & Orthogonal Trajectories', d: 'Finds curve families intersecting every member of a given family at 90° (e.g. equipotentials vs electric field lines).' },
+      { t: 'Integrating Factors by Inspection & Mixing-Tank Models', d: 'Handles non-exact ODEs via standard multiplier patterns (1/x², 1/y², 1/(x²+y²)).' }
+    ]},
+    u2: { ref: 'B.S. Grewal & Kreyszig', topics: [
+      { t: 'Cauchy–Euler Equidimensional Equations & Variation of Parameters', d: 'Transforms variable-coefficient xⁿy⁽ⁿ⁾ terms into constant-coefficient ODEs via x = eᵗ.' },
+      { t: 'Undamped, Underdamped, Critically Damped & Overdamped Oscillators', d: 'Classifies RLC and mass-spring transient response directly from discriminant b² − 4ac.' }
+    ]},
+    u3: { ref: 'B.S. Grewal', topics: [
+      { t: 'Resonance, Beat Phenomena & Simultaneous Linear ODEs', d: 'When forcing frequency matches natural frequency ω₀, amplitude grows linearly (t·sin ω₀t) unless damped.' }
+    ]},
+    u4: { ref: 'B.S. Grewal & Oppenheim', topics: [
+      { t: 'Complex Exponential Fourier Series & Parseval’s Identity', d: 'Expresses periodic signals with magnitude/phase line spectra and computes RMS power from harmonic amplitudes.' },
+      { t: 'Gibbs Phenomenon (~9% Overshoot at Jump Discontinuities)', d: 'Explains persistent ringing near square-wave edges even with hundreds of Fourier harmonics.' }
+    ]},
+    u5: { ref: 'B.S. Grewal & Kreyszig', topics: [
+      { t: 'Heaviside Unit Step u(t−a), Second Shifting & Dirac Delta δ(t)', d: 'Models switched pulses, delayed inputs, and hammer-impulse excitations cleanly inside s-domain.' },
+      { t: 'Initial Value Theorem (IVT) & Final Value Theorem (FVT)', d: 'Find f(0⁺) = lim_{s→∞} sF(s) and steady-state f(∞) = lim_{s→0} sF(s) without inverting.' }
+    ]},
+    u6: { ref: 'Kreyszig & Oppenheim', topics: [
+      { t: 'Transfer Function H(s), Pole–Zero Map & BIBO Stability', d: 'Left-half s-plane poles imply decaying stable transients; right-half poles cause exponential blow-up.' },
+      { t: 'Heaviside Residue Method for Repeated/Complex Poles', d: 'Systematic coefficient calculation speeds up inverse Laplace transforms of 2nd/3rd-order systems.' }
+    ]}
+  }
+};
+
 /* ================= V20 LAYER END ================= */
 
 

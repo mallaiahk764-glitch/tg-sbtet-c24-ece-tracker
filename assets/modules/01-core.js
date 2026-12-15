@@ -3074,12 +3074,37 @@
           })() +
         '</span>' +
       '</div>' +
-      '<div class="v20branchsib">' + chips.map(function (x) {
-        var on = (x.code === br) ? ' on' : '';
-        var oc = "t4SetCtx('branch','" + x.code + "');renderBook();renderSubjects();";
-        return '<button class="v20bsib' + on + '" data-on-click="' + oc + '">' + x.code + '</button>';
-      }).join('') + '</div>';
+      '<div class="v20branchsib">' +
+        '<span class="muted" style="font-size:11px;font-weight:700;margin-right:4px;">Switch branch (separate syllabus):</span>' +
+        chips.map(function (x) {
+          var on = (x.code === br) ? ' on' : '';
+          var oc = "window.__bookSemFilter=0;t4SetCtx('branch','" + x.code + "');renderBook();renderSubjects();";
+          return '<button class="v20bsib' + on + '" title="Switch to ' + escapeHtml(x.code + ' — ' + x.name) + '" data-on-click="' + oc + '">' + x.code + '</button>';
+        }).join('') +
+      '</div>';
   };
+
+  window.__bookSemFilter = 0;
+  window.setBookSemFilter = function (sem) {
+    window.__bookSemFilter = Number(sem) || 0;
+    const list = getBookSubjList().filter(s => !window.__bookSemFilter || (Number(s.sem) || 5) === window.__bookSemFilter);
+    if (list.length && !list.some(s => s.id === bookSid)) {
+      bookSid = list[0].id;
+      bookUidx = 0;
+    }
+    renderBook();
+  };
+
+  function bookCourseCategory(s, activeBr) {
+    const id = String(s.id || '').toLowerCase();
+    const code = String(s.code || '').toUpperCase();
+    const br = String(activeBr || 'EC').toUpperCase();
+    const pref = (code.match(/^([A-Z]+)/) || [])[1] || id.replace(/\d.*/, '').toUpperCase();
+    if (s.electiveGroup || /505\(|506\(/.test(code) || /\[Elective/i.test(String(s.name || ''))) return 'elective';
+    if (pref === 'HU' || pref === 'SC') return 'common';
+    if (pref === br) return 'core';
+    return 'shared';
+  }
 
   function renderBook() {
     ensureTurn3State();
@@ -3094,15 +3119,28 @@
     if (cntEl) cntEl.textContent = String(myTotal);
 
     try { window.v20PaintBranchBar(); } catch (_) {}
-    const list = getBookSubjList();
-    pillsEl.innerHTML = list.map(s => {
+    const activeBr = (window.T4_CTX && window.T4_CTX.branch) ? String(window.T4_CTX.branch).toUpperCase() : 'EC';
+    const fullList = getBookSubjList();
+    const availSems = [...new Set(fullList.map(s => Number(s.sem) || 0).filter(n => n > 0))].sort((a, b) => a - b);
+    const semFilter = (window.__bookSemFilter && availSems.includes(window.__bookSemFilter)) ? window.__bookSemFilter : 0;
+    const targetInFull = fullList.find(s => s.id === bookSid);
+    const activeSemFilter = (semFilter && targetInFull && (Number(targetInFull.sem) || 0) !== semFilter) ? 0 : semFilter;
+    if (activeSemFilter !== window.__bookSemFilter) window.__bookSemFilter = activeSemFilter;
+    const list = activeSemFilter ? fullList.filter(s => (Number(s.sem) || 0) === activeSemFilter) : fullList;
+    if (list.length && !list.some(s => s.id === bookSid)) {
+      bookSid = list[0].id;
+      bookUidx = 0;
+    }
+
+    const renderCoursePill = (s) => {
       const act = (s.id === bookSid && bookView !== 'mybooks') ? 'active' : '';
-      const shortName = s.name.replace(/Industrial Management & Entrepreneurship/i, 'Mgmt & Entrep.')
+      const shortName = String(s.name || '')
+        .replace(/Industrial Management & Entrepreneurship/i, 'Mgmt & Entrep.')
         .replace(/Microwave, Radar, Satellite & Mobile|Radar, Satellite, Mobile/i, 'Mobile & OFC')
         .replace(/Mobile & Optical Fiber Communication/i, 'Mobile & OFC')
         .replace(/Digital Circuit Design using Verilog HDL/i, 'Verilog HDL')
         .replace(/Industrial & Power Electronics/i, 'Power & Ind. Elec.')
-        .replace(/Internet of Things/i, 'IoT')
+        .replace(/Internet of Things\s*\(IoT\)|Internet of Things/i, 'IoT')
         .replace(/Signals and Systems|Signals & Systems/i, 'Signals & Sys.')
         .replace(/Embedded Systems with Arduino/i, 'Arduino Embedded')
         .replace(/Machine Learning/i, 'Machine Learning');
@@ -3112,12 +3150,40 @@
         <span class="mono" style="font-weight:800;">${escapeHtml(s.code)}</span>
         <span class="subj-pill-name">${escapeHtml(shortName)}${isElec}</span>
       </button>`;
-    }).join('') +
-    `<button class="subj-pill subj-pill-toggle" data-on-click="toggleShowAllBookSubjs()" title="Toggle between your 6 active V-Sem courses and all 8 syllabus courses (including non-selected electives)">
-      ${bookShowAllSubjs ? 'Filtered courses' : '+ All electives'}
-    </button>`;
+    };
 
-    const subj = list.find(s => s.id === bookSid) || state.subjects.find(s => s.id === bookSid) || list[0] || state.subjects[0];
+    const grouped = { core: [], elective: [], shared: [], common: [] };
+    list.forEach(s => { grouped[bookCourseCategory(s, activeBr)].push(s); });
+
+    const semRowHtml = availSems.length > 1
+      ? `<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;width:100%;margin-bottom:6px;">
+          <span class="muted" style="font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;margin-right:3px;">Semester:</span>
+          <button class="v20bsib ${!activeSemFilter ? 'on' : ''}" data-on-click="setBookSemFilter(0)">All (${fullList.length})</button>
+          ${availSems.map(sm => {
+            const cnt = fullList.filter(s => (Number(s.sem) || 0) === sm).length;
+            return `<button class="v20bsib ${activeSemFilter === sm ? 'on' : ''}" data-on-click="setBookSemFilter(${sm})">Sem ${sm} (${cnt})</button>`;
+          }).join('')}
+          <button class="subj-pill subj-pill-toggle" style="margin-left:auto;" data-on-click="toggleShowAllBookSubjs()" title="Toggle between your active semester courses and all branch electives">
+            ${bookShowAllSubjs ? 'Active set' : '+ All electives'}
+          </button>
+        </div>`
+      : '';
+
+    const groupsMeta = [
+      ['core', `Core ${activeBr} Subjects`],
+      ['elective', 'Electives'],
+      ['shared', 'Shared Inter-Dept Courses'],
+      ['common', 'Common Foundation (HU / SC)']
+    ];
+    const groupsHtml = groupsMeta.filter(([k]) => grouped[k].length).map(([k, lbl]) => `
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;width:100%;margin-top:4px;">
+        <span class="muted" style="font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;min-width:142px;">${escapeHtml(lbl)} (${grouped[k].length})</span>
+        ${grouped[k].map(renderCoursePill).join('')}
+      </div>`).join('');
+
+    pillsEl.innerHTML = semRowHtml + groupsHtml + (availSems.length <= 1 ? `<button class="subj-pill subj-pill-toggle" data-on-click="toggleShowAllBookSubjs()" title="Toggle between your active courses and all syllabus electives">${bookShowAllSubjs ? 'Active set' : '+ All electives'}</button>` : '');
+
+    const subj = list.find(s => s.id === bookSid) || fullList.find(s => s.id === bookSid) || state.subjects.find(s => s.id === bookSid) || list[0] || state.subjects[0];
     const subjData = BOOK_DATA[subj.id] || {};
     const subjCustom = state.customBooks.filter(b => b.sid === subj.id);
     const subjPdfs = sessionPdfs[subj.id] || [];
@@ -3334,6 +3400,36 @@
               ${sec.tip ? `<div class="book-tip"><strong>💡 Tip:</strong> ${formatRich(sec.tip).replace(/^<p>|<\/p>$/g, '')}</div>` : ''}
             </div>`;
           });
+        }
+      }
+
+      if (showSections && window.TEXTBOOK_EXTRAS && window.TEXTBOOK_EXTRAS[subj.id] && window.TEXTBOOK_EXTRAS[subj.id][uKey]) {
+        const tb = window.TEXTBOOK_EXTRAS[subj.id][uKey];
+        const tbItems = Array.isArray(tb.topics) ? tb.topics : [];
+        if (tbItems.length) {
+          bodyHtml += `<article class="book-section tb-companion-card" style="border-left:4px solid #7c3aed;">
+            <div class="book-sec-head" style="flex-wrap:wrap;gap:8px;">
+              <h2 class="book-sec-title" style="font-size:16px;">📚 Complete Textbook Topics (Beyond SBTET C-24 Syllabus)</h2>
+              <span class="badge" style="background:rgba(124,58,237,.12);color:#6d28d9;">Textbook Ref: ${escapeHtml(tb.ref || 'Standard Diploma Textbook')}</span>
+            </div>
+            <p class="muted" style="font-size:12.5px;margin:4px 0 12px;">These classic textbook topics are skipped or condensed in the official TG SBTET C-24 syllabus checklist, included here so you can study the complete chapter like a full textbook.</p>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              ${tbItems.map((it, ti) => {
+                const safeAsk = escapeHtml(String(subj.code + ' Unit ' + (bookUidx + 1) + ' (Textbook Topic): ' + it.t).replace(/['\\\n\r]/g, ''));
+                return `<details class="v11-check-card" style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);">
+                  <summary style="cursor:pointer;font-weight:750;font-size:13.5px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                    <span>${ti + 1}. ${escapeHtml(it.t)}</span>
+                    <span class="badge badge-slate" style="font-size:10px;flex-shrink:0;">Textbook Extra</span>
+                  </summary>
+                  <div style="margin-top:8px;font-size:13px;line-height:1.58;color:var(--text);">
+                    <p style="margin:0 0 6px;">${escapeHtml(it.d)}</p>
+                    ${it.f ? `<div class="v8-math-display" style="margin:6px 0;font-size:12.5px;">${escapeHtml(it.f)}</div>` : ''}
+                    <button type="button" class="book-ask-mini" style="margin-top:4px;" data-on-click="openAiDrawer('${safeAsk}','${escapeHtml(subj.id)}')">Ask AI for full derivation &amp; problems ✦</button>
+                  </div>
+                </details>`;
+              }).join('')}
+            </div>
+          </article>`;
         }
       }
 
@@ -8921,7 +9017,7 @@ window._aiTopicId = function () {
       }
     } catch (_) { v21Page = ''; }
 
-    const part1Html = v21Page || '';
+    const part1Html = (primarySec && primarySec.body ? `<div class="ai-pf-body">${_aiMath(primarySec.body)}</div>` : '') + (primarySec && primarySec.formula ? `<div class="v8-math-display" style="margin:8px 0">${_aiMath(primarySec.formula)}</div>` : '') + (v21Page || '');
 
     // ---- PART 2: QUICK REVISION EXPLANATION (Separate, Concise, 9 Required Elements!) ----
     const defsHtml = terms.length
@@ -11564,9 +11660,10 @@ Your only responsibility is to teach every topic in the provided SBTET curriculu
   };
 
   // 2. Upgrade window.v8RenderBookTopicHtml: Zero boilerplate repetition + strict 4-step official SBTET order!
-  const _origV8Render = window.v8RenderBookTopicHtml;
+    const _origV8Render = window.v8RenderBookTopicHtml;
   window.v8RenderBookTopicHtml = function(subj, unit, uKey, ch, sec, si, opts){
-    /* v21: every book topic is the circuit lab now — no theory rebuild */
+    /* Build the optional V21 interactive diagram/circuit/3D lab (returns '' on Maths, English, Chemistry, Entrepreneurship). */
+    let _v21LabHtml = '';
     try {
       if (typeof window.V21_TOPIC === 'function') {
         const h21 = window.V21_TOPIC({
@@ -11578,15 +11675,14 @@ Your only responsibility is to teach every topic in the provided SBTET curriculu
           relation: String((sec && sec.formula) || ''),
           quick: String((sec && (sec.quick || sec.hook)) || '')
         });
-        if (h21) return '<div class="v21-embed">' + h21 + '</div>';
+        if (h21) _v21LabHtml = '<div class="v21-embed" style="margin-top:14px">' + h21 + '</div>';
       }
     } catch (_) {}
     const key = `${subj.id}:${uKey}:${si}`;
     // Preserve flagship hand-authored V8 interactive lessons (EXCEPT remapped/retired ec402:u5!)
     const deepLesson = window.V8_DEEP_LESSONS && window.V8_DEEP_LESSONS[key];
     if(deepLesson && !sec.v11OverrideV8){
-      // v18: flagship V8 lessons keep their hand-authored body, but they must also carry
-      // the deep explainer, the procedure flowchart, the textbook panel and a diagram.
+      // v18: flagship V8 lessons keep their hand-authored body, plus deep explainer, flowchart, textbook panel, diagram & optional interactive lab.
       const _v8base = _origV8Render(subj, unit, uKey, ch, sec, si, opts);
       try{
         const tid18 = subj.id + ':' + uKey + ':' + si;
@@ -11607,13 +11703,12 @@ Your only responsibility is to teach every topic in the provided SBTET curriculu
         let extra = '';
         try{ if(window.v18Explain) extra += window.v18Explain(ctx18); }catch(_){}
         try{ if(window.v18Flowchart) extra += window.v18Flowchart(ctx18); }catch(_){}
-        const _hasVis = !!sec.svg || !!(window.V13_CIRCUIT_MAP);
         try{ if(window.v18Diagram) extra += window.v18Diagram(tid18, ctx18.title, ctx18.unit, subj.id); }catch(_){}
         try{ if(window.v17BooksHtml){ const b=window.v17BooksHtml(tid18); if(b) extra += '<div class="v18-sec"><div class="v18-sec-h"><span class="v18-n">📚</span><span>Prescribed Textbooks (SBTET C-24)</span></div>'+b+'</div>'; } }catch(_){}
         try{ if(window.v17PapersHtml){ const pp=window.v17PapersHtml(tid18); if(pp) extra += '<div class="v18-sec"><div class="v18-sec-h"><span class="v18-n">📝</span><span>How SBTET Asks This</span></div>'+pp+'</div>'; } }catch(_){}
-        if(extra) return _v8base + '<div class="v18-flagship">'+extra+'</div>';
+        return _v8base + (extra ? '<div class="v18-flagship">'+extra+'</div>' : '') + _v21LabHtml;
       }catch(_){}
-      return _v8base;
+      return _v8base + _v21LabHtml;
     }
 
     const mode = (opts && opts.defaultMode) || 'learn';
@@ -11694,7 +11789,7 @@ Your only responsibility is to teach every topic in the provided SBTET curriculu
           <button type="button" class="v8-mode-btn ${isRev ? 'active' : ''}" data-m="rev" data-on-click="v8SetTopicMode('${pid}','rev')">2. Quick Revision</button>
         </div>
       </div>
-      <div class="v8-pane" data-pane="learn" style="display:${!isRev ? 'block' : 'none'}">${learnHtml}</div>
+      <div class="v8-pane" data-pane="learn" style="display:${!isRev ? 'block' : 'none'}">${learnHtml}${_v21LabHtml}</div>
       <div class="v8-pane" data-pane="rev" style="display:${isRev ? 'block' : 'none'}">
         ${revHtml}
         <div style="margin-top:10px"><button type="button" class="v8-mode-btn" data-on-click="v8SetTopicMode('${pid}','learn')">← Back to 1. Complete Lesson</button></div>
