@@ -1,0 +1,1727 @@
+/* ==========================================================================
+   Topic Studio (05-topic-studio.js)
+   Simple, clean search-first engineering & science explainer:
+     • Search any topic → step-by-step explanation, formulas, worked examples,
+       2D circuit schematics & interactive 3D simulations.
+     • Personalized recommendations based on local search history.
+     • Compact search pattern analysis & quiet, zero-popup feedback queue.
+     • 100% private (localStorage only) & CSP-safe (zero inline events).
+   ========================================================================== */
+(function () {
+  'use strict';
+  const W = window;
+
+  const INTEL_KEY = 'topic_studio_intel_v1';
+  const FEEDBACK_KEY = 'topic_studio_feedback_v1';
+  const MAX_SEARCH_LOG = 200;
+  const MAX_EVENTS_LOG = 300;
+  const MAX_FEEDBACK_LOG = 200;
+  const MAX_QUERY_LEN = 200;
+  const FORBIDDEN_KEYS = { __proto__: 1, prototype: 1, constructor: 1 };
+  const ALLOWED_PULSE_TAGS = new Set(['Needs 3D', 'More detail', 'Needs circuit', 'Wrong match']);
+
+  function isSafeKey(k) {
+    return typeof k === 'string' && k.length > 0 && !FORBIDDEN_KEYS[k];
+  }
+
+  function safeDict(obj) {
+    const out = Object.create(null);
+    if (!obj || typeof obj !== 'object') return out;
+    Object.keys(obj).forEach(function (k) {
+      if (isSafeKey(k)) out[k] = obj[k];
+    });
+    return out;
+  }
+
+  function safeAttrArg(raw) {
+    return esc(String(raw == null ? '' : raw).replace(/[\\'"`\r\n\0]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, MAX_QUERY_LEN));
+  }
+
+  function sanitizeSvg(html) {
+    if (!html) return '';
+    return String(html)
+      .replace(/<script\b[\s\S]*?<\/script>/gi, '')
+      .replace(/<foreignObject\b[\s\S]*?<\/foreignObject>/gi, '')
+      .replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+      .replace(/(href|xlink:href)\s*=\s*(["'])\s*javascript:[\s\S]*?\2/gi, '$1=$2#$2');
+  }
+
+  const SUBJECT_AREA = {
+    EC: 'Electronics',
+    EE: 'Electrical',
+    ME: 'Mechanical',
+    CE: 'Civil',
+    CS: 'Computer Science',
+    AI: 'AI & Data',
+    CH: 'Chemical',
+    AME: 'Automobile',
+    BM: 'Biomedical',
+    MIN: 'Mining',
+    MET: 'Metallurgy',
+    SC: 'Physics & Maths',
+    HU: 'Communication'
+  };
+
+  function areaName(code) {
+    return SUBJECT_AREA[String(code || '').toUpperCase()] || 'Engineering';
+  }
+
+  function cleanCourseTitle(raw) {
+    return sanitizeProse(String(raw || '')
+      .replace(/\[[^\]]*\]/g, '')
+      .replace(/\s*\(Elective[^)]*\)/gi, ''))
+      .replace(/\s+/g, ' ')
+      .trim() || 'Engineering';
+  }
+
+  function cleanTopicTitle(raw) {
+    return sanitizeProse(String(raw || '').replace(/^\d+(?:\.\d+)*\.?\s*/, '')).trim() || String(raw || '');
+  }
+
+  function sanitizeProse(raw) {
+    return String(raw == null ? '' : raw)
+      .replace(/\s*\([^)]*(?:TG\s*SBTET|SBTET|C-24|SLO\s*\d)[^)]*\)/gi, '')
+      .replace(/\bHello\s+TG\s*SBTET\s*C-24\b/gi, 'Hello Topic Studio')
+      .replace(/\bTG\s*SBTET\s*C-24\b/gi, 'Topic Studio')
+      .replace(/\b(?:TG\s*SBTET|SBTET|Telangana\s+State\s+Board(?:\s+of\s+Technical\s+Education)?)\b/gi, 'Topic Studio')
+      .replace(/\bC-24\s+(?:Diploma|scheme|curriculum|syllabus|exam)\b/gi, 'core engineering')
+      .replace(/\bC-?24\b/gi, '')
+      .replace(/\bcollege\s+diploma\b/gi, 'engineering')
+      .replace(/\bdiploma\s+(lab|project|exam|level|course|students?)\b/gi, 'engineering $1')
+      .replace(/\bdiploma\b/gi, 'engineering')
+      .replace(/\bpolytechnic\b/gi, 'engineering')
+      .replace(/\bexam staples in\s+(?:EC|EE|ME|CE|CS|AI|CH|SC|HU)-\d{3}\b/gi, 'core concepts')
+      .replace(/\bin\s+(?:EC|EE|ME|CE|CS|AI|CH|SC|HU)-\d{3}\b/gi, 'in this subject')
+      .replace(/\b(?:EC|EE|ME|CE|CS|AI|CH|SC|HU)-\d{3}\b/g, '')
+      .replace(/\bSLO\s*\d+(?:\.\d+)*\b/gi, '')
+      .replace(/\(\s*\)/g, '')
+      .replace(/[ \t]{2,}/g, ' ')
+      .replace(/\s+([.,;:])/g, '$1')
+      .trim();
+  }
+
+  function esc(s) {
+    if (typeof W.__escapeHtml === 'function') return W.__escapeHtml(s);
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function fmtInline(s) {
+    let out = esc(sanitizeProse(s));
+    out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    out = out.replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
+    out = out.replace(/`([^`]+)`/g, '<code>$1</code>');
+    return out;
+  }
+
+  function bodyToHtml(text) {
+    if (!text) return '';
+    return String(text).split(/\n{2,}/).map(function (blk) {
+      const lines = blk.split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
+      if (!lines.length) return '';
+      if (lines.every(function (l) { return /^[•\-*]\s+/.test(l); })) {
+        return '<ul class="ts-list">' + lines.map(function (l) {
+          return '<li>' + fmtInline(l.replace(/^[•\-*]\s+/, '')) + '</li>';
+        }).join('') + '</ul>';
+      }
+      if (lines.every(function (l) { return /^\d+\.\s+/.test(l); })) {
+        return '<ol class="ts-list">' + lines.map(function (l) {
+          return '<li>' + fmtInline(l.replace(/^\d+\.\s+/, '')) + '</li>';
+        }).join('') + '</ol>';
+      }
+      return '<p class="ts-p">' + lines.map(fmtInline).join('<br>') + '</p>';
+    }).join('');
+  }
+
+  function tblHtml(rows) {
+    if (!Array.isArray(rows) || !rows.length) return '';
+    const head = rows[0];
+    const body = rows.slice(1);
+    return '<div class="ts-tbl-wrap"><table class="ts-tbl"><thead><tr>' +
+      head.map(function (c) { return '<th>' + fmtInline(c) + '</th>'; }).join('') +
+      '</tr></thead><tbody>' +
+      body.map(function (r) {
+        return '<tr>' + r.map(function (c) { return '<td>' + fmtInline(c) + '</td>'; }).join('') + '</tr>';
+      }).join('') +
+      '</tbody></table></div>';
+  }
+
+  /* ---------------- Safe localStorage intel & silent feedback stores ---------------- */
+  function readJson(key, fallback) {
+    try {
+      const raw = W.localStorage.getItem(key);
+      if (!raw) return fallback;
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === 'object' ? parsed : fallback;
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  function writeJson(key, val) {
+    try {
+      W.localStorage.setItem(key, JSON.stringify(val));
+    } catch (_) {}
+  }
+
+  function getIntel() {
+    const base = readJson(INTEL_KEY, null);
+    if (base && Array.isArray(base.searches)) {
+      base.events = Array.isArray(base.events) ? base.events : [];
+      base.topicBoost = safeDict(base.topicBoost);
+      base.branchScore = safeDict(base.branchScore);
+      base.keywordScore = safeDict(base.keywordScore);
+      return base;
+    }
+    return {
+      v: 1,
+      searches: [],     // { q, tokens, ts, hour, hits, branches, topSid, topUk, topTitle, hasSvg, has3d, reformulatedFrom }
+      events: [],       // { type, q, sid, branch, val, ts }  type: view_topic|open_book|open_3d|expand_qa|ask_ai|rec_click|dwell
+      topicBoost: Object.create(null),   // { 'ec406:u1': number }
+      branchScore: Object.create(null),  // { EC: number }
+      keywordScore: Object.create(null)  // { diode: number }
+    };
+  }
+
+  function saveIntel(intel) {
+    if (intel.searches.length > MAX_SEARCH_LOG) intel.searches = intel.searches.slice(0, MAX_SEARCH_LOG);
+    if (intel.events.length > MAX_EVENTS_LOG) intel.events = intel.events.slice(0, MAX_EVENTS_LOG);
+    writeJson(INTEL_KEY, intel);
+  }
+
+  function getFeedback() {
+    const base = readJson(FEEDBACK_KEY, null);
+    if (base && Array.isArray(base.entries)) {
+      base.gaps = safeDict(base.gaps);
+      return base;
+    }
+    return {
+      v: 1,
+      entries: [],      // { q, sid, uk, title, rating: 1|-1, tag, implicit, ts }
+      gaps: Object.create(null)          // { key: { type, q, label, count, lastTs, reason } }
+    };
+  }
+
+  function saveFeedback(fb) {
+    if (fb.entries.length > MAX_FEEDBACK_LOG) fb.entries = fb.entries.slice(0, MAX_FEEDBACK_LOG);
+    writeJson(FEEDBACK_KEY, fb);
+  }
+
+  function addGap(type, q, label, reason) {
+    const cleanQ = String(q || '').trim().toLowerCase();
+    if (!cleanQ && !label) return;
+    const key = type + ':' + (cleanQ || label.toLowerCase()).slice(0, 60);
+    const fb = getFeedback();
+    const cur = fb.gaps[key] || { type: type, q: q || label, label: label || q, count: 0, lastTs: 0, reason: reason || '' };
+    cur.count += 1;
+    cur.lastTs = Date.now();
+    if (reason) cur.reason = reason;
+    fb.gaps[key] = cur;
+    saveFeedback(fb);
+  }
+
+  /* ---------------- Curated keywords for all 30 EDU_3D_ENGINE models ---------------- */
+  const MODEL_ALIASES = {
+    m3d_resistor: ['resistor', 'resistance', 'color code', 'colour code', 'carbon film', 'ohm', 'ohms law', 'axial'],
+    m3d_capacitor: ['capacitor', 'capacitance', 'dielectric', 'parallel plate', 'rc transient', 'esr', 'farad'],
+    m3d_inductor: ['inductor', 'inductance', 'solenoid', 'coil', 'ferrite', 'choke', 'henry', 'flux', 'lenz'],
+    m3d_transformer: ['transformer', 'step down', 'step up', 'turns ratio', 'mutual inductance', 'eddy current', 'hysteresis', 'laminated core', 'faraday', 'rectifier'],
+    m3d_toroid: ['toroid', 'toroidal', 'ring core', 'choke', 'stray flux'],
+    m3d_relay: ['relay', 'spdt', 'electromagnetic relay', 'armature', 'flyback diode', 'contactor'],
+    m3d_si_lattice: ['silicon', 'crystal lattice', 'intrinsic', 'extrinsic', 'doping', 'pentavalent', 'trivalent', 'semiconductor', 'covalent bond', 'n-type', 'p-type'],
+    m3d_pn_junction: ['pn junction', 'diode', 'depletion', 'rectifier', 'half wave', 'full wave', 'bridge rectifier', 'zener', 'forward bias', 'reverse bias', 'barrier potential', 'clipper', 'clamper'],
+    m3d_bjt_npn: ['bjt', 'npn', 'pnp', 'bipolar junction', 'common emitter', 'ce amplifier', 'q-point', 'biasing', 'base current', 'collector current', 'thermal runaway'],
+    m3d_jfet: ['jfet', 'pinch off', 'pinch-off', 'field effect transistor', 'drain characteristics', 'transconductance'],
+    m3d_mosfet: ['mosfet', 'nmos', 'pmos', 'mos transistor', 'enhancement', 'depletion mosfet', 'insulated gate', 'gate oxide', 'threshold voltage', 'channel inversion', 'vlsi', 'wafer', 'photolithography'],
+    m3d_heatsink: ['heatsink', 'heat sink', 'to-220', 'power transistor', 'thermal resistance', 'power dissipation', 'cooling fin'],
+    m3d_kmap_cube: ['k-map', 'kmap', 'karnaugh', 'boolean', 'gray code', 'logic simplification', 'minterm', 'maxterm', 'hypercube', 'digital logic'],
+    m3d_em_wave: ['em wave', 'electromagnetic wave', 'maxwell', 'poynting', 'polarization', 'transverse wave', 'propagation'],
+    m3d_crt_tube: ['crt', 'cro', 'cathode ray', 'oscilloscope', 'electron gun', 'deflection plate', 'phosphor screen'],
+    m3d_8085: ['8085', 'microprocessor', 'opcode', 'accumulator', 'alu', 'address bus', 'data bus', 'flag register'],
+    m3d_8051: ['8051', 'microcontroller', 'sfr', 'port 0', 'timer 0', 'uart', 'keil', 'embedded'],
+    m3d_coax: ['coax', 'coaxial', 'transmission line', 'characteristic impedance', 'vswr', 'smith chart', 'reflection coefficient'],
+    m3d_dipole: ['dipole', 'antenna', 'half wave dipole', 'radiation pattern', 'gain', 'directivity', 'friis', 'yagi'],
+    m3d_waveguide: ['waveguide', 'te10', 'microwave', 'cutoff frequency', 'hollow guide', 's-parameter', 'cavity'],
+    m3d_cmos_inv: ['cmos', 'inverter', 'p-well', 'n-well', 'twin-tub', 'twin tub', 'latch-up', 'latchup', 'vlsi fabrication', 'cmos fabrication', 'stick diagram', 'static power'],
+    m3d_satellite: ['satellite', 'geo', 'meo', 'leo', 'orbit', 'transponder', 'uplink', 'downlink', 'footprint', 'link budget'],
+    m3d_fiber: ['optical fiber', 'optical fibre', 'fiber optic', 'total internal reflection', 'numerical aperture', 'snell', 'single mode', 'multimode', 'dispersion', 'dwm', 'dwdm'],
+    m3d_fpga: ['fpga', 'clb', 'lookup table', 'lut', 'verilog', 'hdl', 'cpld', 'asic', 'synthesis'],
+    m3d_scr: ['scr', 'thyristor', 'triac', 'diac', 'snubber', 'power electronics', 'latching current', 'holding current', 'firing angle', 'controlled rectifier'],
+    m3d_laplace: ['laplace', 'pole zero', 'pole-zero', 'transfer function', 's-plane', 'bibo stability', 'heaviside'],
+    m3d_arduino: ['arduino', 'uno', 'atmega328', 'iot', 'esp32', 'pwm', 'gpio', 'adc'],
+    m3d_neural: ['neural network', 'mlp', 'perceptron', 'deep learning', 'backpropagation', 'activation function', 'softmax', 'self-attention', 'transformer architecture', 'ai model'],
+    m3d_vectors: ['vector', 'cross product', 'right hand rule', 'dot product', 'curl', 'gradient', 'divergence'],
+    m3d_shm: ['shm', 'simple harmonic', 'spring mass', 'oscillation', 'pendulum', 'angular frequency', 'damping', 'resonance mechanical']
+  };
+
+  /* ---------------- Stop words & tokenizer ---------------- */
+  const STOP_WORDS = new Set([
+    'a', 'an', 'the', 'is', 'are', 'was', 'were', 'be', 'been', 'of', 'to', 'in', 'on', 'at', 'by',
+    'for', 'with', 'about', 'from', 'and', 'or', 'as', 'into', 'that', 'this', 'what', 'how', 'why',
+    'when', 'where', 'which', 'who', 'explain', 'detail', 'details', 'detailed', 'step', 'steps',
+    'give', 'me', 'show', 'tell', 'please', 'full', 'complete', 'circuit', 'diagram', 'simulation',
+    'sim', '3d', 'model', 'using', 'working', 'principle', 'note', 'notes', 'textbook', 'topic',
+    'related', 'all', 'find', 'search', 'its', 'their', 'if', 'available'
+  ]);
+
+  function tokenize(raw) {
+    const clean = String(raw || '').toLowerCase().replace(/[^a-z0-9.+\-\s]/g, ' ').trim();
+    const parts = clean.split(/\s+/).filter(Boolean);
+    const meaningful = parts.filter(function (w) { return w.length >= 2 && !STOP_WORDS.has(w); });
+    const tokens = meaningful.length ? meaningful : parts.filter(function (w) { return w.length >= 2; });
+    return {
+      raw: clean,
+      all: parts,
+      tokens: tokens,
+      phrase: tokens.join(' '),
+      tokenRes: tokens.map(function (t) {
+        return new RegExp('\\b' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b');
+      })
+    };
+  }
+
+  function courseMetaMap() {
+    const map = {};
+    const branches = ['EC', 'CS', 'EE', 'ME', 'CE', 'AI', 'CH', 'AME', 'BM', 'MIN', 'MET'];
+    if (typeof W.t4GetBranchCourses === 'function') {
+      branches.forEach(function (br) {
+        try {
+          (W.t4GetBranchCourses(br, 0) || []).forEach(function (c) {
+            if (c && c.id && !map[c.id]) {
+              map[c.id] = { id: c.id, code: c.code || c.id.toUpperCase(), name: c.name || c.id, branch: br, sem: c.sem || 0 };
+            }
+          });
+        } catch (_) {}
+      });
+    }
+    if (typeof W.__v13Subjs === 'function') {
+      try {
+        (W.__v13Subjs() || []).forEach(function (c) {
+          if (c && c.id && !map[c.id]) {
+            map[c.id] = { id: c.id, code: c.code || c.id.toUpperCase(), name: c.name || c.id, branch: 'EC', sem: c.sem || 0 };
+          }
+        });
+      } catch (_) {}
+    }
+    return map;
+  }
+
+  /* ---------------- Multi-source search across ENTIRE corpus ---------------- */
+  function scoreText(hay, qObj, weights) {
+    if (!hay) return 0;
+    const low = String(hay).toLowerCase();
+    let score = 0;
+    const phrase = qObj.phrase || qObj.tokens.join(' ');
+    if (phrase.length >= 3 && low.includes(phrase)) score += weights.phrase;
+    if (qObj.raw.length >= 3 && qObj.raw !== phrase && low.includes(qObj.raw)) score += weights.phrase;
+    let hits = 0;
+    for (let i = 0; i < qObj.tokens.length; i++) {
+      const t = qObj.tokens[i];
+      if (low.includes(t)) {
+        hits++;
+        const re = qObj.tokenRes && qObj.tokenRes[i];
+        if (re ? re.test(low) : new RegExp('\\b' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b').test(low)) score += weights.word;
+        else score += weights.sub;
+      }
+    }
+    if (qObj.tokens.length > 1 && hits === qObj.tokens.length) score += weights.allMatch;
+    return score;
+  }
+
+  function tokenMatchRatio(text, qObj) {
+    if (!qObj.tokens.length) return 0;
+    const low = String(text || '').toLowerCase();
+    let hits = 0;
+    for (let i = 0; i < qObj.tokens.length; i++) {
+      const re = qObj.tokenRes && qObj.tokenRes[i];
+      if (re ? re.test(low) : new RegExp('\\b' + qObj.tokens[i].replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b').test(low)) hits++;
+    }
+    return hits / qObj.tokens.length;
+  }
+
+  function searchModels(qObj) {
+    const E = W.EDU_3D_ENGINE;
+    if (!E || !Array.isArray(E.MODELS)) return [];
+    const out = [];
+    const phrase = qObj.tokens.join(' ');
+    E.MODELS.forEach(function (m) {
+      const aliases = MODEL_ALIASES[m.model_id] || [];
+      let s = 0;
+      s += scoreText(m.name || '', qObj, { phrase: 110, word: 28, sub: 0, allMatch: 60 });
+      s += scoreText(m.desc || '', qObj, { phrase: 45, word: 8, sub: 0, allMatch: 20 });
+      const exactAliasHits = aliases.filter(function (a) {
+        if (phrase.length >= 3 && phrase.includes(a)) return true;
+        if (a.includes(' ')) return qObj.raw.includes(a);
+        return qObj.tokens.includes(a);
+      });
+      if (exactAliasHits.length) {
+        s += 60 + exactAliasHits.length * 30;
+      }
+      if (m.model_id === 'm3d_bjt_npn' && /\b(mosfet|cmos|nmos|pmos|jfet)\b/.test(qObj.raw) && !/\bbjt\b|\bnpn\b|\bpnp\b/.test(qObj.raw)) {
+        s = 0;
+      }
+      if (m.model_id === 'm3d_neural' && /\btransformer\b/.test(qObj.raw) && !/\b(ai|neural|deep|attention|llm|gpt|nlp)\b/.test(qObj.raw)) {
+        s = 0;
+      }
+      if (s >= 45) out.push({ model: m, score: s });
+    });
+    out.sort(function (a, b) { return b.score - a.score; });
+    return out.slice(0, 4);
+  }
+
+  function searchAll(query) {
+    const safeQuery = String(query == null ? '' : query).replace(/\0/g, '').trim().slice(0, MAX_QUERY_LEN);
+    const qObj = tokenize(safeQuery);
+    if (!qObj.tokens.length) {
+      return { query: safeQuery, qObj: qObj, topics: [], extras: [], slos: [], models: [], branches: [], totalHits: 0 };
+    }
+
+    const intel = getIntel();
+    const bd = typeof W.__v13BookData === 'function' ? W.__v13BookData() : (W.BOOK_DATA || {});
+    const meta = courseMetaMap();
+    const seenTopicKey = new Set();
+    const topics = [];
+
+    Object.keys(bd || {}).forEach(function (cid) {
+      const course = bd[cid];
+      if (!course || typeof course !== 'object') return;
+      const cm = meta[cid] || { id: cid, code: cid.toUpperCase(), name: cid.toUpperCase(), branch: 'General', sem: 0 };
+      Object.keys(course).forEach(function (uk) {
+        const ch = course[uk];
+        if (!ch || !Array.isArray(ch.sections)) return;
+        const unitIdx = Math.max(0, (parseInt(String(uk).replace(/\D/g, ''), 10) || 1) - 1);
+        const uTitle = ch.title || ('Unit ' + (unitIdx + 1));
+
+        ch.sections.forEach(function (sec, si) {
+          if (!sec || !sec.title) return;
+          const allHay = cm.code + ' ' + cm.name + ' ' + uTitle + ' ' + sec.title + ' ' + (sec.formula || '') + ' ' + (sec.body || '');
+          const ratio = tokenMatchRatio(allHay, qObj);
+          const titleRatio = tokenMatchRatio(cm.name + ' ' + uTitle + ' ' + sec.title, qObj);
+          if (qObj.tokens.length === 2 && ratio < 0.99 && titleRatio < 0.99) return;
+          if (qObj.tokens.length >= 3 && ratio < 0.67 && titleRatio < 0.67) return;
+
+          let s = 0;
+          s += scoreText(sec.title, qObj, { phrase: 140, word: 38, sub: 8, allMatch: 80 });
+          s += scoreText(cm.code + ' ' + cm.name, qObj, { phrase: 110, word: 28, sub: 5, allMatch: 55 });
+          s += scoreText(uTitle, qObj, { phrase: 55, word: 14, sub: 4, allMatch: 25 });
+          s += scoreText(sec.formula || '', qObj, { phrase: 50, word: 14, sub: 4, allMatch: 15 });
+          s += scoreText(sec.body || '', qObj, { phrase: 38, word: 7, sub: 1, allMatch: 20 });
+          s += scoreText((sec.steps || []).join(' '), qObj, { phrase: 24, word: 5, sub: 1, allMatch: 8 });
+          s += scoreText(sec.example || '', qObj, { phrase: 18, word: 4, sub: 1, allMatch: 6 });
+          if (sec.svgRaw) s += 8;
+          if (sec.v11) s += 10;
+          if (W.TEXTBOOK_CHAPTERS && W.TEXTBOOK_CHAPTERS[cid] && W.TEXTBOOK_CHAPTERS[cid][uk]) s += 20;
+
+          // Silently apply learned user feedback & branch affinity boost/demote
+          const fbBoost = Number(intel.topicBoost[cid + ':' + uk] || 0);
+          s += Math.max(-45, Math.min(35, fbBoost * 10));
+          if (intel.branchScore[cm.branch]) {
+            s += Math.min(10, intel.branchScore[cm.branch] * 1.2);
+          }
+
+          if (s >= 28 && ratio > 0) {
+            const key = cid + ':' + uk + ':' + si;
+            if (!seenTopicKey.has(key)) {
+              seenTopicKey.add(key);
+              topics.push({
+                kind: 'topic',
+                sid: cid,
+                code: cm.code,
+                courseName: cm.name,
+                branch: cm.branch,
+                sem: cm.sem,
+                uk: uk,
+                unitIdx: unitIdx,
+                unitTitle: uTitle,
+                si: si,
+                sec: sec,
+                ch: ch,
+                score: s
+              });
+            }
+          }
+        });
+      });
+    });
+    topics.sort(function (a, b) { return b.score - a.score; });
+
+    const extras = [];
+    const tx = W.TEXTBOOK_EXTRAS || {};
+    Object.keys(tx).forEach(function (cid) {
+      const cm = meta[cid] || { id: cid, code: cid.toUpperCase(), name: cid.toUpperCase(), branch: 'General', sem: 0 };
+      Object.keys(tx[cid] || {}).forEach(function (uk) {
+        const entry = tx[cid][uk];
+        const unitIdx = Math.max(0, (parseInt(String(uk).replace(/\D/g, ''), 10) || 1) - 1);
+        (entry.topics || []).forEach(function (tp) {
+          const exHay = cm.code + ' ' + cm.name + ' ' + (tp.t || '') + ' ' + (tp.d || '') + ' ' + (tp.f || '');
+          const exRatio = tokenMatchRatio(exHay, qObj);
+          if (qObj.tokens.length >= 2 && exRatio < 0.5) return;
+          let s = 0;
+          s += scoreText(tp.t || '', qObj, { phrase: 100, word: 28, sub: 8, allMatch: 40 });
+          s += scoreText(tp.d || '', qObj, { phrase: 35, word: 7, sub: 2, allMatch: 12 });
+          s += scoreText(tp.f || '', qObj, { phrase: 40, word: 10, sub: 3, allMatch: 10 });
+          s += scoreText(cm.code + ' ' + cm.name, qObj, { phrase: 40, word: 10, sub: 3, allMatch: 12 });
+          if (s >= 28 && exRatio > 0) {
+            extras.push({
+              kind: 'extra',
+              sid: cid,
+              code: cm.code,
+              courseName: cm.name,
+              branch: cm.branch,
+              uk: uk,
+              unitIdx: unitIdx,
+              ref: entry.ref || 'Standard Textbook',
+              topic: tp,
+              score: s
+            });
+          }
+        });
+      });
+    });
+    extras.sort(function (a, b) { return b.score - a.score; });
+
+    const slos = [];
+    const syl = W.V11_OFFICIAL_SYLLABUS || {};
+    Object.keys(syl).forEach(function (cid) {
+      const co = syl[cid];
+      if (!co || !co.units) return;
+      const cm = meta[cid] || { id: cid, code: co.code || cid.toUpperCase(), name: co.name || cid.toUpperCase(), branch: 'EC' };
+      Object.keys(co.units).forEach(function (uk) {
+        const u = co.units[uk];
+        const unitIdx = Math.max(0, (parseInt(String(uk).replace(/\D/g, ''), 10) || 1) - 1);
+        (u.slos || []).forEach(function (sl) {
+          const text = typeof sl === 'string' ? sl : (sl.text || sl.t || sl.title || '');
+          const code = typeof sl === 'string' ? '' : (sl.code || sl.id || '');
+          const slRatio = tokenMatchRatio(text + ' ' + code, qObj);
+          if (qObj.tokens.length >= 2 && slRatio < 0.5) return;
+          const s = scoreText(text + ' ' + code, qObj, { phrase: 80, word: 22, sub: 6, allMatch: 30 });
+          if (s >= 28 && slRatio > 0) {
+            slos.push({
+              kind: 'slo',
+              sid: cid,
+              code: cm.code,
+              courseName: cm.name,
+              branch: cm.branch,
+              uk: uk,
+              unitIdx: unitIdx,
+              sloCode: code,
+              text: text,
+              score: s
+            });
+          }
+        });
+      });
+    });
+    slos.sort(function (a, b) { return b.score - a.score; });
+
+    const models = searchModels(qObj);
+    const branchSet = new Set();
+    topics.forEach(function (t) { branchSet.add(t.branch); });
+    extras.forEach(function (t) { branchSet.add(t.branch); });
+    slos.forEach(function (t) { branchSet.add(t.branch); });
+
+    return {
+      query: String(query || '').trim(),
+      qObj: qObj,
+      topics: topics,
+      extras: extras.slice(0, 12),
+      slos: slos.slice(0, 12),
+      models: models,
+      branches: Array.from(branchSet),
+      totalHits: topics.length + extras.length + slos.length + models.length
+    };
+  }
+
+  /* ---------------- Passive Telemetry & Implicit Feedback ---------------- */
+  let lastSearchTs = 0;
+  let lastSearchQ = '';
+  let lastDwellStart = 0;
+  let lastDwellQ = '';
+  let lastDwellSid = '';
+  let lastDwellBranch = '';
+
+  function flushDwell() {
+    if (!lastDwellStart || !lastDwellQ) return;
+    const secs = Math.round((Date.now() - lastDwellStart) / 1000);
+    lastDwellStart = 0;
+    if (secs >= 20 && secs < 1800) {
+      const intel = getIntel();
+      intel.events.unshift({ type: 'dwell', q: lastDwellQ, sid: lastDwellSid, branch: lastDwellBranch, val: secs, ts: Date.now() });
+      if (lastDwellSid) intel.topicBoost[lastDwellSid] = (intel.topicBoost[lastDwellSid] || 0) + 0.5;
+      saveIntel(intel);
+    }
+  }
+
+  function recordSearch(res) {
+    if (!res || !res.query || res.query.length < 2) return;
+    const now = Date.now();
+    const hour = new Date(now).getHours();
+    const primary = res.topics[0] || null;
+    const hasSvg = !!(primary && (primary.sec.svgRaw || primary.sec.svg));
+    const has3d = res.models.length > 0;
+    const reformulated = !!(lastSearchQ && lastSearchQ.toLowerCase() !== res.query.toLowerCase() && (now - lastSearchTs) < 60000);
+
+    const intel = getIntel();
+    // Deduplicate immediate duplicate re-renders of the exact same search from lazy branch reload
+    const head = intel.searches[0];
+    if (head && head.q.toLowerCase() === res.query.toLowerCase() && (now - head.ts) < 15000) {
+      head.hits = res.totalHits;
+      head.branches = res.branches;
+      head.topSid = primary ? primary.sid : '';
+      head.topUk = primary ? primary.uk : '';
+      head.topTitle = primary ? primary.sec.title : '';
+      head.hasSvg = hasSvg;
+      head.has3d = has3d;
+      saveIntel(intel);
+      return;
+    }
+
+    intel.searches.unshift({
+      q: res.query,
+      tokens: res.qObj.tokens,
+      ts: now,
+      hour: hour,
+      hits: res.totalHits,
+      branches: res.branches,
+      topSid: primary ? primary.sid : '',
+      topUk: primary ? primary.uk : '',
+      topTitle: primary ? primary.sec.title : '',
+      hasSvg: hasSvg,
+      has3d: has3d,
+      reformulatedFrom: reformulated ? lastSearchQ : ''
+    });
+
+    res.qObj.tokens.forEach(function (t) {
+      if (isSafeKey(t)) intel.keywordScore[t] = (Number(intel.keywordScore[t]) || 0) + 1;
+    });
+    res.branches.forEach(function (br) {
+      if (isSafeKey(br)) intel.branchScore[br] = (Number(intel.branchScore[br]) || 0) + 1;
+    });
+    saveIntel(intel);
+
+    // Silent auto-feedback gap detection (zero nagging!)
+    if (res.totalHits === 0) {
+      addGap('missing_topic', res.query, res.query, 'Returned 0 local matches — add topic coverage');
+    } else {
+      if (reformulated) {
+        addGap('reformulated', lastSearchQ, lastSearchQ, 'User quickly refined query to "' + res.query + '" — improve ranking/clarity');
+      }
+      if (!has3d && /\b(circuit|diode|motor|rectifier|amplifier|transistor|transformer|beam|engine|turbine|pump|cycle|wave|antenna|filter|sensor)\b/i.test(res.query)) {
+        addGap('needs_3d', res.query, res.query, 'Searched a physical/circuit topic without a mapped 3D simulation');
+      }
+    }
+
+    lastSearchTs = now;
+    lastSearchQ = res.query;
+    lastDwellStart = now;
+    lastDwellQ = res.query;
+    lastDwellSid = primary ? (primary.sid + ':' + primary.uk) : '';
+    lastDwellBranch = primary ? primary.branch : '';
+  }
+
+  function recordEvent(type, info) {
+    const intel = getIntel();
+    const d = info || {};
+    intel.events.unshift({
+      type: type,
+      q: d.q || STATE.query || '',
+      sid: d.sid || '',
+      branch: d.branch || '',
+      val: d.val || 1,
+      ts: Date.now()
+    });
+    if (d.sid && (type === 'open_book' || type === 'open_3d' || type === 'expand_qa')) {
+      intel.topicBoost[d.sid] = (intel.topicBoost[d.sid] || 0) + 1;
+    }
+    if (type === 'ask_ai' && (d.q || STATE.query)) {
+      addGap('needs_depth', d.q || STATE.query, d.q || STATE.query, 'User requested Live AI expansion — expand local textbook depth');
+    }
+    saveIntel(intel);
+  }
+
+  /* ---------------- Pattern Analysis Engine ---------------- */
+  function analyzePatterns() {
+    const intel = getIntel();
+    const fb = getFeedback();
+    const searches = intel.searches || [];
+    const events = intel.events || [];
+    const now = Date.now();
+
+    const uniqueQueries = new Set(searches.map(function (s) { return String(s.q || '').toLowerCase(); }));
+    const repeatCount = Math.max(0, searches.length - uniqueQueries.size);
+
+    // Top keywords
+    const kwRows = Object.keys(intel.keywordScore || {})
+      .map(function (k) { return { k: k, n: intel.keywordScore[k] }; })
+      .sort(function (a, b) { return b.n - a.n; })
+      .slice(0, 6);
+    const maxKw = kwRows.length ? kwRows[0].n : 1;
+
+    // Branch split
+    const brEntries = Object.keys(intel.branchScore || {})
+      .filter(function (b) { return b && b !== 'General'; })
+      .map(function (b) { return { b: b, n: intel.branchScore[b] }; })
+      .sort(function (a, b) { return b.n - a.n; })
+      .slice(0, 4);
+    const brTotal = brEntries.reduce(function (acc, x) { return acc + x.n; }, 0) || 1;
+
+    // Active study time window
+    let studyRhythm = 'No sessions yet';
+    if (searches.length) {
+      const buckets = { Morning: 0, Afternoon: 0, Evening: 0, Night: 0 };
+      searches.forEach(function (s) {
+        const h = typeof s.hour === 'number' ? s.hour : new Date(s.ts || now).getHours();
+        if (h >= 5 && h < 12) buckets.Morning++;
+        else if (h >= 12 && h < 17) buckets.Afternoon++;
+        else if (h >= 17 && h < 22) buckets.Evening++;
+        else buckets.Night++;
+      });
+      const topBucket = Object.keys(buckets).sort(function (a, b) { return buckets[b] - buckets[a]; })[0];
+      const windowLbl = {
+        Morning: 'Morning learner (05:00–12:00)',
+        Afternoon: 'Afternoon learner (12:00–17:00)',
+        Evening: 'Evening learner (17:00–22:00)',
+        Night: 'Night-owl learner (22:00–05:00)'
+      }[topBucket];
+      studyRhythm = windowLbl;
+    }
+
+    // Learning style inference from implicit actions
+    const countEv = function (t) { return events.filter(function (e) { return e.type === t; }).length; };
+    const c3d = countEv('open_3d');
+    const cBook = countEv('open_book');
+    const cQa = countEv('expand_qa');
+    const cAi = countEv('ask_ai');
+    const cCirc = searches.filter(function (s) { return s.hasSvg; }).length;
+    let style = 'Exploring';
+    if (searches.length >= 1) {
+      if (c3d > 0 && c3d >= cQa) style = '3D Visual Learner';
+      else if (cQa > 0 && cQa >= cBook) style = 'Exam Q&A Focused';
+      else if (cAi > 0) style = 'Deep-Dive Curious';
+      else if (cBook > 0) style = 'Structured Textbook Reader';
+      else if (cCirc >= Math.ceil(searches.length * 0.5)) style = 'Circuit & Diagram Focused';
+      else style = 'Concept Explorer';
+    }
+
+    // Feedback stats
+    const helpful = fb.entries.filter(function (e) { return e.rating > 0; }).length;
+    const needsMore = fb.entries.filter(function (e) { return e.rating < 0; }).length;
+    const zeroHit = searches.filter(function (s) { return s.hits === 0; }).length;
+    const reformulations = searches.filter(function (s) { return !!s.reformulatedFrom; }).length;
+
+    // Auto-detected future update backlog (sorted by frequency & recency)
+    const upgrades = Object.values(fb.gaps || {})
+      .sort(function (a, b) { return (b.count - a.count) || (b.lastTs - a.lastTs); })
+      .slice(0, 6);
+
+    return {
+      totalSearches: searches.length,
+      uniqueTopics: uniqueQueries.size,
+      repeatCount: repeatCount,
+      keywords: kwRows.map(function (x) { return { k: x.k, n: x.n, pct: Math.round((x.n / maxKw) * 100) }; }),
+      branches: brEntries.map(function (x) { return { b: x.b, n: x.n, pct: Math.round((x.n / brTotal) * 100) }; }),
+      studyRhythm: studyRhythm,
+      style: style,
+      helpful: helpful,
+      needsMore: needsMore,
+      zeroHit: zeroHit,
+      reformulations: reformulations,
+      upgrades: upgrades,
+      recentSearches: searches.slice(0, 5)
+    };
+  }
+
+  /* ---------------- Personalized Recommendation Engine ---------------- */
+  const COLD_START_BY_BRANCH = {
+    EC: [
+      { q: 'PN Junction Diode', tag: 'Electronics · Diagram + 3D' },
+      { q: 'Half-Wave Rectifier', tag: 'Electronics · Circuit + 3D' },
+      { q: 'CMOS Fabrication', tag: 'VLSI Design · Diagrams + 3D' },
+      { q: 'BJT CE Amplifier', tag: 'Analog Circuits · 3D Model' },
+      { q: '8051 Microcontroller', tag: 'Microcontrollers · 3D Model' },
+      { q: 'Optical Fiber', tag: 'Communications · Diagram + 3D' }
+    ],
+    EE: [
+      { q: 'Transformer', tag: 'Electrical Machines · Circuit + 3D' },
+      { q: 'Three-Phase Power', tag: 'Power Systems · Core Concept' },
+      { q: 'Half-Wave Rectifier', tag: 'Power Electronics · Circuit + 3D' },
+      { q: 'PN Junction Diode', tag: 'Semiconductors · Diagram + 3D' }
+    ],
+    ME: [
+      { q: 'Carnot Cycle', tag: 'Thermodynamics · Diagram' },
+      { q: 'Mohr Circle', tag: 'Mechanics · Diagram' },
+      { q: 'Simple Harmonic', tag: 'Physics · 3D Oscillator' },
+      { q: 'Transformer', tag: 'Electromagnetics · 3D Model' }
+    ],
+    CE: [
+      { q: 'Mohr Circle', tag: 'Soil & Mechanics · Diagram' },
+      { q: 'Limit State Method', tag: 'Structural Design' },
+      { q: 'Conjugate Beam', tag: 'Structural Analysis' },
+      { q: 'Vector Cross Product', tag: 'Engineering Maths · 3D' }
+    ],
+    CS: [
+      { q: 'Shannon Capacity', tag: 'Networking Core' },
+      { q: 'Cache Mapping', tag: 'Computer Architecture' },
+      { q: 'AVL Tree', tag: 'Data Structures' },
+      { q: 'K-Map', tag: 'Digital Logic · 3D Cube' }
+    ],
+    AI: [
+      { q: 'Neural Network', tag: 'Deep Learning · 3D Model' },
+      { q: 'A* Heuristic', tag: 'Search Algorithms' },
+      { q: 'Self-Attention', tag: 'Transformers' },
+      { q: 'Python Programming', tag: 'Programming Core' }
+    ]
+  };
+
+  function computeRecommendations() {
+    const intel = getIntel();
+    const activeBranch = (W.T4_CTX && W.T4_CTX.branch) || 'EC';
+    const searches = intel.searches || [];
+
+    if (!searches.length) {
+      const pool = COLD_START_BY_BRANCH[activeBranch] || COLD_START_BY_BRANCH.EC;
+      return {
+        personalized: false,
+        note: 'Starter picks — adapts automatically to your searches & feedback.',
+        items: pool.slice(0, 6).map(function (it) {
+          return { query: it.q, title: it.q, reason: it.tag, badge: areaName(activeBranch) };
+        })
+      };
+    }
+
+    const out = [];
+    const seen = new Set();
+    const searchedLow = new Set(searches.map(function (s) { return s.q.toLowerCase(); }));
+    const pushRec = function (query, title, reason, badge, score) {
+      const k = String(query || '').toLowerCase().trim();
+      if (!k || seen.has(k)) return;
+      seen.add(k);
+      out.push({ query: query, title: title || query, reason: reason, badge: badge || areaName(activeBranch), score: score || 0 });
+    };
+
+    // 1. Revisit topics searched multiple times (struggle / revision signal)
+    const freq = {};
+    searches.forEach(function (s) {
+      const k = s.q.toLowerCase();
+      freq[k] = (freq[k] || { q: s.q, n: 0, title: cleanTopicTitle(s.topTitle || s.q), br: (s.branches && s.branches[0]) || activeBranch });
+      freq[k].n += 1;
+    });
+    Object.values(freq).filter(function (x) { return x.n >= 2; })
+      .sort(function (a, b) { return b.n - a.n; })
+      .slice(0, 2)
+      .forEach(function (x) {
+        pushRec(x.q, x.title, 'Revisit · searched ' + x.n + '×', areaName(x.br), 95 + x.n);
+      });
+
+    // 2. Next logical topic in the user's most-engaged subject
+    const bd = typeof W.__v13BookData === 'function' ? W.__v13BookData() : (W.BOOK_DATA || {});
+    const meta = courseMetaMap();
+    const recentWithCourse = searches.find(function (s) { return s.topSid && s.topUk; });
+    if (recentWithCourse && bd[recentWithCourse.topSid]) {
+      const curNum = parseInt(String(recentWithCourse.topUk).replace(/\D/g, ''), 10) || 1;
+      const nextUk = 'u' + (curNum + 1);
+      const nextCh = bd[recentWithCourse.topSid][nextUk];
+      if (nextCh && nextCh.sections && nextCh.sections[0]) {
+        const cm = meta[recentWithCourse.topSid] || { name: 'Next Topic', branch: activeBranch };
+        const nt = cleanTopicTitle(nextCh.sections[0].title || nextCh.title || '');
+        pushRec(nt, nt, 'Next in ' + cleanCourseTitle(cm.name), areaName(cm.branch), 92);
+      }
+    }
+
+    // 3. Unexplored topics matching the student's strongest keywords & feedback boosts
+    const topKeywords = Object.keys(intel.keywordScore || {})
+      .sort(function (a, b) { return intel.keywordScore[b] - intel.keywordScore[a]; })
+      .slice(0, 4);
+    if (topKeywords.length) {
+      const topBr = Object.keys(intel.branchScore || {}).sort(function (a, b) { return intel.branchScore[b] - intel.branchScore[a]; })[0] || activeBranch;
+      const cands = [];
+      Object.keys(bd || {}).forEach(function (cid) {
+        const cm = meta[cid];
+        if (!cm) return;
+        Object.keys(bd[cid] || {}).forEach(function (uk) {
+          const ch = bd[cid][uk];
+          if (!ch || !Array.isArray(ch.sections)) return;
+          ch.sections.slice(0, 2).forEach(function (sec) {
+            const cleanT = cleanTopicTitle(sec.title || '');
+            if (!cleanT || searchedLow.has(cleanT.toLowerCase())) return;
+            const hay = (cleanT + ' ' + (sec.body || '').slice(0, 240)).toLowerCase();
+            let sc = 0;
+            let hitKw = '';
+            topKeywords.forEach(function (kw, idx) {
+              if (hay.includes(kw)) {
+                sc += (20 - idx * 3);
+                if (!hitKw) hitKw = kw;
+              }
+            });
+            if (cm.branch === topBr) sc += 8;
+            if (sec.svgRaw) sc += 6;
+            const boost = Number(intel.topicBoost[cid + ':' + uk] || 0);
+            if (boost < 0) sc -= 20;
+            if (sc >= 14) {
+              cands.push({ q: cleanT, title: cleanT, reason: 'Because you searched “' + hitKw + '”', badge: areaName(cm.branch), score: sc });
+            }
+          });
+        });
+      });
+      cands.sort(function (a, b) { return b.score - a.score; });
+      cands.slice(0, 3).forEach(function (c) { pushRec(c.q, c.title, c.reason, c.badge, c.score); });
+    }
+
+    // 4. Fill remaining slots with high-yield unexplored 3D/circuit picks
+    const branchPool = COLD_START_BY_BRANCH[activeBranch] || COLD_START_BY_BRANCH.EC;
+    branchPool.forEach(function (it) {
+      if (out.length < 6 && !searchedLow.has(it.q.toLowerCase())) {
+        pushRec(it.q, it.q, it.tag, areaName(activeBranch), 10);
+      }
+    });
+
+    return {
+      personalized: true,
+      note: 'Adapted from your ' + searches.length + ' search' + (searches.length === 1 ? '' : 'es') + ' & silent feedback — stored locally on this device.',
+      items: out.slice(0, 6)
+    };
+  }
+
+  /* ---------------- Studio state ---------------- */
+  const STATE = {
+    query: '',
+    results: null,
+    activeTopicIdx: 0,
+    activeModelId: '',
+    aiText: '',
+    aiSource: '',
+    aiLoading: false,
+    loadingAllBranches: false,
+    branchesLoaded: false,
+    fbGiven: {}   // { 'query|sid': { rating, tag } }
+  };
+
+  function buildCircuitHtml(query, primaryTopic) {
+    if (typeof W.V21_TOPIC !== 'function') return { html: '', has3dStage: false, hasSvg: false };
+    const ctx = primaryTopic
+      ? {
+          sid: primaryTopic.sid,
+          title: primaryTopic.sec.title || query,
+          body: (primaryTopic.sec.body || '') + ' ' + query,
+          formula: primaryTopic.sec.formula || ''
+        }
+      : { sid: '', title: query, body: query };
+    let v21Html = '';
+    try {
+      v21Html = W.V21_TOPIC(ctx) || '';
+      if (!v21Html && primaryTopic && query) {
+        v21Html = W.V21_TOPIC({ sid: primaryTopic.sid, title: query, body: query }) || '';
+      }
+    } catch (_) {
+      v21Html = '';
+    }
+    let primarySvg = '';
+    if (primaryTopic && primaryTopic.sec) {
+      if (primaryTopic.sec.svgRaw) {
+        primarySvg = '<figure class="ts-fig">' + sanitizeSvg(primaryTopic.sec.svgRaw) +
+          '<figcaption>' + esc(cleanTopicTitle(primaryTopic.sec.title)) + ' · ' + esc(cleanCourseTitle(primaryTopic.courseName)) + '</figcaption></figure>';
+      } else if (primaryTopic.sec.svg && W.V11_SVGS && W.V11_SVGS[primaryTopic.sec.svg]) {
+        primarySvg = '<figure class="ts-fig">' + sanitizeSvg(W.V11_SVGS[primaryTopic.sec.svg]) +
+          '<figcaption>' + esc(cleanTopicTitle(primaryTopic.sec.title)) + ' · ' + esc(cleanCourseTitle(primaryTopic.courseName)) + '</figcaption></figure>';
+      }
+    }
+    const combined = primarySvg + v21Html;
+    return {
+      html: combined,
+      hasPrimarySvg: !!primarySvg,
+      hasV21: !!v21Html,
+      has3dStage: v21Html.includes('v21-pane-3d') || v21Html.includes('v21-stage'),
+      hasSvg: !!primarySvg || v21Html.includes('<svg')
+    };
+  }
+
+  function collectQa(res, primary) {
+    const out = [];
+    const seen = new Set();
+    const push = function (q, a, m, srcLabel) {
+      const k = String(q || '').toLowerCase().trim().slice(0, 60);
+      if (!k || seen.has(k)) return;
+      seen.add(k);
+      out.push({ q: q, a: a, m: m || 0, src: srcLabel || '' });
+    };
+    if (primary && primary.ch && Array.isArray(primary.ch.qa)) {
+      primary.ch.qa.forEach(function (qa) {
+        const s = scoreText((qa.q || '') + ' ' + (qa.a || ''), res.qObj, { phrase: 20, word: 5, sub: 1, allMatch: 8 });
+        if (s > 0 || out.length < 4) push(qa.q, qa.a, qa.m, areaName(primary.branch));
+      });
+    }
+    res.topics.slice(1, 5).forEach(function (t) {
+      if (t.ch && Array.isArray(t.ch.qa)) {
+        t.ch.qa.slice(0, 2).forEach(function (qa) {
+          if (scoreText((qa.q || '') + ' ' + (qa.a || ''), res.qObj, { phrase: 18, word: 4, sub: 1, allMatch: 6 }) >= 4) {
+            push(qa.q, qa.a, qa.m, areaName(t.branch));
+          }
+        });
+      }
+    });
+    return out.slice(0, 8);
+  }
+
+  /* ---------------- Render Personalized Recommendations + Pattern Analytics ---------------- */
+  function renderIntelPanel(hostId) {
+    const host = document.getElementById(hostId || 'tsIntelHost');
+    if (!host) return;
+    const recs = computeRecommendations();
+    const pat = analyzePatterns();
+
+    const recCardsHtml = recs.items.map(function (it) {
+      const safeQ = safeAttrArg(it.query);
+      return '<button type="button" class="ts-rec-card" data-on-click="topicStudioPickRec(\'' + safeQ + '\',\'tsInlineResults\')">' +
+        '<span class="ts-rec-badge">' + esc(it.badge) + '</span>' +
+        '<b class="ts-rec-title">' + esc(it.title) + '</b>' +
+        '<span class="ts-rec-why">' + esc(it.reason) + '</span>' +
+      '</button>';
+    }).join('');
+
+    const kwHtml = pat.keywords.length
+      ? pat.keywords.map(function (x) {
+          return '<div class="ts-bar-row">' +
+            '<span class="ts-bar-lbl">' + esc(x.k) + '</span>' +
+            '<span class="ts-bar-track"><span class="ts-bar-fill" style="width:' + x.pct + '%"></span></span>' +
+            '<span class="ts-bar-val">' + x.n + '×</span>' +
+          '</div>';
+        }).join('')
+      : '<p class="ts-muted">Search a few topics to see your top keywords and focus trends.</p>';
+
+    const brHtml = pat.branches.length
+      ? '<div class="ts-br-chips">' + pat.branches.map(function (x) {
+          return '<span class="ts-br-chip"><strong>' + esc(areaName(x.b)) + '</strong> ' + x.pct + '%</span>';
+        }).join('') + '</div>'
+      : '';
+
+    const upgradesHtml = pat.upgrades.length
+      ? '<ul class="ts-upg-list">' + pat.upgrades.map(function (u) {
+          const typeLabel = {
+            missing_topic: 'Missing Topic',
+            needs_3d: 'Needs 3D Sim',
+            needs_depth: 'Needs More Depth',
+            needs_circuit: 'Needs Circuit',
+            wrong_match: 'Fix Ranking',
+            reformulated: 'Query Refined',
+            user_flag: 'User Pulse'
+          }[u.type] || 'Update Idea';
+          return '<li><span class="ts-upg-tag">' + esc(typeLabel) + '</span> ' +
+            '<strong>' + esc(u.label) + '</strong>' +
+            '<span class="ts-upg-meta">(' + u.count + '× · ' + esc(u.reason || 'queued') + ')</span></li>';
+        }).join('') + '</ul>'
+      : '<p class="ts-muted">No gaps detected yet. As you search, reformulate queries, or leave optional 1-tap feedback, future update priorities appear here automatically — with zero popups.</p>';
+
+    host.innerHTML =
+      '<div class="ts-intel-wrap">' +
+        '<section class="ts-intel-sec">' +
+          '<div class="ts-intel-hd">' +
+            '<h3>✨ Recommended For You</h3>' +
+            '<span class="ts-intel-sub">' + esc(recs.note) + '</span>' +
+          '</div>' +
+          '<div class="ts-rec-grid">' + recCardsHtml + '</div>' +
+        '</section>' +
+
+        '<div class="ts-intel-grid2">' +
+          '<section class="ts-intel-card">' +
+            '<div class="ts-intel-hd"><h3>📊 Your Search Patterns</h3><span class="ts-badge">' + esc(pat.style) + '</span></div>' +
+            '<div class="ts-stat-strip">' +
+              '<div><b>' + pat.totalSearches + '</b><span>Searches</span></div>' +
+              '<div><b>' + pat.uniqueTopics + '</b><span>Unique</span></div>' +
+              '<div><b>' + pat.repeatCount + '</b><span>Revisits</span></div>' +
+              '<div><b>' + (pat.helpful + pat.needsMore) + '</b><span>Pulses</span></div>' +
+            '</div>' +
+            '<div class="ts-subhd">Top Searched Keywords</div>' +
+            kwHtml +
+            (brHtml ? '<div class="ts-subhd">Subject Areas</div>' + brHtml : '') +
+            '<div class="ts-rhythm">🕒 ' + esc(pat.studyRhythm) + '</div>' +
+          '</section>' +
+
+          '<section class="ts-intel-card">' +
+            '<div class="ts-intel-hd"><h3>🔄 Auto-Feedback &amp; Future Update Queue</h3><span class="ts-tag-muted">Private · Local</span></div>' +
+            '<div class="ts-fb-summary">' +
+              '<span>👍 <strong>' + pat.helpful + '</strong> helpful</span>' +
+              '<span>👎 <strong>' + pat.needsMore + '</strong> flagged</span>' +
+              '<span>🕳️ <strong>' + pat.zeroHit + '</strong> 0-hit gaps</span>' +
+              '<span>↻ <strong>' + pat.reformulations + '</strong> refined</span>' +
+            '</div>' +
+            upgradesHtml +
+            '<div class="ts-intel-foot">' +
+              '<button type="button" class="btn btn-sm" data-on-click="topicStudioExportFeedback()">↓ Export Update Log (JSON)</button>' +
+              '<button type="button" class="btn btn-sm" data-on-click="topicStudioResetIntel()">↺ Reset Local Data</button>' +
+            '</div>' +
+            '<p class="ts-priv-note">Quietly learns from your searches &amp; optional 1-tap pulses — never interrupts with popups and never sends data off your device.</p>' +
+          '</section>' +
+        '</div>' +
+      '</div>';
+  }
+
+  /* ---------------- Render the 5-step Universal Topic Studio Results ---------------- */
+  function renderStudioBody(targetId) {
+    const box = document.getElementById(targetId);
+    if (!box) return;
+    const res = STATE.results;
+    const intelHost = document.getElementById('tsIntelHost');
+
+    if (!res || !res.query) {
+      box.innerHTML = '';
+      if (intelHost && targetId === 'tsInlineResults') {
+        intelHost.style.display = 'block';
+        renderIntelPanel('tsIntelHost');
+      }
+      return;
+    }
+
+    // Keep landing screen clean: show results prominently, refresh compact insights right underneath
+    if (intelHost && targetId === 'tsInlineResults') {
+      intelHost.style.display = 'block';
+      renderIntelPanel('tsIntelHost');
+    }
+
+    if (!res.totalHits && !STATE.aiText) {
+      const loadingNote = STATE.loadingAllBranches
+        ? '<p class="ts-muted">Searching more topics right now…</p>'
+        : '';
+      box.innerHTML = '<div class="ts-card ts-empty">' +
+        '<h3>No exact local match found for “' + esc(res.query) + '”</h3>' +
+        loadingNote +
+        '<p class="ts-p">This gap has been quietly logged to your Future Update Queue so we know what to add next. You can expand right now with Live AI.</p>' +
+        '<div class="ts-actions" style="justify-content:center">' +
+          '<button type="button" class="btn btn-primary" data-on-click="topicStudioAskAi(\'' + esc(targetId) + '\')">🤖 Explain with Live AI</button>' +
+          '<button type="button" class="btn" data-on-click="topicStudioClear(\'' + esc(targetId) + '\')">Clear Search</button>' +
+        '</div>' +
+      '</div>';
+      try { if (typeof W.__tsProAfterRender === 'function') W.__tsProAfterRender(res.query, targetId); } catch (_) {}
+      return;
+    }
+
+    const primary = res.topics[STATE.activeTopicIdx] || res.topics[0] || null;
+    const know = typeof W._aiFindKnowledge === 'function' ? W._aiFindKnowledge(primary ? primary.sec.title : res.query) : null;
+    const circuit = buildCircuitHtml(res.query, primary);
+    const has3dModels = res.models.length > 0;
+    const activeModel = has3dModels
+      ? (res.models.find(function (x) { return x.model.model_id === STATE.activeModelId; }) || res.models[0]).model
+      : null;
+    const qas = collectQa(res, primary);
+    const stageId = 'ts3dStage_' + targetId.replace(/[^a-zA-Z0-9_]/g, '');
+
+    const switchPills = res.topics.slice(0, 8).map(function (t, i) {
+      const active = i === STATE.activeTopicIdx;
+      return '<button type="button" class="ts-pill ' + (active ? 'active' : '') + '" data-on-click="topicStudioPickTopic(' + i + ',\'' + esc(targetId) + '\')">' +
+        '<span class="ts-pill-code">' + esc(areaName(t.branch)) + '</span> · ' +
+        esc(cleanTopicTitle(t.sec.title || '').slice(0, 42)) +
+      '</button>';
+    }).join('');
+
+    const step1Html =
+      '<div class="ts-step">' +
+        '<div class="ts-step-hd"><span class="ts-step-num">1</span><h3>What It Is &amp; Everyday Intuition</h3></div>' +
+        (primary && primary.sec.why
+          ? '<div class="ts-callout"><strong>Why it matters:</strong> ' + fmtInline(primary.sec.why) + '</div>'
+          : (know && know.analogy
+              ? '<div class="ts-callout"><strong>Everyday intuition:</strong> ' + esc(know.analogy) + '</div>'
+              : '')) +
+        (primary && Array.isArray(primary.sec.slos) && primary.sec.slos.length
+          ? '<div class="ts-badges"><span class="ts-badge">' + esc(areaName(primary.branch)) + '</span></div>'
+          : '') +
+        (primary && primary.ch && primary.ch.hook
+          ? '<p class="ts-p ts-hook">' + fmtInline(primary.ch.hook) + '</p>'
+          : '') +
+      '</div>';
+
+    const extraTablesHtml = (primary && Array.isArray(primary.sec.tables))
+      ? primary.sec.tables.map(function (tb) {
+          return (tb && tb.title ? '<div class="ts-subhd">' + esc(sanitizeProse(tb.title)) + '</div>' : '') + tblHtml(tb.rows || tb);
+        }).join('')
+      : '';
+    const symHtml = (primary && Array.isArray(primary.sec.symbols) && primary.sec.symbols.length)
+      ? '<div class="ts-subhd">Symbol Definitions</div>' + tblHtml([['Symbol', 'Meaning', 'Unit']].concat(primary.sec.symbols))
+      : '';
+    const matchingExtrasHtml = res.extras.length
+      ? '<div class="ts-subhd">📚 Further Reading &amp; Companion Concepts</div>' +
+        '<div class="ts-extras-grid">' + res.extras.slice(0, 6).map(function (e) {
+          return '<div class="ts-extra-card">' +
+            '<div class="ts-extra-meta">' + esc(areaName(e.branch)) + ' · ' + esc(sanitizeProse(e.ref)) + '</div>' +
+            '<div class="ts-extra-t">' + esc(sanitizeProse(e.topic.t)) + '</div>' +
+            '<div class="ts-extra-d">' + esc(sanitizeProse(e.topic.d)) + '</div>' +
+            (e.topic.f ? '<div class="ts-formula-sm">' + fmtInline(e.topic.f) + '</div>' : '') +
+          '</div>';
+        }).join('') + '</div>'
+      : '';
+
+    const step2Html =
+      '<div class="ts-step">' +
+        '<div class="ts-step-hd"><span class="ts-step-num">2</span><h3>Complete Step-by-Step Explanation</h3></div>' +
+        (primary
+          ? bodyToHtml(primary.sec.body || '') +
+            (Array.isArray(primary.sec.steps) && primary.sec.steps.length
+              ? '<div class="ts-subhd">Step-by-Step Working / Procedure</div><ol class="ts-list">' +
+                primary.sec.steps.map(function (st) { return '<li>' + fmtInline(st) + '</li>'; }).join('') + '</ol>'
+              : '') +
+            (primary.sec.formula
+              ? '<div class="ts-formula"><span class="ts-formula-lbl">Key Formula</span><code>' + fmtInline(primary.sec.formula) + '</code></div>'
+              : '') +
+            symHtml +
+            (primary.sec.table ? tblHtml(primary.sec.table) : '') +
+            extraTablesHtml +
+            (primary.sec.code ? '<pre class="ts-code">' + esc(sanitizeProse(primary.sec.code)) + '</pre>' : '') +
+            (primary.sec.example
+              ? '<div class="ts-example"><div class="ts-subhd">✏️ Worked Example (Step-by-Step)</div>' + bodyToHtml(primary.sec.example) + '</div>'
+              : '') +
+            (primary.sec.mistake
+              ? '<div class="ts-warn"><strong>⚠️ Common Mistake to Avoid:</strong> ' + fmtInline(primary.sec.mistake) + '</div>'
+              : (primary.sec.tip ? '<div class="ts-warn"><strong>💡 Quick Tip:</strong> ' + fmtInline(primary.sec.tip) + '</div>' : ''))
+          : (know && know.parts
+              ? '<ul class="ts-list">' + know.parts.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul>' +
+                (know.trick ? '<div class="ts-warn"><strong>💡 Key Trick:</strong> ' + esc(know.trick) + '</div>' : '')
+              : '<p class="ts-p">No deep lesson section matched directly. Review related concepts &amp; companion topics below, or expand with Live AI.</p>')) +
+        matchingExtrasHtml +
+      '</div>';
+
+    const asciiFallback = (!circuit.hasSvg && know && know.ascii)
+      ? '<div class="ts-subhd">Block / Schematic Sketch</div><pre class="ts-code ts-ascii">' + esc(know.ascii) + '</pre>'
+      : '';
+    const step3Html =
+      '<div class="ts-step">' +
+        '<div class="ts-step-hd"><span class="ts-step-num">3</span><h3>Circuit Schematic, Diagrams &amp; Interactive Analysis</h3>' +
+        (circuit.hasSvg ? '<span class="ts-tag-ok">Circuit / Diagram Available</span>' : '<span class="ts-tag-muted">Concept / Theory Topic</span>') +
+        '</div>' +
+        (circuit.html
+          ? '<div class="ts-circuit-host">' + circuit.html + '</div>'
+          : (asciiFallback || '<div class="ts-none">No circuit schematic applies directly to “' + esc(sanitizeProse(res.query)) + '” — keeping results accurate with zero unrelated diagrams.</div>')) +
+      '</div>';
+
+    const modelTabs = res.models.length > 1
+      ? '<div class="ts-pill-row">' + res.models.map(function (entry) {
+          const m = entry.model;
+          const act = activeModel && activeModel.model_id === m.model_id;
+          return '<button type="button" class="ts-pill ' + (act ? 'active' : '') + '" data-on-click="topicStudioPickModel(\'' + esc(m.model_id) + '\',\'' + esc(targetId) + '\')">🧊 ' + esc(m.name) + '</button>';
+        }).join('') + '</div>'
+      : '';
+    const previewHtml = activeModel && W.EDU_3D_ENGINE && typeof W.EDU_3D_ENGINE.buildPreviewCardHtml === 'function'
+      ? '<div id="' + esc(stageId) + '" class="ts-3d-host">' + W.EDU_3D_ENGINE.buildPreviewCardHtml(stageId, activeModel) + '</div>'
+      : '';
+    const step4Html =
+      '<div class="ts-step">' +
+        '<div class="ts-step-hd"><span class="ts-step-num">4</span><h3>Interactive 3D Circuit / Model Simulation</h3>' +
+        ((has3dModels || circuit.has3dStage) ? '<span class="ts-tag-ok">3D Available</span>' : '<span class="ts-tag-muted">No 3D Model Mapped</span>') +
+        '</div>' +
+        (has3dModels
+          ? modelTabs + previewHtml +
+            (circuit.has3dStage ? '<p class="ts-muted">Tip: A live interactive 3D circuit stage is also embedded in Step 3 above.</p>' : '')
+          : (circuit.has3dStage
+              ? '<div class="ts-none">Interactive 3D circuit view is rendered right inside <strong>Step 3</strong> above.</div>'
+              : '<div class="ts-none">No physical 3D simulation exists for “' + esc(sanitizeProse(res.query)) + '” yet — we never substitute an unrelated 3D model.</div>')) +
+      '</div>';
+
+    const qaHtml = qas.length
+      ? '<div class="ts-qa-list">' + qas.map(function (qa) {
+          return '<details class="ts-qa"><summary>' +
+            (qa.m ? '<span class="ts-mark">' + esc(qa.m) + 'M</span>' : '') +
+            '<span>' + fmtInline(qa.q) + '</span>' +
+            (qa.src ? '<span class="ts-qa-src">' + esc(sanitizeProse(qa.src)) + '</span>' : '') +
+          '</summary><div class="ts-qa-a">' + bodyToHtml(qa.a) + '</div></details>';
+        }).join('') + '</div>'
+      : '';
+
+    const checkHtml = (primary && Array.isArray(primary.sec.check) && primary.sec.check.length)
+      ? '<div class="ts-subhd">🧠 Quick Self-Check (tap to reveal)</div>' +
+        primary.sec.check.map(function (pair) {
+          return '<details class="ts-qa"><summary>' + fmtInline(pair[0]) + '</summary><div class="ts-qa-a">✓ ' + fmtInline(pair[1]) + '</div></details>';
+        }).join('')
+      : '';
+
+    const relatedTopicsHtml = res.topics.length > 1
+      ? '<div class="ts-subhd">Related Topics Found (' + res.topics.length + ' across ' + (res.branches.length || 1) + ' subject area' + (res.branches.length === 1 ? '' : 's') + ')</div>' +
+        '<div class="ts-rel-grid">' + res.topics.slice(0, 12).map(function (t, i) {
+          return '<button type="button" class="ts-rel-card" data-on-click="topicStudioPickTopic(' + i + ',\'' + esc(targetId) + '\')">' +
+            '<span class="ts-rel-code">' + esc(areaName(t.branch)) + (t.sec.svgRaw ? ' · SVG' : '') + '</span>' +
+            '<b>' + esc(cleanTopicTitle(t.sec.title)) + '</b>' +
+            '<span class="ts-rel-sub">' + esc(cleanCourseTitle(t.courseName)) + '</span>' +
+          '</button>';
+        }).join('') + '</div>'
+      : '';
+
+    const slosHtml = res.slos.length
+      ? '<div class="ts-subhd">🎯 Key Learning Objectives (' + res.slos.length + ')</div>' +
+        '<div class="ts-slo-list">' + res.slos.slice(0, 8).map(function (sl) {
+          const cleanSlo = sanitizeProse(String(sl.text || '').split(/STATE BOARD DIPLOMA/i)[0]).trim();
+          if (!cleanSlo) return '';
+          return '<button type="button" class="ts-slo-row" data-on-click="topicStudioSearch(\'' + safeAttrArg(cleanSlo.slice(0, 48)) + '\',\'' + safeAttrArg(targetId) + '\')">' +
+            '<span class="ts-badge">' + esc(areaName(sl.branch)) + '</span>' +
+            '<span>' + esc(cleanSlo) + '</span>' +
+          '</button>';
+        }).join('') + '</div>'
+      : '';
+
+    const aiBoxHtml = STATE.aiText || STATE.aiLoading
+      ? '<div class="ts-ai-box">' +
+          '<div class="ts-ai-hd"><span>🤖 Live AI Deep Explanation</span>' +
+          (STATE.aiSource ? '<span class="ts-badge">' + esc(STATE.aiSource) + '</span>' : '') + '</div>' +
+          (STATE.aiLoading
+            ? '<p class="ts-muted">Generating step-by-step deep explanation…</p>'
+            : '<div class="ts-ai-body">' + bodyToHtml(STATE.aiText) + '</div>') +
+        '</div>'
+      : '';
+
+    const step5Html =
+      '<div class="ts-step">' +
+        '<div class="ts-step-hd"><span class="ts-step-num">5</span><h3>Practice Q&amp;As, Self-Check &amp; Related Topics</h3></div>' +
+        qaHtml + checkHtml + relatedTopicsHtml + slosHtml +
+      '</div>';
+
+    // Quiet, non-blocking inline feedback pulse (zero popups!)
+    const fbKey = res.query.toLowerCase() + '|' + (primary ? primary.sid + ':' + primary.uk : '');
+    const fbState = STATE.fbGiven[fbKey] || null;
+    const pulseHtml = fbState
+      ? (fbState.rating > 0
+          ? '<div class="ts-pulse done"><span>✓ Saved — future recommendations will prioritize topics like this.</span></div>'
+          : '<div class="ts-pulse done"><span>✓ Quietly logged for future updates. Optional: what was missing?</span>' +
+            '<div class="ts-pulse-tags">' +
+              ['Needs 3D', 'More detail', 'Needs circuit', 'Wrong match'].map(function (tg) {
+                const act = fbState.tag === tg;
+                return '<button type="button" class="ts-chip ' + (act ? 'active' : '') + '" data-on-click="topicStudioPulseTag(\'' + esc(tg) + '\',\'' + esc(targetId) + '\')">' + esc(tg) + '</button>';
+              }).join('') +
+            '</div></div>')
+      : '<div class="ts-pulse">' +
+          '<span class="ts-muted">Optional silent pulse (never interrupts):</span>' +
+          '<div class="ts-pulse-btns">' +
+            '<button type="button" class="ts-pulse-btn" data-on-click="topicStudioPulse(1,\'' + esc(targetId) + '\')">👍 Helpful</button>' +
+            '<button type="button" class="ts-pulse-btn" data-on-click="topicStudioPulse(-1,\'' + esc(targetId) + '\')">👎 Needs more</button>' +
+          '</div>' +
+        '</div>';
+
+    const areaList = Array.from(new Set((res.branches || []).map(areaName)));
+
+    box.innerHTML =
+      '<div class="ts-result-shell">' +
+        '<div class="ts-res-head">' +
+          '<div>' +
+            '<div class="ts-eyebrow">Topic Studio · ' +
+              res.totalHits + ' match' + (res.totalHits === 1 ? '' : 'es') +
+              (areaList.length ? ' across ' + esc(areaList.join(', ')) : '') +
+              (STATE.loadingAllBranches ? ' · scanning more subjects…' : '') +
+            '</div>' +
+            '<h2 class="ts-res-title">' + esc(primary ? cleanTopicTitle(primary.sec.title) : res.query) + '</h2>' +
+            (primary
+              ? '<div class="ts-res-meta">' + esc(areaName(primary.branch)) + ' · ' + esc(cleanCourseTitle(primary.courseName)) + '</div>'
+              : '') +
+          '</div>' +
+          '<div class="ts-actions">' +
+            '<button type="button" class="btn btn-sm btn-soft" data-on-click="topicStudioAskAi(\'' + esc(targetId) + '\')">🤖 Expand with Live AI</button>' +
+            '<button type="button" class="btn btn-sm" data-on-click="topicStudioClear(\'' + esc(targetId) + '\')">✕ Clear</button>' +
+          '</div>' +
+        '</div>' +
+        (switchPills ? '<div class="ts-pill-row">' + switchPills + '</div>' : '') +
+        aiBoxHtml +
+        step1Html +
+        step2Html +
+        step3Html +
+        step4Html +
+        step5Html +
+        pulseHtml +
+      '</div>';
+
+    try { if (typeof W.v21Bind === 'function') W.v21Bind(box); } catch (_) {}
+    try { if (typeof W.v21FigBind === 'function') W.v21FigBind(box); } catch (_) {}
+    try { if (typeof W.v21SimBoot === 'function') W.v21SimBoot(box); } catch (_) {}
+    try { if (typeof W.v21Boot === 'function') W.v21Boot(); } catch (_) {}
+    try { if (typeof W.__tsProAfterRender === 'function') W.__tsProAfterRender(res.query, targetId); } catch (_) {}
+
+    if (activeModel && W.EDU_3D_ENGINE && typeof W.EDU_3D_ENGINE.mount === 'function') {
+      setTimeout(function () {
+        const el = document.getElementById(stageId);
+        if (!el) return;
+        try {
+          if (typeof W.document.createElement('canvas').getContext === 'function') {
+            W.EDU_3D_ENGINE.mount(stageId, activeModel.model_id);
+          }
+        } catch (_) {}
+      }, 30);
+    }
+  }
+
+  /* ---------------- Actions exposed via window (CSP-safe) ---------------- */
+  function ensureAllBranchesLoaded(callback) {
+    if (STATE.branchesLoaded || typeof W.__loadAllV19Branches !== 'function') return;
+    if (STATE.loadingAllBranches) return;
+    STATE.loadingAllBranches = true;
+    W.__loadAllV19Branches()
+      .then(function () {
+        STATE.branchesLoaded = true;
+        STATE.loadingAllBranches = false;
+        if (typeof callback === 'function') callback();
+      })
+      .catch(function () {
+        STATE.loadingAllBranches = false;
+      });
+  }
+
+  W.topicStudioSearch = function (query, targetId) {
+    const q = String(query == null ? '' : query).replace(/\0/g, '').trim().slice(0, MAX_QUERY_LEN);
+    const tid = targetId || 'tsInlineResults';
+    if (!q) { W.topicStudioClear(tid); return; }
+    flushDwell();
+    ['tsHomeInput', 'tsModalInput'].forEach(function (id) {
+      const inp = document.getElementById(id);
+      if (inp && inp.value !== q) inp.value = q;
+    });
+    STATE.query = q;
+    STATE.activeTopicIdx = 0;
+    STATE.activeModelId = '';
+    STATE.aiText = '';
+    STATE.aiSource = '';
+    STATE.aiLoading = false;
+    STATE.results = searchAll(q);
+    recordSearch(STATE.results);
+    renderStudioBody(tid);
+    ensureAllBranchesLoaded(function () {
+      if (STATE.query === q) {
+        STATE.results = searchAll(q);
+        recordSearch(STATE.results);
+        renderStudioBody(tid);
+      }
+    });
+  };
+
+  W.topicStudioRunFromInput = function (inputId, targetId) {
+    const inp = document.getElementById(inputId);
+    if (!inp) return;
+    W.topicStudioSearch(inp.value, targetId);
+  };
+
+  W.topicStudioPickRec = function (topic, targetId) {
+    recordEvent('rec_click', { q: topic });
+    W.topicStudioSearch(topic, targetId || 'tsInlineResults');
+  };
+
+  W.topicStudioQuick = function (topic, targetId) {
+    W.topicStudioSearch(topic, targetId || 'tsInlineResults');
+  };
+
+  W.topicStudioPickTopic = function (idx, targetId) {
+    const list = (STATE.results && STATE.results.topics) || [];
+    const n = Number(idx);
+    STATE.activeTopicIdx = Number.isFinite(n) && n >= 0 && n < list.length ? Math.floor(n) : 0;
+    const t = list[STATE.activeTopicIdx];
+    STATE.activeModelId = '';
+    if (t) recordEvent('view_topic', { q: STATE.query, sid: t.sid + ':' + t.uk, branch: t.branch });
+    renderStudioBody(targetId || 'tsInlineResults');
+  };
+
+  W.topicStudioPickModel = function (modelId, targetId) {
+    STATE.activeModelId = modelId || '';
+    const primary = STATE.results && STATE.results.topics[STATE.activeTopicIdx];
+    recordEvent('open_3d', { q: STATE.query, sid: primary ? primary.sid + ':' + primary.uk : '', branch: primary ? primary.branch : '' });
+    renderStudioBody(targetId || 'tsInlineResults');
+  };
+
+  W.topicStudioPulse = function (rating, targetId) {
+    const res = STATE.results;
+    if (!res || !res.query) return;
+    const primary = res.topics[STATE.activeTopicIdx] || res.topics[0] || null;
+    const sid = primary ? (primary.sid + ':' + primary.uk) : '';
+    const fbKey = res.query.toLowerCase() + '|' + sid;
+    const r = Number(rating) > 0 ? 1 : -1;
+    STATE.fbGiven[fbKey] = { rating: r, tag: '' };
+
+    const fb = getFeedback();
+    fb.entries.unshift({ q: res.query, sid: primary ? primary.sid : '', uk: primary ? primary.uk : '', title: primary ? primary.sec.title : res.query, rating: r, tag: '', implicit: false, ts: Date.now() });
+    saveFeedback(fb);
+
+    const intel = getIntel();
+    if (sid) intel.topicBoost[sid] = (intel.topicBoost[sid] || 0) + (r > 0 ? 1.5 : -1.5);
+    saveIntel(intel);
+
+    if (r < 0) addGap('user_flag', res.query, primary ? primary.sec.title : res.query, 'User tapped Needs more');
+    renderStudioBody(targetId || 'tsInlineResults');
+  };
+
+  W.topicStudioPulseTag = function (tag, targetId) {
+    const res = STATE.results;
+    if (!res || !res.query) return;
+    const cleanTag = ALLOWED_PULSE_TAGS.has(tag) ? tag : '';
+    if (!cleanTag) return;
+    const primary = res.topics[STATE.activeTopicIdx] || res.topics[0] || null;
+    const sid = primary ? (primary.sid + ':' + primary.uk) : '';
+    const fbKey = res.query.toLowerCase() + '|' + sid;
+    STATE.fbGiven[fbKey] = { rating: -1, tag: cleanTag };
+
+    const mapType = { 'Needs 3D': 'needs_3d', 'More detail': 'needs_depth', 'Needs circuit': 'needs_circuit', 'Wrong match': 'wrong_match' };
+    addGap(mapType[cleanTag] || 'user_flag', res.query, primary ? primary.sec.title : res.query, 'User feedback: ' + cleanTag);
+
+    const fb = getFeedback();
+    if (fb.entries[0] && fb.entries[0].q === res.query) {
+      fb.entries[0].tag = cleanTag;
+      saveFeedback(fb);
+    }
+    renderStudioBody(targetId || 'tsInlineResults');
+  };
+
+  W.topicStudioClear = function (targetId) {
+    flushDwell();
+    STATE.query = '';
+    STATE.results = null;
+    STATE.aiText = '';
+    STATE.aiSource = '';
+    STATE.aiLoading = false;
+    ['tsHomeInput', 'tsModalInput'].forEach(function (id) {
+      const inp = document.getElementById(id);
+      if (inp) inp.value = '';
+    });
+    renderStudioBody(targetId || 'tsInlineResults');
+  };
+
+  W.topicStudioToggleBook = function (show) {
+    const wrap = document.getElementById('bookLegacyWrap');
+    const studio = document.getElementById('tsHomeWidget');
+    if (!wrap) return;
+    const open = !!show;
+    wrap.classList.toggle('book-legacy-collapsed', !open);
+    if (studio) studio.style.display = open ? 'none' : '';
+  };
+
+  W.topicStudioOpenBook = function (sid, unitIdx, si) {
+    recordEvent('open_book', { q: STATE.query, sid: sid + ':u' + ((Number(unitIdx) || 0) + 1) });
+    W.topicStudioCloseModal();
+    W.topicStudioToggleBook(true);
+    if (typeof W.v14OpenTopic === 'function') W.v14OpenTopic(sid, unitIdx, si || 0);
+  };
+
+  W.topicStudioExportFeedback = function () {
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      intel: getIntel(),
+      feedback: getFeedback(),
+      summary: analyzePatterns()
+    };
+    const json = JSON.stringify(payload, null, 2);
+    try {
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'topic-studio-feedback-' + new Date().toISOString().slice(0, 10) + '.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
+      if (W.showToast) W.showToast('Update log JSON exported');
+    } catch (_) {
+      return payload;
+    }
+    return payload;
+  };
+
+  W.topicStudioResetIntel = function () {
+    try {
+      W.localStorage.removeItem(INTEL_KEY);
+      W.localStorage.removeItem(FEEDBACK_KEY);
+    } catch (_) {}
+    STATE.fbGiven = {};
+    renderIntelPanel('tsIntelHost');
+    if (W.showToast) W.showToast('Local search patterns & feedback cleared');
+  };
+
+  let _aiRevealTimer = null;
+  function cancelAiReveal() {
+    if (_aiRevealTimer) { clearInterval(_aiRevealTimer); _aiRevealTimer = null; }
+  }
+
+  W.topicStudioAskAi = async function (targetId) {
+    const tid = targetId || 'tsInlineResults';
+    const res = STATE.results;
+    const q = STATE.query || (res && res.query) || '';
+    if (!q) return;
+    cancelAiReveal();
+    const primary = res && res.topics && res.topics[STATE.activeTopicIdx];
+    recordEvent('ask_ai', { q: q, sid: primary ? primary.sid + ':' + primary.uk : '', branch: primary ? primary.branch : '' });
+
+    const sys = [
+      'You are an expert engineering and science tutor.',
+      'Explain the user topic step-by-step like a clear textbook: (1) Definition & everyday intuition, (2) Construction / block diagram explanation, (3) Working principle step-by-step, (4) Key equations with SI units, (5) One solved numerical example, (6) Common mistakes & 2 quick review questions.',
+      primary ? ('Reference context: ' + cleanCourseTitle(primary.courseName) + ' — ' + cleanTopicTitle(primary.sec.title) + '\n' + String(primary.sec.body || '').slice(0, 900)) : ''
+    ].filter(Boolean).join('\n');
+
+    if (typeof W.v13CallFreeOnlineAi !== 'function') {
+      if (typeof W.openAiDrawer === 'function') W.openAiDrawer('Explain "' + q + '" step by step with diagram notes, equations & worked example.', primary ? primary.sid : undefined);
+      return;
+    }
+    STATE.aiLoading = true;
+    STATE.aiText = '';
+    renderStudioBody(tid);
+    let fullText = '';
+    try {
+      const reply = await W.v13CallFreeOnlineAi(sys, 'Explain "' + q + '" step by step with full details.', []);
+      STATE.aiLoading = false;
+      fullText = (reply && reply.text) ? String(reply.text) : 'No response returned. Open the Study AI Drawer to configure a provider.';
+      STATE.aiSource = (reply && reply.provider) ? reply.provider : 'Live AI';
+    } catch (_) {
+      STATE.aiLoading = false;
+      fullText = 'Live AI is unavailable right now (offline or API key not configured). All matched textbook explanations, SVG diagrams, and 3D models above work offline!';
+      STATE.aiSource = 'Offline Notice';
+    }
+    const reduced = W.matchMedia && W.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced || fullText.length < 80 || typeof setInterval !== 'function') {
+      STATE.aiText = fullText;
+      renderStudioBody(tid);
+      return;
+    }
+    const words = fullText.split(/(\s+)/);
+    const step = Math.max(4, Math.ceil(words.length / 18));
+    let idx = step;
+    STATE.aiText = words.slice(0, idx).join('');
+    renderStudioBody(tid);
+    _aiRevealTimer = setInterval(function () {
+      if (STATE.query !== q) { cancelAiReveal(); return; }
+      idx = Math.min(words.length, idx + step);
+      STATE.aiText = words.slice(0, idx).join('');
+      renderStudioBody(tid);
+      if (idx >= words.length) cancelAiReveal();
+    }, 32);
+  };
+
+  /* ---------------- Full-screen Modal Studio (reachable from any tab / Ctrl+K) ---------------- */
+  let modalEl = null;
+  function ensureStudioModal() {
+    if (modalEl && document.body.contains(modalEl)) return modalEl;
+    modalEl = document.createElement('div');
+    modalEl.id = 'topicStudioModal';
+    modalEl.className = 'ts-modal';
+    modalEl.innerHTML =
+      '<div class="ts-modal-backdrop" data-on-click="topicStudioCloseModal()"></div>' +
+      '<div class="ts-modal-dialog" role="dialog" aria-modal="true" aria-label="Topic Studio">' +
+        '<div class="ts-modal-top">' +
+          '<span class="ts-modal-logo">⚡ Topic Studio</span>' +
+          '<button type="button" class="btn btn-sm" data-on-click="topicStudioCloseModal()" aria-label="Close Topic Studio">✕ Close</button>' +
+        '</div>' +
+        '<div class="ts-search-bar">' +
+          '<span class="ts-search-ic">🔎</span>' +
+          '<input id="tsModalInput" type="search" maxlength="200" autocomplete="off" placeholder="Search ANY topic — step-by-step explanation, circuit &amp; 3D simulation…" data-on-enter="topicStudioRunFromInput(\'tsModalInput\',\'tsModalResults\')">' +
+          '<button type="button" class="btn btn-primary" data-on-click="topicStudioRunFromInput(\'tsModalInput\',\'tsModalResults\')">Explain →</button>' +
+        '</div>' +
+        '<div id="tsModalResults" class="ts-modal-results"></div>' +
+      '</div>';
+    document.body.appendChild(modalEl);
+    return modalEl;
+  }
+
+  W.openTopicStudio = function (prefill) {
+    ensureStudioModal();
+    if (typeof W.v14CloseSearch === 'function') W.v14CloseSearch();
+    modalEl.classList.add('open');
+    const inp = document.getElementById('tsModalInput');
+    if (inp) {
+      inp.value = prefill || STATE.query || '';
+      setTimeout(function () { try { inp.focus(); } catch (_) {} }, 40);
+    }
+    if (prefill && String(prefill).trim()) {
+      W.topicStudioSearch(prefill, 'tsModalResults');
+    } else if (STATE.results) {
+      renderStudioBody('tsModalResults');
+    }
+  };
+
+  W.topicStudioCloseModal = function () {
+    flushDwell();
+    if (modalEl) modalEl.classList.remove('open');
+  };
+
+  /* ---------------- Mount Ultra-Clean Search-First Landing on #tab-book ---------------- */
+  function mountHomeStudioBar() {
+    const bookTab = document.getElementById('tab-book');
+    if (bookTab && !document.getElementById('tsHomeWidget')) {
+      const widget = document.createElement('section');
+      widget.id = 'tsHomeWidget';
+      widget.className = 'ts-home-widget ts-minimal-hero';
+      widget.innerHTML =
+        '<div class="ts-search-hero">' +
+          '<button type="button" class="ts-hero-brand ts-simple-brand" data-on-click="topicStudioClear(\'tsInlineResults\')">Topic Studio</button>' +
+          '<p class="ts-hero-sub">Search any engineering or science topic — explanation, circuit diagram &amp; 3D simulation.</p>' +
+          '<div class="ts-search-bar ts-search-bar-lg">' +
+            '<span class="ts-search-ic">🔎</span>' +
+            '<input id="tsHomeInput" type="search" maxlength="200" autocomplete="off" placeholder="Search any topic…" data-on-enter="topicStudioRunFromInput(\'tsHomeInput\',\'tsInlineResults\')">' +
+            '<button type="button" class="btn btn-primary" data-on-click="topicStudioRunFromInput(\'tsHomeInput\',\'tsInlineResults\')">Search →</button>' +
+          '</div>' +
+        '</div>' +
+        '<div id="tsInlineResults" class="ts-inline-results"></div>' +
+        '<div id="tsIntelHost" class="ts-intel-host"></div>';
+
+      bookTab.insertBefore(widget, bookTab.firstChild);
+      if (STATE.results && STATE.query) {
+        const inp = document.getElementById('tsHomeInput');
+        if (inp) inp.value = STATE.query;
+        renderStudioBody('tsInlineResults');
+      } else {
+        renderIntelPanel('tsIntelHost');
+      }
+    }
+
+    const tbActions = document.querySelector('.topbar-actions');
+    if (tbActions && !document.getElementById('btnOpenTopicStudio')) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'btnOpenTopicStudio';
+      btn.className = 'btn btn-primary btn-sm';
+      btn.setAttribute('data-on-click', "openTopicStudio('')");
+      btn.title = 'Search ANY topic for step-by-step explanation, circuit diagram & 3D simulation';
+      btn.textContent = '⚡ Topic Studio';
+      tbActions.insertBefore(btn, tbActions.firstChild);
+    }
+  }
+
+  // Automatically reveal the full book reader when a specific unit is opened programmatically or from a link
+  if (typeof W.selectBookUnit === 'function' && !W.selectBookUnit._tsWrap) {
+    const _origSelect = W.selectBookUnit;
+    W.selectBookUnit = function () {
+      W.topicStudioToggleBook(true);
+      return _origSelect.apply(this, arguments);
+    };
+    W.selectBookUnit._tsWrap = true;
+  }
+
+  // Expose pure inspection hooks for tests & diagnostics
+  W.__topicStudioSearchAll = searchAll;
+  W.__topicStudioModelsCount = function () { return Object.keys(MODEL_ALIASES).length; };
+  W.__topicStudioRecommendations = computeRecommendations;
+  W.__topicStudioPatterns = analyzePatterns;
+  W.__topicStudioIntel = getIntel;
+  W.__topicStudioFeedback = getFeedback;
+  W.__topicStudioSanitizeSvg = sanitizeSvg;
+
+  // Hook Home renderer cleanly
+  const origRenderHome = W.v14RenderHome;
+  if (typeof origRenderHome === 'function' && !origRenderHome._tsHooked) {
+    W.v14RenderHome = function () {
+      const r = origRenderHome.apply(this, arguments);
+      try { mountHomeStudioBar(); } catch (_) {}
+      return r;
+    };
+    W.v14RenderHome._tsHooked = true;
+  }
+
+  // Listen to delegated clicks inside Studio for passive QA/3D telemetry
+  document.addEventListener('click', function (ev) {
+    const t = ev && ev.target;
+    if (!t || typeof t.closest !== 'function') return;
+    if (t.closest('.ts-qa summary')) {
+      recordEvent('expand_qa', { q: STATE.query });
+    } else if (t.closest('.v13-launch-3d-btn')) {
+      const primary = STATE.results && STATE.results.topics && STATE.results.topics[STATE.activeTopicIdx];
+      recordEvent('open_3d', { q: STATE.query, sid: primary ? primary.sid + ':' + primary.uk : '', branch: primary ? primary.branch : '' });
+    }
+  }, false);
+
+  document.addEventListener('keydown', function (ev) {
+    if (ev && ev.key === 'Escape' && modalEl && modalEl.classList.contains('open')) {
+      W.topicStudioCloseModal();
+    }
+  });
+
+  if (typeof W.addEventListener === 'function') {
+    W.addEventListener('beforeunload', flushDwell);
+  }
+
+  W.__tsSanitizeProse = sanitizeProse;
+  try { mountHomeStudioBar(); } catch (_) {}
+})();

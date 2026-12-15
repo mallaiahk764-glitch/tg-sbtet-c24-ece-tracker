@@ -849,8 +849,13 @@
     document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + tab));
     document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
     const meta = TAB_META[tab] || ['Hub', ''];
-    document.getElementById('pageTitle').textContent = meta[0];
-    document.getElementById('pageSub').textContent = meta[1];
+    if (document.body.classList.contains('ts-simple-mode')) {
+      document.getElementById('pageTitle').textContent = 'Topic Studio';
+      document.getElementById('pageSub').textContent = '';
+    } else {
+      document.getElementById('pageTitle').textContent = meta[0];
+      document.getElementById('pageSub').textContent = meta[1];
+    }
     closeSidebar();
     renderAll();
   };
@@ -3074,12 +3079,37 @@
           })() +
         '</span>' +
       '</div>' +
-      '<div class="v20branchsib">' + chips.map(function (x) {
-        var on = (x.code === br) ? ' on' : '';
-        var oc = "t4SetCtx('branch','" + x.code + "');renderBook();renderSubjects();";
-        return '<button class="v20bsib' + on + '" data-on-click="' + oc + '">' + x.code + '</button>';
-      }).join('') + '</div>';
+      '<div class="v20branchsib">' +
+        '<span class="muted" style="font-size:11px;font-weight:700;margin-right:4px;">Switch branch (separate syllabus):</span>' +
+        chips.map(function (x) {
+          var on = (x.code === br) ? ' on' : '';
+          var oc = "window.__bookSemFilter=0;t4SetCtx('branch','" + x.code + "');renderBook();renderSubjects();";
+          return '<button class="v20bsib' + on + '" title="Switch to ' + escapeHtml(x.code + ' — ' + x.name) + '" data-on-click="' + oc + '">' + x.code + '</button>';
+        }).join('') +
+      '</div>';
   };
+
+  window.__bookSemFilter = 0;
+  window.setBookSemFilter = function (sem) {
+    window.__bookSemFilter = Number(sem) || 0;
+    const list = getBookSubjList().filter(s => !window.__bookSemFilter || (Number(s.sem) || 5) === window.__bookSemFilter);
+    if (list.length && !list.some(s => s.id === bookSid)) {
+      bookSid = list[0].id;
+      bookUidx = 0;
+    }
+    renderBook();
+  };
+
+  function bookCourseCategory(s, activeBr) {
+    const id = String(s.id || '').toLowerCase();
+    const code = String(s.code || '').toUpperCase();
+    const br = String(activeBr || 'EC').toUpperCase();
+    const pref = (code.match(/^([A-Z]+)/) || [])[1] || id.replace(/\d.*/, '').toUpperCase();
+    if (s.electiveGroup || /505\(|506\(/.test(code) || /\[Elective/i.test(String(s.name || ''))) return 'elective';
+    if (pref === 'HU' || pref === 'SC') return 'common';
+    if (pref === br) return 'core';
+    return 'shared';
+  }
 
   function renderBook() {
     ensureTurn3State();
@@ -3094,15 +3124,28 @@
     if (cntEl) cntEl.textContent = String(myTotal);
 
     try { window.v20PaintBranchBar(); } catch (_) {}
-    const list = getBookSubjList();
-    pillsEl.innerHTML = list.map(s => {
+    const activeBr = (window.T4_CTX && window.T4_CTX.branch) ? String(window.T4_CTX.branch).toUpperCase() : 'EC';
+    const fullList = getBookSubjList();
+    const availSems = [...new Set(fullList.map(s => Number(s.sem) || 0).filter(n => n > 0))].sort((a, b) => a - b);
+    const semFilter = (window.__bookSemFilter && availSems.includes(window.__bookSemFilter)) ? window.__bookSemFilter : 0;
+    const targetInFull = fullList.find(s => s.id === bookSid);
+    const activeSemFilter = (semFilter && targetInFull && (Number(targetInFull.sem) || 0) !== semFilter) ? 0 : semFilter;
+    if (activeSemFilter !== window.__bookSemFilter) window.__bookSemFilter = activeSemFilter;
+    const list = activeSemFilter ? fullList.filter(s => (Number(s.sem) || 0) === activeSemFilter) : fullList;
+    if (list.length && !list.some(s => s.id === bookSid)) {
+      bookSid = list[0].id;
+      bookUidx = 0;
+    }
+
+    const renderCoursePill = (s) => {
       const act = (s.id === bookSid && bookView !== 'mybooks') ? 'active' : '';
-      const shortName = s.name.replace(/Industrial Management & Entrepreneurship/i, 'Mgmt & Entrep.')
+      const shortName = String(s.name || '')
+        .replace(/Industrial Management & Entrepreneurship/i, 'Mgmt & Entrep.')
         .replace(/Microwave, Radar, Satellite & Mobile|Radar, Satellite, Mobile/i, 'Mobile & OFC')
         .replace(/Mobile & Optical Fiber Communication/i, 'Mobile & OFC')
         .replace(/Digital Circuit Design using Verilog HDL/i, 'Verilog HDL')
         .replace(/Industrial & Power Electronics/i, 'Power & Ind. Elec.')
-        .replace(/Internet of Things/i, 'IoT')
+        .replace(/Internet of Things\s*\(IoT\)|Internet of Things/i, 'IoT')
         .replace(/Signals and Systems|Signals & Systems/i, 'Signals & Sys.')
         .replace(/Embedded Systems with Arduino/i, 'Arduino Embedded')
         .replace(/Machine Learning/i, 'Machine Learning');
@@ -3112,12 +3155,40 @@
         <span class="mono" style="font-weight:800;">${escapeHtml(s.code)}</span>
         <span class="subj-pill-name">${escapeHtml(shortName)}${isElec}</span>
       </button>`;
-    }).join('') +
-    `<button class="subj-pill subj-pill-toggle" data-on-click="toggleShowAllBookSubjs()" title="Toggle between your 6 active V-Sem courses and all 8 syllabus courses (including non-selected electives)">
-      ${bookShowAllSubjs ? 'Filtered courses' : '+ All electives'}
-    </button>`;
+    };
 
-    const subj = list.find(s => s.id === bookSid) || state.subjects.find(s => s.id === bookSid) || list[0] || state.subjects[0];
+    const grouped = { core: [], elective: [], shared: [], common: [] };
+    list.forEach(s => { grouped[bookCourseCategory(s, activeBr)].push(s); });
+
+    const semRowHtml = availSems.length > 1
+      ? `<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;width:100%;margin-bottom:6px;">
+          <span class="muted" style="font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;margin-right:3px;">Semester:</span>
+          <button class="v20bsib ${!activeSemFilter ? 'on' : ''}" data-on-click="setBookSemFilter(0)">All (${fullList.length})</button>
+          ${availSems.map(sm => {
+            const cnt = fullList.filter(s => (Number(s.sem) || 0) === sm).length;
+            return `<button class="v20bsib ${activeSemFilter === sm ? 'on' : ''}" data-on-click="setBookSemFilter(${sm})">Sem ${sm} (${cnt})</button>`;
+          }).join('')}
+          <button class="subj-pill subj-pill-toggle" style="margin-left:auto;" data-on-click="toggleShowAllBookSubjs()" title="Toggle between your active semester courses and all branch electives">
+            ${bookShowAllSubjs ? 'Active set' : '+ All electives'}
+          </button>
+        </div>`
+      : '';
+
+    const groupsMeta = [
+      ['core', `Core ${activeBr} Subjects`],
+      ['elective', 'Electives'],
+      ['shared', 'Shared Inter-Dept Courses'],
+      ['common', 'Common Foundation (HU / SC)']
+    ];
+    const groupsHtml = groupsMeta.filter(([k]) => grouped[k].length).map(([k, lbl]) => `
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;width:100%;margin-top:4px;">
+        <span class="muted" style="font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;min-width:142px;">${escapeHtml(lbl)} (${grouped[k].length})</span>
+        ${grouped[k].map(renderCoursePill).join('')}
+      </div>`).join('');
+
+    pillsEl.innerHTML = semRowHtml + groupsHtml + (availSems.length <= 1 ? `<button class="subj-pill subj-pill-toggle" data-on-click="toggleShowAllBookSubjs()" title="Toggle between your active courses and all syllabus electives">${bookShowAllSubjs ? 'Active set' : '+ All electives'}</button>` : '');
+
+    const subj = list.find(s => s.id === bookSid) || fullList.find(s => s.id === bookSid) || state.subjects.find(s => s.id === bookSid) || list[0] || state.subjects[0];
     const subjData = BOOK_DATA[subj.id] || {};
     const subjCustom = state.customBooks.filter(b => b.sid === subj.id);
     const subjPdfs = sessionPdfs[subj.id] || [];
@@ -3219,10 +3290,49 @@
 
     let bodyHtml = '';
     if (!ch) {
-      bodyHtml = `<div class="book-hook">
-        <div class="book-hook-lbl">Custom Added Unit</div>
-        <p>This is a custom unit you added to <strong>${escapeHtml(subj.code)}</strong>. Click <strong>+ Add Book / Note</strong> to attach full chapter notes here, or use the scratchpad below.</p>
-      </div>`;
+      const curBr = (window.T4_CTX && window.T4_CTX.branch) ? String(window.T4_CTX.branch).toUpperCase() : 'EC';
+      const isLoadingBr = typeof window.__isV19BranchLoading === 'function' && window.__isV19BranchLoading(curBr);
+      const bMeta = ((window.T4_SBTET && window.T4_SBTET.branches) || []).find(x => x.code === curBr);
+      if (isLoadingBr) {
+        bodyHtml = `<div class="book-hook">
+          <div class="book-hook-lbl">⏳ Loading ${escapeHtml(curBr)} Chapters &amp; Topics…</div>
+          <p>Fetching official textbook sections for <strong>${escapeHtml(subj.code)} — ${escapeHtml(subj.name)}</strong>. This view will update automatically.</p>
+        </div>`;
+      } else if (subj.isAuthored || subj.isOutline || (u && (u.topics || u.body))) {
+        const badgeLbl = (bMeta && bMeta.isNew26)
+          ? 'C-26 Syllabus Pending Official Release'
+          : (subj.syllabusStatus === 'provisional' || subj.isAuthored)
+            ? 'Drafted Syllabus Outline'
+            : 'Official Syllabus Unit Outline';
+        const rawTopics = String((u && u.topics) || '').trim();
+        const topicItems = rawTopics
+          ? rawTopics.split(/[;\n•]+/).map(t => t.replace(/^\d+[\.\)]\s*/, '').trim()).filter(Boolean)
+          : [];
+        bodyHtml = `<div class="book-hook">
+          <div class="book-hook-lbl">📋 ${escapeHtml(badgeLbl)}</div>
+          ${u && u.body ? `<p>${escapeHtml(u.body)}</p>` : ''}
+          <p>${bMeta && bMeta.isNew26
+            ? 'TG SBTET has not yet published the full official C-26 chapter notes for this branch. Use the unit outline below or Ask Study AI for guided explanations.'
+            : 'Full textbook prose for this branch course is not bundled yet. Below is the unit syllabus outline — click Ask AI next to any topic for an instant step-by-step lesson, or attach your own PDF/notes.'}</p>
+        </div>
+        ${topicItems.length ? `<article class="book-section">
+          <div class="book-sec-head"><h2 class="book-sec-title">Unit ${bookUidx + 1} Syllabus Topics (${topicItems.length})</h2></div>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">
+            ${topicItems.map((tp, ti) => {
+              const safeAsk = escapeHtml(String(subj.code + ' Unit ' + (bookUidx + 1) + ': ' + tp).replace(/['\\\n\r]/g, ''));
+              return `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);">
+                <span style="font-size:13.5px;line-height:1.45;"><strong>${ti + 1}.</strong> ${escapeHtml(tp)}</span>
+                <button type="button" class="book-ask-mini" data-on-click="openAiDrawer('${safeAsk}','${escapeHtml(subj.id)}')">Ask AI ✦</button>
+              </div>`;
+            }).join('')}
+          </div>
+        </article>` : ''}`;
+      } else {
+        bodyHtml = `<div class="book-hook">
+          <div class="book-hook-lbl">Custom Added Unit</div>
+          <p>This is a custom unit you added to <strong>${escapeHtml(subj.code)}</strong>. Click <strong>+ Add Book / Note</strong> to attach full chapter notes here, or use the scratchpad below.</p>
+        </div>`;
+      }
     } else {
       const showQuick = bookMode === 'quick';
       const showSections = bookMode === 'all';
@@ -3298,6 +3408,36 @@
         }
       }
 
+      if (showSections && window.TEXTBOOK_EXTRAS && window.TEXTBOOK_EXTRAS[subj.id] && window.TEXTBOOK_EXTRAS[subj.id][uKey]) {
+        const tb = window.TEXTBOOK_EXTRAS[subj.id][uKey];
+        const tbItems = Array.isArray(tb.topics) ? tb.topics : [];
+        if (tbItems.length) {
+          bodyHtml += `<article class="book-section tb-companion-card" style="border-left:4px solid #7c3aed;">
+            <div class="book-sec-head" style="flex-wrap:wrap;gap:8px;">
+              <h2 class="book-sec-title" style="font-size:16px;">📚 Complete Textbook Topics (Beyond SBTET C-24 Syllabus)</h2>
+              <span class="badge" style="background:rgba(124,58,237,.12);color:#6d28d9;">Textbook Ref: ${escapeHtml(tb.ref || 'Standard Diploma Textbook')}</span>
+            </div>
+            <p class="muted" style="font-size:12.5px;margin:4px 0 12px;">These classic textbook topics are skipped or condensed in the official TG SBTET C-24 syllabus checklist, included here so you can study the complete chapter like a full textbook.</p>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              ${tbItems.map((it, ti) => {
+                const safeAsk = escapeHtml(String(subj.code + ' Unit ' + (bookUidx + 1) + ' (Textbook Topic): ' + it.t).replace(/['\\\n\r]/g, ''));
+                return `<details class="v11-check-card" style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);">
+                  <summary style="cursor:pointer;font-weight:750;font-size:13.5px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                    <span>${ti + 1}. ${escapeHtml(it.t)}</span>
+                    <span class="badge badge-slate" style="font-size:10px;flex-shrink:0;">Textbook Extra</span>
+                  </summary>
+                  <div style="margin-top:8px;font-size:13px;line-height:1.58;color:var(--text);">
+                    <p style="margin:0 0 6px;">${escapeHtml(it.d)}</p>
+                    ${it.f ? `<div class="v8-math-display" style="margin:6px 0;font-size:12.5px;">${escapeHtml(it.f)}</div>` : ''}
+                    <button type="button" class="book-ask-mini" style="margin-top:4px;" data-on-click="openAiDrawer('${safeAsk}','${escapeHtml(subj.id)}')">Ask AI for full derivation &amp; problems ✦</button>
+                  </div>
+                </details>`;
+              }).join('')}
+            </div>
+          </article>`;
+        }
+      }
+
       if (showQa && ch.qa && ch.qa.length) {
         const filteredQa = ch.qa.map((item, qi) => ({ ...item, qi }))
           .filter(x => bookQaFilter === 'all' || x.m === bookQaFilter);
@@ -3348,12 +3488,12 @@
                 <div class="fc-inner">
                   <div class="fc-face fc-front">
                     <span class="fc-lbl">Card ${ci + 1} · Question ${mastered ? '· ★ Mastered' : ''}</span>
-                    <div class="fc-text">${escapeHtml(c.q)}</div>
+                    <div class="fc-text">${escapeHtml(c.q || c.f || c.front || '')}</div>
                     <span class="fc-hint"><span>Tap to flip ↻</span></span>
                   </div>
                   <div class="fc-face fc-back">
                     <span class="fc-lbl" style="color:var(--primary);">Answer</span>
-                    <div class="fc-text">${escapeHtml(c.a)}</div>
+                    <div class="fc-text">${escapeHtml(c.a || c.b || c.back || '')}</div>
                     <span class="fc-hint">
                       <span>Tap to flip back</span>
                       <button class="unit-mini-btn" data-on-click="event.stopPropagation();markInlineCard('${fk}')">${mastered ? '✓ Mastered' : 'Got it +5 XP'}</button>
@@ -3374,10 +3514,11 @@
             if (unitQuizAnswers[k] === qz.ans) correct++;
           }
         });
+        const quizPassReq = Math.max(1, Math.ceil(ch.quiz.length * 0.67));
         bodyHtml += `
           <div class="book-block-heading">
             <h3>⚡ Unit ${bookUidx + 1} Check-Yourself Mini-Quiz (${ch.quiz.length} MCQs)</h3>
-            ${answered === ch.quiz.length ? `<span class="badge ${correct >= 2 ? 'badge-emerald' : 'badge-amber'} mono">Score: ${correct}/${ch.quiz.length} ${correct >= 2 ? '· Passed! 🎉' : ''}</span>` : `<span class="muted" style="font-size:12px;">Score 2/3+ to auto-tick Quiz ✓ &amp; earn +25 XP</span>`}
+            ${answered === ch.quiz.length ? `<span class="badge ${correct >= quizPassReq ? 'badge-emerald' : 'badge-amber'} mono">Score: ${correct}/${ch.quiz.length} ${correct >= quizPassReq ? '· Passed! 🎉' : ''}</span>` : `<span class="muted" style="font-size:12px;">Score ${quizPassReq}/${ch.quiz.length}+ to auto-tick Quiz ✓ &amp; earn +25 XP</span>`}
           </div>
           ${ch.quiz.map((qz, qi) => {
             const k = `${subj.id}_${uKey}_q${qi}`;
@@ -3438,11 +3579,12 @@
             <button class="mode-pill ${bookMode === 'all' ? 'active' : ''}" data-on-click="setBookMode('all')">📖 Full Chapter</button>
             <button class="mode-pill ${bookMode === 'quick' ? 'active v6-mode-quick-active' : ''}" data-on-click="setBookMode('quick')">⚡ 1-Min Quick Revision</button>
             <button class="mode-pill ${bookMode === 'formulas' ? 'active' : ''}" data-on-click="setBookMode('formulas')">∑ Formulas &amp; Tables</button>
-            <button class="mode-pill ${bookMode === 'qa' ? 'active' : ''}" data-on-click="setBookMode('qa')">📝 Q&amp;As (${ch ? ch.qa.length : 0})</button>
-            <button class="mode-pill ${bookMode === 'cards' ? 'active' : ''}" data-on-click="setBookMode('cards')">🃏 Cards (${ch ? ch.cards.length : 0})</button>
-            <button class="mode-pill ${bookMode === 'quiz' ? 'active' : ''}" data-on-click="setBookMode('quiz')">⚡ Quiz (${ch ? ch.quiz.length : 0})</button>
+            <button class="mode-pill ${bookMode === 'qa' ? 'active' : ''}" data-on-click="setBookMode('qa')">📝 Q&amp;As (${ch && Array.isArray(ch.qa) ? ch.qa.length : 0})</button>
+            <button class="mode-pill ${bookMode === 'cards' ? 'active' : ''}" data-on-click="setBookMode('cards')">🃏 Cards (${ch && Array.isArray(ch.cards) ? ch.cards.length : 0})</button>
+            <button class="mode-pill ${bookMode === 'quiz' ? 'active' : ''}" data-on-click="setBookMode('quiz')">⚡ Quiz (${ch && Array.isArray(ch.quiz) ? ch.quiz.length : 0})</button>
           </div>
-          <div style="display:flex;gap:5px;align-items:center;">
+          <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
+            <button class="btn btn-sm btn-soft" data-on-click="openFullTextbookAi('${escapeHtml(subj.id)}', ${bookUidx})" title="Generate a full textbook-style chapter covering every official SLO &amp; standard textbook subtopic">📖 Full Textbook (AI)</button>
             <button class="btn btn-sm" data-on-click="stepBookFont(-1)" title="Smaller text">A−</button>
             <button class="btn btn-sm" data-on-click="stepBookFont(1)" title="Larger text">A+</button>
             <button class="btn btn-sm" ${prevDisabled} data-on-click="selectBookUnit('${escapeHtml(subj.id)}', ${bookUidx - 1})">← Prev</button>
@@ -3731,13 +3873,14 @@
       ensureTurn3State();
       state.boost.quizzesDone = (state.boost.quizzesDone || 0) + 1;
       if (score === ch.quiz.length) state.boost.perfectQuizzes = (state.boost.perfectQuizzes || 0) + 1;
-      if (score >= 2) {
+      const passReq = Math.max(1, Math.ceil(ch.quiz.length * 0.67));
+      if (score >= passReq) {
         const s = state.subjects.find(x => x.id === sid);
         const u = s && s.units[uIdx];
         if (u) u.quiz = true;
         awardXp(25, `uquiz_${sid}_${uKey}`, `Passed Unit ${uIdx + 1} Quiz (${score}/${ch.quiz.length})! +25 XP 🎉`);
       } else {
-        showToast(`Scored ${score}/${ch.quiz.length} — review explanations & retry!`);
+        showToast(`Scored ${score}/${ch.quiz.length} (need ${passReq}) — review explanations & retry!`);
         saveState();
       }
       renderSidebarBadges();
@@ -3753,6 +3896,21 @@
     ch.quiz.forEach((_, i) => { delete unitQuizAnswers[`${sid}_${uKey}_q${i}`]; });
     renderBook();
   };
+  window.openFullTextbookAi = function (sid, uIdx) {
+    const subj = state.subjects.find(x => x.id === sid) || (window.t4GetBranchCourses ? (window.t4GetBranchCourses((window.T4_CTX && window.T4_CTX.branch) || 'EC', 0) || []).find(x => x.id === sid) : null);
+    if (!subj) return;
+    const u = (subj.units || [])[uIdx] || {};
+    const uKey = 'u' + (uIdx + 1);
+    const cur = (window.V6_CURRICULUM && window.V6_CURRICULUM[sid]) || null;
+    const refs = cur && Array.isArray(cur.refs) && cur.refs.length ? cur.refs.slice(0, 2).join('; ') : 'standard diploma textbook';
+    const offUnit = window.V11_OFFICIAL_SYLLABUS && window.V11_OFFICIAL_SYLLABUS[sid] && window.V11_OFFICIAL_SYLLABUS[sid].units && window.V11_OFFICIAL_SYLLABUS[sid].units[uKey];
+    const sloText = offUnit && Array.isArray(offUnit.slos) && offUnit.slos.length
+      ? offUnit.slos.map(o => o.code + ' ' + o.text).join(' | ')
+      : (u.topics || '');
+    const prompt = `Write a complete, textbook-depth chapter explanation for ${subj.code} ${subj.name} — ${u.title || ('Unit ' + (uIdx + 1))}. Reference textbooks: ${refs}. Cover EVERY official TG SBTET C-24 learning outcome AND standard skipped textbook subtopics: ${sloText}. Include: full definitions, physical/theoretical derivation, labeled comparison tables, step-by-step solved numerical examples, common exam mistakes, and 5 exam-ready Q&As (1M/3M/5M).`;
+    if (typeof window.openAiDrawer === 'function') window.openAiDrawer(prompt, sid);
+  };
+
   window.copyUnitExplainPrompt = function (code, unitLbl, question) { if(window.t4AskAiDirect){ window.t4AskAiDirect(`${code} ${unitLbl}: ${question}`); return; }
     const prompt = window.buildProfessorTopicPrompt(`Course: ${code} — ${unitLbl}\nTopic / Question: ${question}`, 'Curriculum: Official Telangana SBTET C-24 Diploma ECE.');
     copyTextOrShowModal('Study Question Note', prompt);
@@ -5592,7 +5750,7 @@ const T4_BUNDLE = window.__CORE_DATA.T4_BUNDLE;
     3: ['sc301',['ec302','EC-302','Digital Electronics'],['ec303','EC-303','Communication Systems'],
         ['ec304','EC-304','Network Analysis'],['ec305','EC-305','Linear Integrated Circuits & Apps'],
         ['ec306','EC-306','Electronic Measuring Instruments']],
-    4: ['sc401',['ec402','EC-402','Microprocessors & Microcontrollers'],
+    4: ['sc401',['ec402','EC-402','Microprocessors & Microcontrollers'],'cs403',
         ['ec404','EC-404','Data Comm. & Computer Networks'],['ec405','EC-405','Microwave Communication'],
         ['ec406','EC-406','Semiconductor Technology']],
     5: ['ec501','ec502','ec503','ec504','ec505b','ec506a','cs505a','cs506b']
@@ -7972,7 +8130,14 @@ ${sec.formula}`
       trick: 'HWR = 1 diode (40.6%), Center-Tap = 2 diodes (81.2%, PIV=2V_m), Bridge = 4 diodes (81.2%, PIV=V_m!). Zener breakdown <6V (NTC), Avalanche >6V (PTC).'
     },
     {
-      rx: /\bbjt|transistor|bias|q.?point|load\s*line|voltage.?divider|thermal\s*runaway|common\s*emitter/i,
+      rx: /\b(mosfet|cmos|nmos|pmos|vlsi|ic evolution|moore|wafer|photolithography|p-?well|n-?well|twin-?tub|finfet|gaa|mos\s+transistor|mos[\s-]+ic|field[\s-]+effect|jfet)\b/i,
+      analogy: 'A MOSFET is a voltage-controlled electronic faucet with a glass insulator (SiO₂) under the handle: raising Gate voltage attracts electrons to open a conducting channel underneath — without steady-state current entering the Gate! CMOS pairs one nMOS + one pMOS so only one is ever ON at rest, slashing standby power nearly to zero.',
+      ascii: '           Gate (G)  ← Insulated by thin SiO₂ oxide (I_G ≈ 0)\n         ════════════\n  Source [n+] ░░░░ [n+] Drain     (Channel forms when V_GS > V_th)\n  ┌─────────────────────────┐\n  │       p-Substrate (B)   │',
+      parts: ['Gate (G) & SiO₂ Oxide: Electrostatic control electrode; ~infinite DC input impedance.', 'Source (S) & Drain (D): Heavily doped n⁺/p⁺ regions supplying and collecting channel carriers.', 'Substrate/Body (B): Semiconductor bulk; holds the well/tub in CMOS ICs (n-well, p-well, or Twin-Tub).'],
+      trick: 'Enhancement MOSFET = broken channel line (normally OFF); Depletion = solid channel line (normally ON). nMOS arrow points IN to body; pMOS arrow points OUT.'
+    },
+    {
+      rx: /\bbjt\b|bias(?:ing)?|q.?point|load\s*line|voltage.?divider|thermal\s*runaway|common\s*emitter|(?<!mos\s)(?<!nmos\s)(?<!pmos\s)(?<!cmos\s)(?<!jfet\s)(?<!fet\s)(?<!mos)(?<!nmos)(?<!pmos)(?<!cmos)(?<!jfet)\btransistor\b/i,
       analogy: 'A BJT works like a power-steering water valve: a tiny trickle of finger pressure at the Base (I_B in microamps) smoothly controls a massive waterfall flowing from Collector to Emitter (I_C = β · I_B in milliamps!). Biasing parks that valve halfway open (Q-point) so sound waves can swing up and down freely without crashing into fully shut or fully open stops!',
       ascii: '             +V_CC\n          ┌────┴────┐\n         [R₁]      [R_C] ──► V_out (Collector)\n          ├── Base──┤◄ NPN BJT (I_E = I_B + I_C)\n         [R₂]      [R_E] || [C_E]\n          └────┬────┘\n              GND',
       parts: ['R₁ & R₂ Voltage Divider: Sets rock-steady base voltage V_B independent of transistor β.', 'R_C (Collector Resistor): Converts amplified collector current changes into output voltage swings.', 'R_E & Bypass C_E: R_E stops thermal runaway via DC negative feedback; C_E shorts AC to GND preserving high AC gain!'],
@@ -8330,8 +8495,8 @@ Provide TWO SEPARATE explanations:
     if (out.length < 4 && ch && Array.isArray(ch.cards)) {
       for (const c of ch.cards) {
         if (out.length >= 6) break;
-        const front = String(c.q || c.front || c.term || '').replace(/\?$/, '').trim();
-        const back = String(c.a || c.back || c.def || '').trim();
+        const front = String(c.q || c.f || c.front || c.term || '').replace(/\?$/, '').trim();
+        const back = String(c.a || c.b || c.back || c.def || '').trim();
         if (!front || !back || front.length > 55) continue;
         const k = front.toLowerCase();
         if (seen.has(k)) continue;
@@ -8882,7 +9047,7 @@ window._aiTopicId = function () {
       }
     } catch (_) { v21Page = ''; }
 
-    const part1Html = v21Page || '';
+    const part1Html = (primarySec && primarySec.body ? `<div class="ai-pf-body">${_aiMath(primarySec.body)}</div>` : '') + (primarySec && primarySec.formula ? `<div class="v8-math-display" style="margin:8px 0">${_aiMath(primarySec.formula)}</div>` : '') + (v21Page || '');
 
     // ---- PART 2: QUICK REVISION EXPLANATION (Separate, Concise, 9 Required Elements!) ----
     const defsHtml = terms.length
@@ -10902,7 +11067,7 @@ WAIT:   JNB TI, WAIT      ; Wait until transmission finishes
         if (hh) return '<div class="v21-embed">' + hh + '</div>';
       }
     } catch (_) {}
-    return '<p class="ai-pf-p muted">Circuit model unavailable for this topic.</p>';
+    return '';
   };
 
   window.v8TryRenderAiExemplar = function(entry, resolved) {
@@ -11525,9 +11690,10 @@ Your only responsibility is to teach every topic in the provided SBTET curriculu
   };
 
   // 2. Upgrade window.v8RenderBookTopicHtml: Zero boilerplate repetition + strict 4-step official SBTET order!
-  const _origV8Render = window.v8RenderBookTopicHtml;
+    const _origV8Render = window.v8RenderBookTopicHtml;
   window.v8RenderBookTopicHtml = function(subj, unit, uKey, ch, sec, si, opts){
-    /* v21: every book topic is the circuit lab now — no theory rebuild */
+    /* Build the optional V21 interactive diagram/circuit/3D lab (returns '' on Maths, English, Chemistry, Entrepreneurship). */
+    let _v21LabHtml = '';
     try {
       if (typeof window.V21_TOPIC === 'function') {
         const h21 = window.V21_TOPIC({
@@ -11539,15 +11705,14 @@ Your only responsibility is to teach every topic in the provided SBTET curriculu
           relation: String((sec && sec.formula) || ''),
           quick: String((sec && (sec.quick || sec.hook)) || '')
         });
-        if (h21) return '<div class="v21-embed">' + h21 + '</div>';
+        if (h21) _v21LabHtml = '<div class="v21-embed" style="margin-top:14px">' + h21 + '</div>';
       }
     } catch (_) {}
     const key = `${subj.id}:${uKey}:${si}`;
     // Preserve flagship hand-authored V8 interactive lessons (EXCEPT remapped/retired ec402:u5!)
     const deepLesson = window.V8_DEEP_LESSONS && window.V8_DEEP_LESSONS[key];
     if(deepLesson && !sec.v11OverrideV8){
-      // v18: flagship V8 lessons keep their hand-authored body, but they must also carry
-      // the deep explainer, the procedure flowchart, the textbook panel and a diagram.
+      // v18: flagship V8 lessons keep their hand-authored body, plus deep explainer, flowchart, textbook panel, diagram & optional interactive lab.
       const _v8base = _origV8Render(subj, unit, uKey, ch, sec, si, opts);
       try{
         const tid18 = subj.id + ':' + uKey + ':' + si;
@@ -11568,13 +11733,12 @@ Your only responsibility is to teach every topic in the provided SBTET curriculu
         let extra = '';
         try{ if(window.v18Explain) extra += window.v18Explain(ctx18); }catch(_){}
         try{ if(window.v18Flowchart) extra += window.v18Flowchart(ctx18); }catch(_){}
-        const _hasVis = !!sec.svg || !!(window.V13_CIRCUIT_MAP);
         try{ if(window.v18Diagram) extra += window.v18Diagram(tid18, ctx18.title, ctx18.unit, subj.id); }catch(_){}
         try{ if(window.v17BooksHtml){ const b=window.v17BooksHtml(tid18); if(b) extra += '<div class="v18-sec"><div class="v18-sec-h"><span class="v18-n">📚</span><span>Prescribed Textbooks (SBTET C-24)</span></div>'+b+'</div>'; } }catch(_){}
         try{ if(window.v17PapersHtml){ const pp=window.v17PapersHtml(tid18); if(pp) extra += '<div class="v18-sec"><div class="v18-sec-h"><span class="v18-n">📝</span><span>How SBTET Asks This</span></div>'+pp+'</div>'; } }catch(_){}
-        if(extra) return _v8base + '<div class="v18-flagship">'+extra+'</div>';
+        return _v8base + (extra ? '<div class="v18-flagship">'+extra+'</div>' : '') + _v21LabHtml;
       }catch(_){}
-      return _v8base;
+      return _v8base + _v21LabHtml;
     }
 
     const mode = (opts && opts.defaultMode) || 'learn';
@@ -11584,9 +11748,11 @@ Your only responsibility is to teach every topic in the provided SBTET curriculu
     const sloBadges = slos.length
       ? `<div class="v11-slo-badges">${slos.map(c=>`<span class="v11-sbadge">SLO ${_esc(c)}</span>`).join('')}</div>`
       : '';
-    const svgHtml = (sec.svg && window.V11_SVGS && V11_SVGS[sec.svg])
-      ? `<figure class="v11-svg-fig">${V11_SVGS[sec.svg]}<figcaption class="v11-svg-cap">Figure — ${_esc(topicClean)} (${_esc(subj.code)} · ${uKey.toUpperCase()})</figcaption></figure>`
-      : '';
+    const svgHtml = sec.svgRaw
+      ? `<figure class="v11-svg-fig">${sec.svgRaw}<figcaption class="v11-svg-cap">Figure — ${_esc(topicClean)} (${_esc(subj.code)} · ${uKey.toUpperCase()})</figcaption></figure>`
+      : (sec.svg && window.V11_SVGS && V11_SVGS[sec.svg])
+        ? `<figure class="v11-svg-fig">${V11_SVGS[sec.svg]}<figcaption class="v11-svg-cap">Figure — ${_esc(topicClean)} (${_esc(subj.code)} · ${uKey.toUpperCase()})</figcaption></figure>`
+        : '';
     const symHtml = (Array.isArray(sec.symbols) && sec.symbols.length)
       ? `<table class="v11-sym-tbl"><thead><tr><th>Symbol</th><th>Meaning</th><th>Unit</th></tr></thead><tbody>${sec.symbols.map(r=>`<tr><td><strong>${_fmt(r[0])}</strong></td><td>${_fmt(r[1])}</td><td>${_fmt(r[2]||'—')}</td></tr>`).join('')}</tbody></table>`
       : '';
@@ -11596,7 +11762,10 @@ Your only responsibility is to teach every topic in the provided SBTET curriculu
     const know = (typeof window._aiFindKnowledge === 'function')
       ? (window._aiFindKnowledge(sec.title || '') || null)
       : null;
-    const hasStep3 = !!(svgHtml || sec.formula || symHtml || sec.table || sec.code || sec.example || (know && know.ascii));
+    const extraTablesHtml = Array.isArray(sec.tables) && sec.tables.length
+      ? sec.tables.map(t => (t && t.title ? `<div style="margin:12px 0 4px;font-size:12.5px;font-weight:800;color:var(--text-2);">${_esc(t.title)}</div>` : '') + _tblHtml(t.rows || t)).join('')
+      : '';
+    const hasStep3 = !!(svgHtml || sec.formula || symHtml || sec.table || extraTablesHtml || sec.code || sec.example || (!svgHtml && know && know.ascii));
 
     // Distinct, non-redundant Quick Revision bullets
     const qItems = (Array.isArray(sec.qlist) && sec.qlist.length)
@@ -11629,6 +11798,7 @@ Your only responsibility is to teach every topic in the provided SBTET curriculu
       ${sec.formula ? `<div class="v8-math-display" style="margin:8px 0">${_fmt(sec.formula)}</div>` : ''}
       ${symHtml}
       ${sec.table ? _tblHtml(sec.table) : ''}
+      ${extraTablesHtml}
       ${sec.code ? `<pre class="v8-code" style="overflow-x:auto">${_esc(sec.code)}</pre>` : ''}
       ${(!svgHtml && know && know.ascii) ? `<pre class="v8-code" style="background:var(--surface-2);color:var(--text);overflow-x:auto">${_esc(know.ascii)}</pre>` : ''}
       ${sec.example ? `<div class="v8-simple v6-example" style="margin:8px 0"><span class="v6-example-lbl">✏️ Worked Example (Step-by-Step)</span>${_bodyToHtml(sec.example)}</div>` : ''}
@@ -11655,7 +11825,7 @@ Your only responsibility is to teach every topic in the provided SBTET curriculu
           <button type="button" class="v8-mode-btn ${isRev ? 'active' : ''}" data-m="rev" data-on-click="v8SetTopicMode('${pid}','rev')">2. Quick Revision</button>
         </div>
       </div>
-      <div class="v8-pane" data-pane="learn" style="display:${!isRev ? 'block' : 'none'}">${learnHtml}</div>
+      <div class="v8-pane" data-pane="learn" style="display:${!isRev ? 'block' : 'none'}">${learnHtml}${_v21LabHtml}</div>
       <div class="v8-pane" data-pane="rev" style="display:${isRev ? 'block' : 'none'}">
         ${revHtml}
         <div style="margin-top:10px"><button type="button" class="v8-mode-btn" data-on-click="v8SetTopicMode('${pid}','learn')">← Back to 1. Complete Lesson</button></div>

@@ -47,7 +47,7 @@ function makeFakeElement() {
   };
 }
 
-test('slim index.html uses lazy branch loading, WebP thumbnails, and a11y landmarks', () => {
+test('slim index.html uses lazy branch loading and a11y landmarks', () => {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   assert.ok(Buffer.byteLength(html, 'utf8') < 60 * 1024, 'index.html should stay slim (<60 KB)');
   assert.match(html, /<link rel="stylesheet" href="\/assets\/styles\.css">/);
@@ -102,8 +102,8 @@ test('all extracted data scripts and app.js execute without errors and enforce f
   let lastFetchBody = null;
   const mockFetch = async (url, opts) => {
     lastFetchUrl = url;
-    if (String(url).startsWith('/assets/data/v19/ai.json')) {
-      const payload = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/data/v19/ai.json'), 'utf8'));
+    if (String(url).startsWith('/assets/data/v19/')) {
+      const payload = JSON.parse(fs.readFileSync(path.join(ROOT, String(url).replace(/^\//, '')), 'utf8'));
       return { ok: true, json: async () => payload };
     }
     lastFetchBody = opts && opts.body ? JSON.parse(opts.body) : null;
@@ -158,8 +158,8 @@ test('all extracted data scripts and app.js execute without errors and enforce f
   assert.equal(sandbox.__escapeHtml(`<a href="x">'&'</a>`), '&lt;a href=&quot;x&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;');
   assert.equal(sandbox.t4Esc(`'test'`), '&#39;test&#39;');
 
-  // Extracted globals populated cleanly (EC-only on initial boot)
-  assert.equal(Object.keys(sandbox.V13_WM_THUMBS).length, 70);
+  // Extracted globals populated cleanly (EC-only on initial boot; media assets removed)
+  assert.equal(sandbox.V13_WM_THUMBS, undefined);
   assert.equal(Object.keys(sandbox.V19_SECTIONS).length, 1);
   assert.ok(Object.keys(sandbox.V20_KNOW).length > 0);
   assert.ok(Object.keys(sandbox.V20_GLOSS).length > 0);
@@ -181,11 +181,205 @@ test('all extracted data scripts and app.js execute without errors and enforce f
   sandbox.__dispatchEventExpr('constructor.constructor("return 1")()', {}, {});
   assert.equal(captured, null);
 
-  // Lazy-loading AI branch populates V19_SECTIONS dynamically
+  // Lazy-loading AI branch fetches both AI (6) and shared CS (17) courses
   const loadRes = await sandbox.__loadV19Branch('AI');
   assert.equal(loadRes.loaded, true);
   assert.equal(loadRes.courses, 6);
-  assert.equal(Object.keys(sandbox.V19_SECTIONS).length, 7);
+  assert.equal(Object.keys(sandbox.V19_SECTIONS).length, 24);
+  const aiCourses = sandbox.t4GetBranchCourses('AI', 0);
+  const aiMissing = aiCourses.filter((c) => {
+    const b = sandbox.__v13BookData()[c.id];
+    return !b || Object.keys(b).length === 0;
+  });
+  assert.equal(aiCourses.length, 30);
+  assert.equal(aiMissing.length, 0);
+
+  // EC includes all 32 official courses (including CS-403 Python Programming)
+  const ecCourses = sandbox.t4GetBranchCourses('EC', 0);
+  assert.equal(ecCourses.length, 32);
+  assert.ok(ecCourses.some((c) => c.id === 'cs403'));
+
+  // v13SetBranch triggers lazy load and updates v14 search index
+  sandbox.v14SearchTopics('lathe', 5);
+  sandbox.v13SetBranch('ME');
+  await new Promise((r) => setTimeout(r, 30));
+  const meHits = sandbox.v14SearchTopics('lathe', 5).map((r) => r.code);
+  assert.ok(meHits.some((code) => code.startsWith('ME-')), `Expected ME hit for "lathe", got ${meHits.join(',')}`);
+
+  // All remaining branches load cleanly and renderBook never crashes or shows "Custom Added Unit"
+  await sandbox.__loadAllV19Branches();
+  for (const [br, sid, expectSec] of [
+    ['EC', 'ec105', true],
+    ['EC', 'cs403', true],
+    ['ME', 'me302', true],
+    ['EE', 'ee302', true],
+    ['CE', 'ce302', true],
+    ['CS', 'cs302', true],
+    ['AI', 'ai401', true],
+    ['CH', 'ch302', false],
+    ['AME', 'ame105', false]
+  ]) {
+    sandbox.T4_CTX.branch = br;
+    sandbox.selectBookUnit(sid, 0);
+    const pane = document.getElementById('bookReaderPane').innerHTML;
+    assert.ok(pane.length > 200, `Empty reader pane for ${br}/${sid}`);
+    assert.equal(pane.includes('Custom Added Unit'), false, `Unexpected Custom Added Unit for ${br}/${sid}`);
+    if (expectSec) {
+      assert.ok(pane.includes('class="book-section"'), `Missing book sections for ${br}/${sid}`);
+    } else {
+      assert.ok(pane.includes('Syllabus Topics'), `Missing syllabus outline topics for ${br}/${sid}`);
+    }
+  }
+
+  // v14OpenTopic lands on the requested subject & unit (not ec501 unit 1)
+  sandbox.T4_CTX.branch = 'ME';
+  sandbox.v14OpenTopic('me302', 2, 0);
+  const jumpedPane = document.getElementById('bookReaderPane').innerHTML;
+  assert.ok(jumpedPane.includes('ME-302') || jumpedPane.includes('me302'));
+  assert.ok(/UNIT 3/i.test(jumpedPane));
+
+  // No 3D models or fake concept charts on non-3D subjects (Maths, English, Chemistry, Entrepreneurship, CS/Networking)
+  const bookMap = sandbox.__v13BookData();
+  for (const sid of ['sc102', 'sc202', 'sc301', 'sc401', 'sc104', 'sc204', 'hu101', 'hu201', 'ec501']) {
+    for (const uk of Object.keys(bookMap[sid] || {})) {
+      for (const sec of (bookMap[sid][uk].sections || [])) {
+        assert.equal(sandbox.V21_TOPIC({ sid, title: sec.title || '', body: sec.body || '' }), '', `Unexpected V21 3D/card for ${sid}/${uk}: ${sec.title}`);
+      }
+    }
+  }
+  for (const sid of ['ec404', 'cs302', 'cs303', 'cs403']) {
+    for (const uk of Object.keys(bookMap[sid] || {})) {
+      for (const sec of (bookMap[sid][uk].sections || [])) {
+        const h = sandbox.V21_TOPIC({ sid, title: sec.title || '', body: sec.body || '' });
+        assert.equal(h.includes('v21-pane-3d'), false, `Unexpected 3D pane on ${sid}/${uk}: ${sec.title}`);
+      }
+    }
+  }
+  // Physical engineering subjects retain their real interactive 3D panels
+  let ec106Has3d = false;
+  for (const uk of Object.keys(bookMap.ec106 || {})) {
+    for (const sec of (bookMap.ec106[uk].sections || [])) {
+      if (sandbox.V21_TOPIC({ sid: 'ec106', title: sec.title || '', body: sec.body || '' }).includes('v21-pane-3d')) ec106Has3d = true;
+    }
+  }
+  assert.equal(ec106Has3d, true, 'Expected EC-106 to keep its genuine 3D semiconductor/diode models');
+
+  // Grouped subject picker (no merged flat soup), semester filter, and IoT typo fixed
+  sandbox.T4_CTX.branch = 'EC';
+  sandbox.toggleShowAllBookSubjs();
+  const branchBar = document.getElementById('bookBranchBar').innerHTML;
+  assert.ok(branchBar.includes('Switch branch (separate syllabus):'));
+  const pillsHtml = document.getElementById('bookSubjPills').innerHTML;
+  assert.ok(pillsHtml.includes('Core EC Subjects'));
+  assert.ok(pillsHtml.includes('Electives'));
+  assert.ok(pillsHtml.includes('Shared Inter-Dept Courses'));
+  assert.ok(pillsHtml.includes('Common Foundation (HU / SC)'));
+  assert.equal(pillsHtml.includes('IoT (IoT)'), false);
+  sandbox.setBookSemFilter(1);
+  const sem1Pills = document.getElementById('bookSubjPills').innerHTML;
+  assert.ok(sem1Pills.includes('EC-105') && sem1Pills.includes('SC-102'));
+  assert.equal(sem1Pills.includes('EC-402'), false);
+  sandbox.setBookSemFilter(0);
+
+  // Full textbook lessons (v8-shell) restored and Textbook Companion extras expanded (31 courses, 118 units, 190 topics)
+  let tbCourses = 0, tbUnits = 0, tbTopics = 0;
+  for (const cid of Object.keys(sandbox.TEXTBOOK_EXTRAS || {})) {
+    tbCourses++;
+    for (const uk of Object.keys(sandbox.TEXTBOOK_EXTRAS[cid] || {})) {
+      tbUnits++;
+      tbTopics += (sandbox.TEXTBOOK_EXTRAS[cid][uk].topics || []).length;
+    }
+  }
+  assert.equal(tbCourses, 31);
+  assert.equal(tbUnits, 118);
+  assert.equal(tbTopics, 190);
+  sandbox.selectBookUnit('ec106', 0);
+  const ec106Pane = document.getElementById('bookReaderPane').innerHTML;
+  assert.ok(ec106Pane.includes('v8-shell'), 'Expected full textbook v8-shell lesson on EC-106');
+  assert.ok(ec106Pane.includes('tb-companion-card'), 'Expected Textbook Companion extras on EC-106');
+  assert.ok(ec106Pane.includes('v21-pane-3d'), 'Expected genuine 3D semiconductor pane on EC-106');
+  assert.ok(ec106Pane.includes('aria-hidden="true"'), 'Expected decorative 3D stage to carry aria-hidden="true"');
+
+  // Gold-standard EC-406 Unit 1 textbook chapter + zero BJT leak + dynamic quiz pass threshold
+  const ec406Ch = bookMap.ec406 && bookMap.ec406.u1;
+  assert.ok(ec406Ch, 'Expected EC-406 u1 textbook chapter');
+  assert.equal(ec406Ch.sections.length, 4);
+  assert.equal(ec406Ch.sections.filter((s) => !!s.svgRaw).length, 4);
+  assert.equal(ec406Ch.sections.reduce((a, s) => a + (s.tables ? s.tables.length : 0), 0), 6);
+  assert.equal(ec406Ch.qa.length, 12);
+  assert.equal(ec406Ch.cards.length, 10);
+  assert.equal(ec406Ch.quiz.length, 8);
+  sandbox.T4_CTX.branch = 'EC';
+  sandbox.selectBookUnit('ec406', 0);
+  const ec406Pane = document.getElementById('bookReaderPane').innerHTML;
+  assert.ok(ec406Pane.includes('Full Textbook (AI)'), 'Expected Full Textbook (AI) button in reader header');
+  assert.ok(ec406Pane.includes('Table 1.6'), 'Expected Table 1.6 CMOS comparison table');
+  assert.ok(ec406Pane.includes('Score 6/8+'), 'Expected dynamic quiz pass threshold 6/8+ for 8 MCQs');
+  assert.ok(ec406Pane.includes('SLO 1.1') && ec406Pane.includes('SLO 1.10'), 'Expected all SLO badges 1.1–1.10');
+  assert.equal(ec406Pane.includes('Common-Emitter'), false, 'MOSFET/CMOS chapter must not leak BJT Common-Emitter content');
+  assert.equal(ec406Pane.includes('v21-stage'), false, 'EC-406 Unit 1 should not inject unrelated 3D stage');
+  assert.ok(ec406Pane.includes('Who invented the silicon planar process'), 'Expected EC-406 Unit 1 flashcards to render');
+
+  // _aiFindKnowledge distinguishes MOSFET / CMOS / JFET from BJT
+  assert.match(sandbox._aiFindKnowledge('Basic MOS Transistor Structure & Circuit Symbols').analogy, /MOSFET/i);
+  assert.match(sandbox._aiFindKnowledge('CMOS Fabrication p-well n-well Twin-Tub').analogy, /MOSFET/i);
+  assert.match(sandbox._aiFindKnowledge('JFET transistor characteristics').analogy, /MOSFET/i);
+  assert.match(sandbox._aiFindKnowledge('BJT Common Emitter Amplifier Biasing').analogy, /BJT/i);
+
+  // V21_TOPIC never falls back to fake conceptPage card filler
+  assert.equal(sandbox.V21_TOPIC({ sid: 'ec406', title: 'Introduction to IC Evolution', body: 'Moore law scaling' }), '');
+
+  // Universal Topic Studio searches across ALL branches, circuits, SVGs & 3D models
+  assert.equal(typeof sandbox.topicStudioSearch, 'function');
+  assert.equal(typeof sandbox.openTopicStudio, 'function');
+  assert.equal(sandbox.__topicStudioModelsCount(), 30);
+  const tsRect = sandbox.__topicStudioSearchAll('explain half wave rectifier step by step with circuit');
+  assert.ok(tsRect.totalHits >= 10, 'Expected multi-branch hits for half-wave rectifier');
+  assert.ok(tsRect.branches.includes('EE') && tsRect.branches.includes('EC'));
+  assert.equal(tsRect.models[0].model.model_id, 'm3d_pn_junction');
+  const tsCmos = sandbox.__topicStudioSearchAll('CMOS Fabrication p-well n-well Twin-Tub');
+  assert.equal(tsCmos.topics[0].sid, 'ec406');
+  assert.equal(tsCmos.models[0].model.model_id, 'm3d_cmos_inv');
+  assert.equal(tsCmos.models.some((m) => m.model.model_id === 'm3d_bjt_npn'), false, 'CMOS query must never match BJT 3D model');
+  const tsTrf = sandbox.__topicStudioSearchAll('Transformer');
+  assert.equal(tsTrf.models[0].model.model_id, 'm3d_transformer');
+  assert.equal(tsTrf.models.some((m) => m.model.model_id === 'm3d_neural'), false, 'Electrical transformer must not match neural MLP');
+  const tsMiss = sandbox.__topicStudioSearchAll('quantum unicorn xyzzy');
+  assert.equal(tsMiss.totalHits, 0, 'Unmatched gibberish query must return 0 hits (no junk matches)');
+
+  // Personalized Recommendations, Search Pattern Analysis & Silent Auto-Feedback
+  sandbox.topicStudioResetIntel();
+  const coldRecs = sandbox.__topicStudioRecommendations();
+  assert.equal(coldRecs.personalized, false);
+  assert.ok(coldRecs.items.length >= 4);
+
+  sandbox.topicStudioSearch('PN Junction Diode', 'tsInlineResults');
+  sandbox.topicStudioSearch('PN Junction Diode', 'tsInlineResults');
+  sandbox.topicStudioSearch('quantum unicorn xyzzy', 'tsInlineResults');
+  const pat = sandbox.__topicStudioPatterns();
+  assert.ok(pat.totalSearches >= 2, 'Expected recorded searches in pattern analytics');
+  assert.equal(pat.zeroHit, 1, 'Expected 0-hit query logged automatically');
+  assert.ok(pat.upgrades.some((u) => u.type === 'missing_topic'), 'Expected 0-hit query auto-queued for future updates');
+  assert.ok(pat.keywords.some((k) => k.k === 'diode'), 'Expected keyword frequency tracked');
+
+  const hotRecs = sandbox.__topicStudioRecommendations();
+  assert.equal(hotRecs.personalized, true, 'Recommendations must personalize after searches');
+
+  // Silent inline pulse (no modal) updates feedback store & future-update queue
+  sandbox.topicStudioSearch('CMOS Fabrication', 'tsInlineResults');
+  sandbox.topicStudioPulse(-1, 'tsInlineResults');
+  sandbox.topicStudioPulseTag('Needs 3D', 'tsInlineResults');
+  const fbAfter = sandbox.__topicStudioFeedback();
+  assert.equal(fbAfter.entries.length, 1);
+  assert.equal(fbAfter.entries[0].rating, -1);
+  assert.equal(fbAfter.entries[0].tag, 'Needs 3D');
+  assert.ok(Object.values(fbAfter.gaps).some((g) => g.type === 'needs_3d'));
+
+  // No data-on-* attribute uses raw JSON.stringify (double-quote break)
+  for (const file of ['index.html', ...fs.readdirSync(path.join(ROOT, 'assets/modules')).filter((f) => f.endsWith('.js')).map((f) => path.join('assets/modules', f))]) {
+    const src = fs.readFileSync(path.join(ROOT, file), 'utf8');
+    assert.equal(/data-on-[a-z]+="[^"]*JSON\.stringify/.test(src), false, `Nested JSON.stringify inside data-on-* in ${file}`);
+  }
 
   // Legacy aiKey migrated from localStorage -> sessionStorage
   assert.equal(sandbox.T4_CTX.aiKey, 'legacy-secret-key');

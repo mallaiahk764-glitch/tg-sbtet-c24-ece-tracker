@@ -1,0 +1,496 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const aiHandler = require('../api/ai');
+const newsHandler = require('../api/news');
+
+const ROOT = path.resolve(__dirname, '..');
+
+function createMockRes() {
+  const headers = {};
+  return {
+    statusCode: 200,
+    body: undefined,
+    ended: false,
+    headers,
+    setHeader(k, v) { headers[String(k).toLowerCase()] = v; },
+    getHeader(k) { return headers[String(k).toLowerCase()]; },
+    status(code) { this.statusCode = code; return this; },
+    json(payload) { this.body = payload; this.ended = true; return this; },
+    end() { this.ended = true; return this; }
+  };
+}
+
+function makeStorage() {
+  const m = new Map();
+  return {
+    getItem(k) { return m.has(k) ? m.get(k) : null; },
+    setItem(k, v) { m.set(k, String(v)); },
+    removeItem(k) { m.delete(k); },
+    clear() { m.clear(); }
+  };
+}
+
+function bootTopicStudioSandbox(seedLocalStorage) {
+  const localStorage = seedLocalStorage || makeStorage();
+  const sessionStorage = makeStorage();
+  const elMap = new Map();
+  const makeEl = (id) => {
+    if (elMap.has(id)) return elMap.get(id);
+    const el = {
+      id,
+      innerHTML: '',
+      textContent: '',
+      value: '',
+      className: '',
+      style: { setProperty() {} },
+      dataset: {},
+      firstChild: null,
+      classList: { add() {}, remove() {}, toggle() {}, contains(c) { return c === 'ts-simple-mode'; } },
+      appendChild() {},
+      insertBefore() {},
+      remove() {},
+      setAttribute() {},
+      getAttribute() { return ''; },
+      addEventListener() {},
+      querySelector() { return null; },
+      querySelectorAll() { return []; },
+      focus() {},
+      click() {}
+    };
+    elMap.set(id, el);
+    return el;
+  };
+
+  const sandbox = {
+    console: { log() {}, warn() {}, error() {} },
+    localStorage,
+    sessionStorage,
+    URL,
+    Blob: class { constructor(parts) { this.parts = parts; } },
+    Date,
+    Math,
+    JSON,
+    Object,
+    Array,
+    String,
+    Number,
+    Boolean,
+    RegExp,
+    Set,
+    Map,
+    Promise,
+    Error,
+    encodeURIComponent,
+    decodeURIComponent,
+    parseInt,
+    parseFloat,
+    isNaN,
+    isFinite,
+    setTimeout: () => 0,
+    clearTimeout() {},
+    setInterval: () => 0,
+    clearInterval() {},
+    requestAnimationFrame: () => 0,
+    matchMedia: () => ({ matches: false, addEventListener() {} }),
+    location: { href: 'http://localhost:4173/', protocol: 'http:', hostname: 'localhost', pathname: '/', origin: 'http://localhost:4173' },
+    navigator: { userAgent: 'hard-test' },
+    history: { replaceState() {}, pushState() {} },
+    fetch: async (url) => {
+      if (String(url).startsWith('/assets/data/v19/')) {
+        return { ok: true, json: async () => JSON.parse(fs.readFileSync(path.join(ROOT, String(url).replace(/^\//, '')), 'utf8')) };
+      }
+      return { ok: false, json: async () => ({}) };
+    },
+    document: {
+      body: makeEl('__body__'),
+      head: makeEl('__head__'),
+      documentElement: makeEl('__html__'),
+      readyState: 'complete',
+      getElementById: (id) => makeEl(id),
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      createElement: (tag) => makeEl('__tmp_' + tag + '_' + Math.random()),
+      addEventListener() {}
+    },
+    addEventListener() {}
+  };
+  sandbox.window = sandbox;
+  sandbox.self = sandbox;
+  sandbox.globalThis = sandbox;
+
+  const files = [
+    'assets/data/core-data.js',
+    'assets/data/v6-data.js',
+    'assets/data/v11-official-syllabus.js',
+    'assets/data/v11-v12-svgs.js',
+    'assets/data/v19-meta.js',
+    'assets/data/v19-ec.js',
+    'assets/data/v20-data.js',
+    'assets/modules/00-events.js',
+    'assets/modules/01-core.js',
+    'assets/modules/02-v13-circuits-3d.js',
+    'assets/modules/03-v13-v14-ui.js',
+    'assets/modules/04-v16-v21-engines.js',
+    'assets/modules/05-topic-studio.js',
+    'assets/modules/06-topic-studio-pro.js',
+    'assets/modules/07-topic-studio-extras.js'
+  ];
+  for (const f of files) {
+    vm.runInNewContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), sandbox, { filename: f });
+  }
+  const bd = sandbox.__v13BookData();
+  for (const b of ['ai', 'ce', 'cs', 'ee', 'me']) {
+    Object.assign(bd, JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/data/v19/' + b + '.json'), 'utf8')));
+  }
+  return { sandbox, makeEl, localStorage };
+}
+
+test('api/ai rejects oversized payloads, sets security headers, Retry-After, and strips SBTET default prompt', async () => {
+  aiHandler._internal.resetRateLimits();
+  const huge = JSON.stringify({ question: 'A'.repeat(40000) });
+  const rHuge = createMockRes();
+  await aiHandler({ method: 'POST', headers: { 'x-real-ip': '10.9.0.1' }, body: huge }, rHuge);
+  assert.equal(rHuge.statusCode, 413);
+  assert.equal(rHuge.getHeader('x-content-type-options'), 'nosniff');
+  assert.equal(rHuge.getHeader('cross-origin-resource-policy'), 'same-origin');
+
+  const norm = aiHandler._internal.normalizeRequestPayload({ question: 'Ohm law' });
+  assert.equal(/\b(TG SBTET|SBTET|C-24)\b/i.test(norm.systemPrompt), false);
+
+  for (let i = 0; i < 20; i++) {
+    const r = createMockRes();
+    await aiHandler({ method: 'POST', headers: { 'x-real-ip': '10.9.0.2' }, body: { question: '' } }, r);
+    assert.equal(r.statusCode, 400);
+  }
+  const rLimited = createMockRes();
+  await aiHandler({ method: 'POST', headers: { 'x-real-ip': '10.9.0.2' }, body: { question: 'hi' } }, rLimited);
+  assert.equal(rLimited.statusCode, 429);
+  assert.equal(rLimited.getHeader('retry-after'), '60');
+});
+
+test('api/news enforces rate limit, sets security headers, and caps huge upstream HTML', async () => {
+  newsHandler._internal.resetRateLimits();
+  const origFetch = global.fetch;
+  global.fetch = async () => ({
+    ok: true,
+    text: async () => '<html><body>' + 'x'.repeat(600000) + '<a href="javascript:alert(1)">Exam notice circular test link</a></body></html>'
+  });
+  try {
+    for (let i = 0; i < 30; i++) {
+      const r = createMockRes();
+      await newsHandler({ method: 'GET', headers: { 'x-real-ip': '10.8.0.1' } }, r);
+      assert.equal(r.statusCode, 200);
+      assert.equal(r.getHeader('x-content-type-options'), 'nosniff');
+      assert.equal(r.getHeader('cross-origin-resource-policy'), 'same-origin');
+      assert.ok(r.body.items.every((it) => !/^javascript:/i.test(it.link)));
+    }
+    const rLim = createMockRes();
+    await newsHandler({ method: 'GET', headers: { 'x-real-ip': '10.8.0.1' } }, rLim);
+    assert.equal(rLim.statusCode, 429);
+    assert.equal(rLim.getHeader('retry-after'), '60');
+  } finally {
+    global.fetch = origFetch;
+  }
+});
+
+test('vercel.json carries full production security headers and zero Wikimedia origins', () => {
+  const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8'));
+  const rootRule = cfg.headers.find((h) => h.source === '/(.*)');
+  assert.ok(rootRule);
+  const map = Object.fromEntries(rootRule.headers.map((x) => [x.key.toLowerCase(), x.value]));
+  assert.match(map['strict-transport-security'], /max-age=\d+.*includeSubDomains/i);
+  assert.equal(map['x-content-type-options'], 'nosniff');
+  assert.equal(map['x-frame-options'], 'SAMEORIGIN');
+  assert.equal(map['cross-origin-opener-policy'], 'same-origin');
+  assert.equal(map['cross-origin-resource-policy'], 'same-origin');
+  assert.equal(map['x-dns-prefetch-control'], 'off');
+  assert.equal(map['x-permitted-cross-domain-policies'], 'none');
+  assert.match(map['permissions-policy'], /camera=\(\)/);
+  assert.match(map['permissions-policy'], /payment=\(\)/);
+  assert.match(map['content-security-policy'], /frame-ancestors 'self'/);
+  assert.equal(map['content-security-policy'].includes('unsafe-eval'), false);
+  assert.equal(map['content-security-policy'].includes('wikimedia'), false);
+});
+
+test('delegated event dispatcher blocks prototype pollution and arbitrary code execution', () => {
+  const { sandbox } = bootTopicStudioSandbox();
+  for (const expr of [
+    "__proto__.polluted('x')",
+    "constructor.constructor('return 1')()",
+    "window.eval('1+1')",
+    "Object.assign({}, {__proto__: {hacked: true}})",
+    "topicStudioSearch('unterminated",
+    "alert(1)"
+  ]) {
+    try { sandbox.__dispatchEventExpr(expr, { value: '' }, { stopPropagation() {}, preventDefault() {} }); } catch (_) {}
+  }
+  assert.equal(({}).polluted, undefined);
+  assert.equal(({}).hacked, undefined);
+});
+
+test('hard stress test: clicks every Topic Studio button action, fuzzes 25+ queries, verifies XSS/SVG/prototype defense', async () => {
+  const poisoned = makeStorage();
+  poisoned.setItem('topic_studio_intel_v1', '{"__proto__":{"pwned":true},"searches":[],"events":[],"keywordScore":{"__proto__":99,"constructor":50,"diode":2},"branchScore":{"__proto__":7}}');
+  const { sandbox, makeEl } = bootTopicStudioSandbox(poisoned);
+
+  assert.equal(({}).pwned, undefined);
+  const intel = sandbox.__topicStudioIntel();
+  assert.equal(intel.keywordScore.constructor, undefined);
+  assert.equal(intel.keywordScore.diode, 2);
+
+  // SVG sanitizer strips dangerous tags, inline handlers, and javascript: URIs
+  const dirtySvg = '<svg onload="alert(1)"><script>alert(2)</script><foreignObject><b>x</b></foreignObject><a xlink:href="javascript:alert(3)"><circle r="5"/></a></svg>';
+  const cleanSvg = sandbox.__topicStudioSanitizeSvg(dirtySvg);
+  assert.equal(/<script/i.test(cleanSvg), false);
+  assert.equal(/foreignObject/i.test(cleanSvg), false);
+  assert.equal(/onload=/i.test(cleanSvg), false);
+  assert.equal(/javascript:/i.test(cleanSvg), false);
+
+  // Click every single interactive Topic Studio action
+  sandbox.topicStudioPickRec('PN Junction Diode', 'tsInlineResults');
+  sandbox.topicStudioPickTopic(999, 'tsInlineResults');   // out-of-bounds clamp
+  sandbox.topicStudioPickTopic(-5, 'tsInlineResults');    // negative clamp
+  sandbox.topicStudioPickModel('m3d_pn_junction', 'tsInlineResults');
+  sandbox.topicStudioPulse(1, 'tsInlineResults');
+  sandbox.topicStudioPulse(-1, 'tsInlineResults');
+  sandbox.topicStudioPulseTag('Needs 3D', 'tsInlineResults');
+  sandbox.topicStudioPulseTag('INJECTED_INVALID_TAG', 'tsInlineResults');
+  const fb = sandbox.__topicStudioFeedback();
+  assert.equal(fb.entries[0].tag, 'Needs 3D', 'Non-whitelisted pulse tag must be rejected');
+
+  // Test modal open/search/close + export + reset + clear + Ask AI offline fallback
+  sandbox.openTopicStudio('half wave rectifier');
+  sandbox.topicStudioCloseModal();
+  const exported = sandbox.topicStudioExportFeedback();
+  assert.ok(exported && exported.summary && exported.intel && exported.feedback);
+  await sandbox.topicStudioAskAi('tsInlineResults');
+  sandbox.topicStudioResetIntel();
+  assert.equal(sandbox.__topicStudioIntel().searches.length, 0);
+  sandbox.topicStudioClear('tsInlineResults');
+  assert.equal(makeEl('tsInlineResults').innerHTML, '');
+
+  // Fuzz 25+ tricky queries (XSS, SQLi, traversal, prototype keys, 50 KB paste, Unicode, core topics)
+  const queries = [
+    '',
+    '   ',
+    'A'.repeat(50000),
+    '<script>alert(1)</script>',
+    '"><img src=x onerror=alert(1)>',
+    "'; DROP TABLE users;--",
+    '../../etc/passwd',
+    '__proto__',
+    'constructor',
+    'prototype',
+    '⚡ 🔬 డయోడ్',
+    'half wave rectifier',
+    'CMOS Fabrication',
+    'Transformer',
+    'PN Junction Diode',
+    'BJT CE Amplifier',
+    '8051 Microcontroller',
+    'Optical Fiber',
+    'Mohr Circle',
+    'Carnot Cycle',
+    'K-Map',
+    'AVL Tree',
+    'Neural Network',
+    'Self-Attention',
+    'Shannon Capacity',
+    'Vector Cross Product'
+  ];
+  const leakedRe = /\b(TG SBTET|SBTET|C-24|Telangana|Diploma|Circulars|CGPA|EC-406|EC-106|SLO\s+\d)\b/i;
+  for (const q of queries) {
+    sandbox.topicStudioSearch(q, 'tsInlineResults');
+    const html = makeEl('tsInlineResults').innerHTML;
+    assert.equal(/<(?:script|img|iframe|object|embed)\b/i.test(html), false, `Unsafe HTML tag leaked for query: ${q.slice(0, 30)}`);
+    assert.equal(/<[^>]*\bon(?:error|load|click|mouseover|focus)\s*=/i.test(html), false, `Inline event attribute leaked for query: ${q.slice(0, 30)}`);
+    const txt = html.replace(/<svg[\s\S]*?<\/svg>/gi, '').replace(/<[^>]+>/g, ' ');
+    assert.equal(leakedRe.test(txt), false, `SBTET text leaked for query: ${q.slice(0, 30)} -> ${(txt.match(leakedRe) || [])[0]}`);
+  }
+  assert.equal(sandbox.__topicStudioIntel().searches[0].q.length <= 200, true);
+  assert.equal(({}).pwned, undefined);
+});
+
+test('api/ai caches repeated prompts with X-Cache MISS -> HIT', async () => {
+  aiHandler._internal.resetRateLimits();
+  const origFetch = global.fetch;
+  let calls = 0;
+  global.fetch = async () => {
+    calls++;
+    return {
+      ok: true,
+      headers: { get: () => 'application/json' },
+      json: async () => ({ choices: [{ message: { content: 'Cached explanation reply' } }] })
+    };
+  };
+  const saved = [process.env.GEMINI_API_KEY, process.env.GROQ_API_KEY, process.env.OPENAI_API_KEY];
+  delete process.env.GEMINI_API_KEY;
+  delete process.env.GROQ_API_KEY;
+  delete process.env.OPENAI_API_KEY;
+  try {
+    const r1 = createMockRes();
+    await aiHandler({ method: 'POST', headers: { 'x-real-ip': '10.7.0.1' }, body: { question: 'Explain diode' } }, r1);
+    assert.equal(r1.statusCode, 200);
+    assert.equal(r1.getHeader('x-cache'), 'MISS');
+    assert.equal(r1.body.cached, false);
+
+    const r2 = createMockRes();
+    await aiHandler({ method: 'POST', headers: { 'x-real-ip': '10.7.0.1' }, body: { question: 'Explain diode' } }, r2);
+    assert.equal(r2.statusCode, 200);
+    assert.equal(r2.getHeader('x-cache'), 'HIT');
+    assert.equal(r2.body.cached, true);
+    assert.equal(calls, 1);
+  } finally {
+    global.fetch = origFetch;
+    if (saved[0] !== undefined) process.env.GEMINI_API_KEY = saved[0];
+    if (saved[1] !== undefined) process.env.GROQ_API_KEY = saved[1];
+    if (saved[2] !== undefined) process.env.OPENAI_API_KEY = saved[2];
+  }
+});
+
+test('Topic Studio Pro features: fuzzy typeahead, vs compare, calculators, live SVG waves, bookmarks, depth levels, telemetry default OFF', () => {
+  const { sandbox, makeEl } = bootTopicStudioSandbox();
+  assert.equal(sandbox.__tsProPrefs().optInTelemetry, false);
+
+  // Fuzzy typo correction
+  const rectSugg = sandbox.__tsProSuggestions('rectifer', 5);
+  assert.ok(rectSugg.some((s) => /rectifier/i.test(s.t)), 'Expected typo "rectifer" to suggest rectifier');
+  const ohmTypo = sandbox.__tsProSuggestions('ohms lw', 5);
+  assert.ok(ohmTypo.length > 0 && /ohm/i.test(ohmTypo[0].t), `Expected Ohm's Law for "ohms lw", got: ${JSON.stringify(ohmTypo)}`);
+  assert.equal(ohmTypo.some((s) => /always|railway|spillway/i.test(s.t)), false, 'Short token matched mid-word substring');
+  // Compound-word queries match cleanly instead of false fuzzy hits (e.g. lowpass -> Compass)
+  for (const [q, re] of [['ohmslaw', /ohm/i], ['opamp', /op-?amp/i], ['lowpass', /low.?pass/i], ['halfwave', /half.?wave/i], ['fullwave', /full.?wave/i], ['zenerdiode', /zener/i], ['mohrcircle', /mohr/i], ['carnotcycle', /carnot/i]]) {
+    const res = sandbox.__tsProSuggestions(q, 3);
+    assert.ok(res.length > 0 && re.test(res[0].t), `Expected ${re} for "${q}", got: ${JSON.stringify(res)}`);
+  }
+  const mod6Src = fs.readFileSync(path.join(ROOT, 'assets/modules/06-topic-studio-pro.js'), 'utf8');
+  assert.equal((mod6Src.match(/id="tsCalcOut" class="ts-calc-out" role="status" aria-live="polite"/g) || []).length, 7);
+  // No leftover "diploma" wording in rendered Arduino topic
+  sandbox.topicStudioSearch('Embedded Systems Overview & Arduino Platform', 'tsInlineResults');
+  assert.equal(/\bdiploma\b/i.test(makeEl('tsInlineResults').innerHTML.replace(/<[^>]+>/g, ' ')), false, 'Rendered topic leaked "diploma"');
+  const mosSugg = sandbox.__tsProSuggestions('mosft', 5);
+  assert.ok(mosSugg.some((s) => /mosfet/i.test(s.t)), 'Expected typo "mosft" to suggest MOSFET');
+
+  // Comparison parser
+  assert.deepEqual({ ...sandbox.__tsProParseComparison('BJT vs MOSFET') }, { left: 'BJT', right: 'MOSFET' });
+  assert.equal(sandbox.__tsProParseComparison('   vs   '), null);
+  assert.equal(sandbox.__tsProParseComparison('Voltage and Current'), null);
+  assert.equal(typeof sandbox.__tsSanitizeProse, 'function');
+  assert.equal(/\b(TG\s*SBTET|SBTET|C-24|diploma|polytechnic)\b/i.test(sandbox.__tsSanitizeProse('TG SBTET C-24 college diploma lab polytechnic')), false);
+  assert.deepEqual({ ...sandbox.__tsProParseComparison('Compare AM versus FM') }, { left: 'AM', right: 'FM' });
+  assert.equal(sandbox.__tsProParseComparison('PN Junction Diode'), null);
+
+  // Calculator & Live SVG Wave detectors
+  assert.equal(sandbox.__tsProDetectCalculator('Half-Wave Rectifier'), 'rectifier');
+  assert.equal(sandbox.__tsProDetectCalculator('RC low pass filter'), 'rc');
+  assert.equal(sandbox.__tsProDetectCalculator('Op-Amp Inverting'), 'opamp');
+  assert.equal(sandbox.__tsProDetectCalculator('Carnot Cycle'), 'carnot');
+  assert.equal(sandbox.__tsProDetectCalculator('Voltage divider'), 'divider');
+  assert.equal(sandbox.__tsProDetectCalculator('4-band resistor color code'), 'resistor');
+  assert.equal(sandbox.__tsProDetectLiveWave('Half-Wave Rectifier'), 'rectifier');
+  assert.equal(sandbox.__tsProDetectLiveWave('Mohr Circle'), 'mohr');
+  assert.equal(sandbox.__tsProDetectLiveWave('AM Modulation'), 'am');
+
+  // All calculators & live SVG labs render cleanly without errors (incl. div-by-zero edge cases)
+  for (const k of ['rectifier', 'rc', 'opamp', 'carnot', 'divider', 'resistor', 'ohm']) {
+    sandbox.tsCalcUpdate(k);
+    const out = makeEl('tsCalcOut').innerHTML;
+    assert.ok(out.length > 10, `Calculator ${k} returned empty output`);
+    assert.equal(/NaN|Infinity|undefined/i.test(out), false, `Calculator ${k} produced NaN/Infinity`);
+  }
+  for (const [id, val] of [['tscRin', '0'], ['tscOhmR', '0'], ['tscDr1', '0'], ['tscDr2', '0'], ['tscRl', '0'], ['tscR', '0'], ['tscC', '0']]) {
+    makeEl(id).value = val;
+  }
+  for (const k of ['rectifier', 'rc', 'opamp', 'carnot', 'divider', 'ohm']) {
+    sandbox.tsCalcUpdate(k);
+    assert.equal(/NaN|Infinity/i.test(makeEl('tsCalcOut').innerHTML), false, `Zero-edge calculator ${k} leaked NaN/Infinity`);
+  }
+  for (const w of ['rectifier', 'rc', 'am', 'mohr']) {
+    sandbox.tsWaveUpdate(w);
+    const svg = makeEl('tsWaveSvgHost').innerHTML;
+    assert.match(svg, /<svg\b/i, `Live wave ${w} did not emit SVG`);
+    assert.equal(/NaN|Infinity|undefined/i.test(svg), false, `Live wave ${w} emitted NaN/Infinity`);
+  }
+  // Extreme Mohr & RC slider bounds stay finite and inside the SVG viewBox
+  makeEl('tswTau').value = '0';
+  sandbox.tsWaveUpdate('rc');
+  assert.equal(/NaN|Infinity/i.test(makeEl('tsWaveSvgHost').innerHTML), false);
+  makeEl('tswSx').value = '-500'; makeEl('tswSy').value = '-500'; makeEl('tswTx').value = '0';
+  sandbox.tsWaveUpdate('mohr');
+  const mohrSvg = makeEl('tsWaveSvgHost').innerHTML;
+  const cx = parseFloat(/cx="(-?[\d.]+)"/.exec(mohrSvg)[1]);
+  const rr = parseFloat(/r="(-?[\d.]+)"/.exec(mohrSvg)[1]);
+  assert.ok(cx - rr >= 0 && cx + rr <= 520, `Mohr circle clipped: cx=${cx}, r=${rr}`);
+
+  // Service worker skips all dynamic API routes including /api/health
+  const swSrc = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+  for (const ep of ['/api/ai', '/api/feedback', '/api/health']) {
+    assert.equal(swSrc.includes(`'${ep}'`), true, `sw.js must skip caching ${ep}`);
+  }
+
+  // Zero SBTET/C-24/EC-xxx leaks on previously leaking tables/code/SLO topics
+  for (const q of ["Ohm's Law", 'Security vs Privacy']) {
+    sandbox.topicStudioSearch(q, 'tsInlineResults');
+    const txt = makeEl('tsInlineResults').innerHTML.replace(/<[^>]+>/g, ' ');
+    assert.equal(/\b(?:SBTET|TG\s*SBTET|C-24|C24|EC-\d{3})\b/i.test(txt), false, `Brand leak found for query "${q}"`);
+  }
+
+  // Search precision: partial single-word collisions must NOT return unrelated topics
+  for (const [q, badTitleRe] of [
+    ['Carnot Cycle', /Instruction Cycle/i],
+    ['Neural Network', /Network Topology/i],
+    ["Ohm's Law", /Moore.s Law/i]
+  ]) {
+    sandbox.topicStudioSearch(q, 'tsInlineResults');
+    const titleMatch = /class="ts-res-title"[^>]*>([^<]+)/.exec(makeEl('tsInlineResults').innerHTML);
+    if (titleMatch) assert.equal(badTitleRe.test(titleMatch[1]), false, `"${q}" falsely matched "${titleMatch[1]}"`);
+  }
+
+  // Bookmarks, levels, shareable link, and spaced-repetition schedule
+  sandbox.tsProSetLevel('deep');
+  assert.equal(sandbox.__tsProPrefs().level, 'deep');
+  sandbox.tsProToggleBookmark('CMOS Fabrication', 'CMOS Fabrication');
+  assert.equal(sandbox.__tsProPrefs().bookmarks.length, 1);
+  assert.match(sandbox.tsProCopyLink('CMOS Fabrication'), /q=CMOS\+Fabrication|q=CMOS%20Fabrication/);
+  sandbox.topicStudioSearch('PN Junction Diode', 'tsInlineResults');
+  sandbox.topicStudioPulse(1, 'tsInlineResults');
+  assert.ok(Object.keys(sandbox.__tsProPrefs().reviews).length >= 1, 'Expected spaced-repetition review scheduled');
+
+  // Extras: flashcards deck, i18n, portable sync round-trip & prototype-pollution guard, assets
+  assert.ok(sandbox.__tsExBuildDeck().length >= 10);
+  sandbox.tsExSetLang('te');
+  assert.equal(sandbox.__tsExTranslate('searchBtn'), 'వెతకండి');
+  sandbox.tsExSetLang('hi');
+  assert.equal(sandbox.__tsExTranslate('searchBtn'), 'खोजें');
+  sandbox.tsExSetLang('en');
+  assert.equal(sandbox.__tsExTranslate('searchBtn'), 'Search');
+
+  const poisoned = JSON.parse('{"schema":"topic-studio-sync-v1","pro":{"level":"deep","bookmarks":[{"q":"Diode","title":"Diode"}],"__proto__":{"polluted":true}},"extras":{"lang":"hi"}}');
+  assert.equal(sandbox.__tsExApplySnapshot(poisoned), true);
+  assert.equal(({}).polluted, undefined);
+  assert.equal(sandbox.__tsExTranslate('searchBtn'), 'खोजें');
+  // Sync snapshot import sanitizes malformed bookmarks/reviews and clamps SM-2 box to [0, 3]
+  assert.equal(sandbox.__tsExApplySnapshot({
+    schema: 'topic-studio-sync-v1',
+    pro: {
+      bookmarks: [null, 42, { q: 'Diode', title: {} }, { q: 'x'.repeat(500), title: 'y'.repeat(500) }],
+      reviews: { diode: { q: 'Diode', box: -999, nextDue: 'NaN' } }
+    }
+  }), true);
+  const snapSan = sandbox.__tsExSnapshot();
+  assert.equal(snapSan.pro.bookmarks.length, 2);
+  assert.equal(snapSan.pro.bookmarks[0].title, 'Diode');
+  assert.equal(snapSan.pro.bookmarks[1].q.length, 140);
+  assert.equal(snapSan.pro.reviews.diode.box, 0);
+  assert.equal(Number.isFinite(snapSan.pro.reviews.diode.nextDue), true);
+  assert.equal(fs.existsSync(path.join(ROOT, '404.html')), true);
+  assert.equal(fs.existsSync(path.join(ROOT, 'favicon.ico')), true);
+  const ogBuf = fs.readFileSync(path.join(ROOT, 'og-image.png'));
+  assert.equal(ogBuf.readUInt32BE(16), 1200);
+  assert.equal(ogBuf.readUInt32BE(20), 630);
+});

@@ -78,46 +78,8 @@ window.V19_MEDIA = {
     return miss;
   },
 
-  _search: async function(q) {
-    const u = 'https://commons.wikimedia.org/w/api.php?action=query&generator=search' +
-      '&gsrnamespace=6&gsrlimit=10&prop=imageinfo&iiprop=url|size|mime|sha1|extmetadata' +
-      '&iiurlwidth=520&origin=*&format=json&gsrsearch=' + encodeURIComponent(q);
-    try {
-      const r = await fetch(u, { headers: { 'Api-User-Agent': 'TGSBTET-StudyHub/19.0 (educational)' } });
-      if (!r.ok) return null;
-      const data = await r.json();
-      const pages = Object.values((data.query && data.query.pages) || {});
-      const terms = q.toLowerCase().split(/\W+/).filter(x => x.length > 2);
-      const scored = [];
-      for (const p of pages) {
-        const ii = p.imageinfo && p.imageinfo[0];
-        if (!ii || !['image/jpeg','image/png','image/svg+xml','image/webp'].includes(ii.mime)) continue;
-        const m = ii.extmetadata || {};
-        const lic = String((m.LicenseShortName && m.LicenseShortName.value) || '').replace(/<[^>]+>/g, '');
-        if (!/(public|pd|cc0|cc[\s-]*by|gfdl)/i.test(lic) || /(non-free|nc-|nd-)/i.test(lic)) continue;
-        const title = p.title.replace(/^File:/i, '').replace(/\.[^.]+$/, '').replace(/_/g, ' ');
-        if (this.blacklist.test(title)) continue;
-        const desc = String((m.ImageDescription && m.ImageDescription.value) || '').replace(/<[^>]+>/g, '').slice(0, 150);
-        const hay = (title + ' ' + desc).toLowerCase();
-        const hits = terms.filter(t => hay.includes(t)).length;
-        scored.push({
-          ok: true, query: q,
-          title: title,
-          url: ii.url,
-          thumb: ii.thumburl || ii.url,
-          author: String((m.Artist && m.Artist.value) || 'Wikimedia Commons contributor').replace(/<[^>]+>/g, '').slice(0, 80),
-          license: lic,
-          source: 'https://commons.wikimedia.org/wiki/' + encodeURIComponent(p.title.replace(/ /g, '_')),
-          sha1: ii.sha1 || '',
-          width: ii.width, height: ii.height,
-          score: Math.min(97, Math.round(50 + (terms.length ? (hits / terms.length) * 45 : 10)))
-        });
-      }
-      scored.sort((a, b) => b.score - a.score);
-      return scored[0] || null;
-    } catch (e) {
-      return null;
-    }
+  _search: async function() {
+    return null;
   },
 
   /** Render a figure block with full attribution, or nothing at all. */

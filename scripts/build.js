@@ -68,12 +68,11 @@ async function build() {
     minTotal += Buffer.byteLength(jsRes.code, 'utf8');
   }
 
-  // 3. Copy lazy branch JSON and thumbnails
+  // 3. Copy lazy branch JSON
   copyDirRecursive(path.join(ROOT, 'assets', 'data', 'v19'), path.join(DIST, 'assets', 'data', 'v19'));
-  copyDirRecursive(path.join(ROOT, 'assets', 'thumbs'), path.join(DIST, 'assets', 'thumbs'));
 
   // 4. Copy static root assets
-  for (const file of ['manifest.webmanifest', 'robots.txt', 'sitemap.xml', 'icon-192.png', 'icon-512.png', 'og-image.png']) {
+  for (const file of ['manifest.webmanifest', 'robots.txt', 'sitemap.xml', 'icon-192.png', 'icon-512.png', 'favicon.ico', 'og-image.png', '404.html']) {
     fs.copyFileSync(path.join(ROOT, file), path.join(DIST, file));
   }
 
@@ -96,14 +95,14 @@ async function build() {
     ...assetMap.values()
   ];
   const swOut = swSrc
-    .replace(/const CACHE_NAME = '[^']+';/, `const CACHE_NAME = 'sbtet-hub-${buildVersion}';`)
+    .replace(/const CACHE_NAME = '[^']+';/, `const CACHE_NAME = 'topic-studio-${buildVersion}';`)
     .replace(/const PRECACHE_URLS = \[[\s\S]*?\];/, `const PRECACHE_URLS = ${JSON.stringify(precacheList, null, 2)};`);
   fs.writeFileSync(path.join(DIST, 'sw.js'), swOut, 'utf8');
 
   const savedPct = ((1 - minTotal / rawTotal) * 100).toFixed(1);
   console.log(
     `BUILD PASSED: ${assetMap.size} hashed assets -> dist/ | ` +
-    `${(rawTotal / 1024).toFixed(1)} KB -> ${(minTotal / 1024).toFixed(1)} KB (-${savedPct}%) | sw cache sbtet-hub-${buildVersion}`
+    `${(rawTotal / 1024).toFixed(1)} KB -> ${(minTotal / 1024).toFixed(1)} KB (-${savedPct}%) | sw cache topic-studio-${buildVersion}`
   );
 }
 
