@@ -3624,6 +3624,10 @@ body.v13-simple .nav .nav-label.v13-extra-lbl { display: none !important; }
 [data-theme="dark"] .ts-fig svg { background: #f8fafc; padding: 4px; }
 [data-theme="dark"] .ts-fig figcaption { color: #cbd5e1; }
 [data-theme="dark"] .ts-fig-badge { color: #93c5fd; background: rgba(59,130,246,.22); }
+.ts-scope-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+.ts-scope-chips .ts-badge { font-size: 11px; padding: 3px 9px; border-radius: 999px; font-weight: 700; }
+.ts-scope-chips .ts-badge-br { background: rgba(37,99,235,.14); color: #1d4ed8; }
+[data-theme="dark"] .ts-scope-chips .ts-badge-br { background: rgba(59,130,246,.24); color: #93c5fd; }
 /* Dark mode support for V21 schematic, 3D & interactive simulation panels */
 [data-theme="dark"] .v21-page { --v21b: rgba(148,163,184,.24); }
 [data-theme="dark"] .v21-head { background: linear-gradient(180deg,rgba(59,130,246,.14),rgba(15,23,42,.6)); }
