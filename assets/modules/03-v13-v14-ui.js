@@ -1610,11 +1610,21 @@
     currentResults = res; activeIdx = -1;
     if (cnt) cnt.textContent = `${res.length} match${res.length === 1 ? '' : 'es'}`;
     if (!res.length) {
+      const safeStudioQ = esc(String(q || '').replace(/[\\'"\r\n]/g, ' ').trim());
       box.innerHTML = `<div class="v14-search-empty">No official topic matches “${esc(q)}”.<br>
-        <button class="btn btn-sm btn-primary" data-on-click="v14CloseSearch();t4SetAiCfg('aiMode','online')">Ask Online AI instead 🌐</button></div>`;
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px;">
+          <button type="button" class="btn btn-sm btn-primary" data-on-click="openTopicStudio('${safeStudioQ}')">⚡ Explain in Topic Studio (+ Circuit &amp; 3D)</button>
+          <button type="button" class="btn btn-sm" data-on-click="v14CloseSearch();t4SetAiCfg('aiMode','online')">Ask Online AI instead 🌐</button>
+        </div></div>`;
       return;
     }
-    box.innerHTML = res.slice(0, 40).map((r, i) => r.kind === 'topic'
+    const safeStudioQ = esc(String(q || '').replace(/[\\'"\r\n]/g, ' ').trim());
+    const studioTop = `<button type="button" class="v14-sres v14-sres-studio" data-on-click="openTopicStudio('${safeStudioQ}')">
+      <span class="v14-sres-code">⚡ STUDIO</span>
+      <span class="v14-sres-title">Full Step-by-Step Explanation + Circuit + 3D for “${esc(q)}”</span>
+      <span class="v14-sres-sub">Searches all branches, SVGs, formulas, companion topics &amp; 30 interactive 3D models</span>
+    </button>`;
+    box.innerHTML = studioTop + res.slice(0, 40).map((r, i) => r.kind === 'topic'
       ? `<button class="v14-sres" data-i="${i}" data-on-click="v14PickResult(${i})">
            <span class="v14-sres-code">${esc(r.code)} · U${r.unitIdx + 1}</span>
            <span class="v14-sres-title">${esc(r.title)}</span>
@@ -2029,9 +2039,10 @@
           <h1 class="v14d-h1">Welcome back<span class="v14d-wave">👋</span></h1>
           <p class="v14d-sub">Diploma in Electronics &amp; Communication Engineering · Telangana SBTET C-24 · Semesters I–VI</p>
           <div class="v14d-hero-actions">
-            <button type="button" class="btn btn-primary" data-on-click="v14OpenSearch('')">🔎 Search topics <kbd>Ctrl K</kbd></button>
-            <button class="btn" data-on-click="switchTab('media')">🧊 Media Gallery</button>
-            <button class="btn" data-on-click="switchTab('papers')">📝 Exam Papers</button>
+            <button type="button" class="btn btn-primary" data-on-click="openTopicStudio('')">⚡ Topic Studio (Explain + 3D)</button>
+            <button type="button" class="btn" data-on-click="v14OpenSearch('')">🔎 Quick Search <kbd>Ctrl K</kbd></button>
+            <button type="button" class="btn" data-on-click="switchTab('media')">🧊 Media Gallery</button>
+            <button type="button" class="btn" data-on-click="switchTab('papers')">📝 Exam Papers</button>
           </div>
         </div>
         <div class="v14d-hero-r">

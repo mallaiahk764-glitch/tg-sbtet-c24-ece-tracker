@@ -121,6 +121,34 @@ test.describe('TG SBTET Study Hub E2E Smoke Suite', () => {
     expect(errors).toEqual([]);
   });
 
+  test('Universal Topic Studio searches across branches and shows step-by-step explainer, SVG & 3D', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', (err) => errors.push(err.message));
+    await page.addInitScript(() => {
+      window.__cspViolations = [];
+      document.addEventListener('securitypolicyviolation', (e) => {
+        window.__cspViolations.push(`${e.violatedDirective}: ${e.blockedURI}`);
+      });
+    });
+
+    await page.goto('/');
+    await expect(page.locator('#tsHomeWidget')).toBeVisible();
+    await page.locator('#tsHomeInput').fill('half wave rectifier');
+    await page.locator('#tsHomeInput').press('Enter');
+    await expect(page.locator('#tsInlineResults .ts-res-title')).toBeVisible();
+    await expect(page.locator('#tsInlineResults')).toContainText('Complete Step-by-Step Explanation');
+    await expect(page.locator('#tsInlineResults svg').first()).toBeVisible();
+    await expect(page.locator('#tsInlineResults')).toContainText('3D Available');
+
+    await page.locator('#tsHomeInput').fill('CMOS Fabrication');
+    await page.locator('#tsHomeInput').press('Enter');
+    await expect(page.locator('#tsInlineResults')).toContainText('EC-406');
+    await expect(page.locator('#tsInlineResults')).toContainText('3D Available');
+
+    expect(errors).toEqual([]);
+    expect(await page.evaluate(() => window.__cspViolations)).toEqual([]);
+  });
+
   test('serves /api/news with valid bulletin JSON', async ({ request }) => {
     const resp = await request.get('/api/news');
     expect(resp.status()).toBe(200);

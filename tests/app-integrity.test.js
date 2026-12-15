@@ -329,6 +329,24 @@ test('all extracted data scripts and app.js execute without errors and enforce f
   // V21_TOPIC never falls back to fake conceptPage card filler
   assert.equal(sandbox.V21_TOPIC({ sid: 'ec406', title: 'Introduction to IC Evolution', body: 'Moore law scaling' }), '');
 
+  // Universal Topic Studio searches across ALL branches, circuits, SVGs & 3D models
+  assert.equal(typeof sandbox.topicStudioSearch, 'function');
+  assert.equal(typeof sandbox.openTopicStudio, 'function');
+  assert.equal(sandbox.__topicStudioModelsCount(), 30);
+  const tsRect = sandbox.__topicStudioSearchAll('explain half wave rectifier step by step with circuit');
+  assert.ok(tsRect.totalHits >= 10, 'Expected multi-branch hits for half-wave rectifier');
+  assert.ok(tsRect.branches.includes('EE') && tsRect.branches.includes('EC'));
+  assert.equal(tsRect.models[0].model.model_id, 'm3d_pn_junction');
+  const tsCmos = sandbox.__topicStudioSearchAll('CMOS Fabrication p-well n-well Twin-Tub');
+  assert.equal(tsCmos.topics[0].sid, 'ec406');
+  assert.equal(tsCmos.models[0].model.model_id, 'm3d_cmos_inv');
+  assert.equal(tsCmos.models.some((m) => m.model.model_id === 'm3d_bjt_npn'), false, 'CMOS query must never match BJT 3D model');
+  const tsTrf = sandbox.__topicStudioSearchAll('Transformer');
+  assert.equal(tsTrf.models[0].model.model_id, 'm3d_transformer');
+  assert.equal(tsTrf.models.some((m) => m.model.model_id === 'm3d_neural'), false, 'Electrical transformer must not match neural MLP');
+  const tsMiss = sandbox.__topicStudioSearchAll('quantum unicorn xyzzy');
+  assert.equal(tsMiss.totalHits, 0, 'Unmatched gibberish query must return 0 hits (no junk matches)');
+
   // No data-on-* attribute uses raw JSON.stringify (double-quote break)
   for (const file of ['index.html', ...fs.readdirSync(path.join(ROOT, 'assets/modules')).filter((f) => f.endsWith('.js')).map((f) => path.join('assets/modules', f))]) {
     const src = fs.readFileSync(path.join(ROOT, file), 'utf8');
