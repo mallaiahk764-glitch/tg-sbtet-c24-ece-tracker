@@ -56,8 +56,8 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Never cache dynamic AI or feedback endpoints
-  if (url.pathname === '/api/ai' || url.pathname === '/api/feedback') return;
+  // Never cache dynamic AI, feedback, or health endpoints
+  if (url.pathname === '/api/ai' || url.pathname === '/api/feedback' || url.pathname === '/api/health') return;
 
   // Network-first for bulletin updates and HTML navigations
   if (url.pathname === '/api/news' || req.mode === 'navigate' || url.pathname === '/' || url.pathname === '/index.html') {

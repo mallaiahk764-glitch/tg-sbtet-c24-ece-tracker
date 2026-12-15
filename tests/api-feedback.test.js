@@ -100,6 +100,14 @@ test('api/feedback reads Redis aggregates on GET and accepts client_error type',
     assert.equal(rGet.body.source, 'redis');
     assert.equal(rGet.body.items[0].query, 'quantum');
     assert.equal(rGet.body.items[0].count, 7);
+
+    // Malformed Redis response falls back to in-memory aggregates instead of returning empty redis list
+    global.fetch = async () => ({ ok: true, json: async () => [{ result: 'MALFORMED' }] });
+    const rFallback = createMockRes();
+    await feedbackHandler({ method: 'GET', headers: { authorization: 'Bearer adm-tok' } }, rFallback);
+    assert.equal(rFallback.statusCode, 200);
+    assert.equal(rFallback.body.source, 'memory');
+    assert.equal(rFallback.body.items.length, 1);
   } finally {
     global.fetch = origFetch;
     if (saved[0] === undefined) delete process.env.FEEDBACK_ADMIN_TOKEN; else process.env.FEEDBACK_ADMIN_TOKEN = saved[0];

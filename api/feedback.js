@@ -106,7 +106,8 @@ async function readUpstash() {
     });
     if (!r.ok) return null;
     const data = await r.json();
-    const raw = data && Array.isArray(data[0] && data[0].result) ? data[0].result : [];
+    if (!data || !data[0] || !Array.isArray(data[0].result)) return null;
+    const raw = data[0].result;
     const items = [];
     for (let i = 0; i < raw.length - 1; i += 2) {
       const parts = String(raw[i] || '').split('|');

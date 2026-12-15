@@ -395,7 +395,25 @@ test('Topic Studio Pro features: fuzzy typeahead, vs compare, calculators, live 
   }
   for (const w of ['rectifier', 'rc', 'am', 'mohr']) {
     sandbox.tsWaveUpdate(w);
-    assert.match(makeEl('tsWaveSvgHost').innerHTML, /<svg\b/i, `Live wave ${w} did not emit SVG`);
+    const svg = makeEl('tsWaveSvgHost').innerHTML;
+    assert.match(svg, /<svg\b/i, `Live wave ${w} did not emit SVG`);
+    assert.equal(/NaN|Infinity|undefined/i.test(svg), false, `Live wave ${w} emitted NaN/Infinity`);
+  }
+  // Extreme Mohr & RC slider bounds stay finite and inside the SVG viewBox
+  makeEl('tswTau').value = '0';
+  sandbox.tsWaveUpdate('rc');
+  assert.equal(/NaN|Infinity/i.test(makeEl('tsWaveSvgHost').innerHTML), false);
+  makeEl('tswSx').value = '-500'; makeEl('tswSy').value = '-500'; makeEl('tswTx').value = '0';
+  sandbox.tsWaveUpdate('mohr');
+  const mohrSvg = makeEl('tsWaveSvgHost').innerHTML;
+  const cx = parseFloat(/cx="(-?[\d.]+)"/.exec(mohrSvg)[1]);
+  const rr = parseFloat(/r="(-?[\d.]+)"/.exec(mohrSvg)[1]);
+  assert.ok(cx - rr >= 0 && cx + rr <= 520, `Mohr circle clipped: cx=${cx}, r=${rr}`);
+
+  // Service worker skips all dynamic API routes including /api/health
+  const swSrc = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+  for (const ep of ['/api/ai', '/api/feedback', '/api/health']) {
+    assert.equal(swSrc.includes(`'${ep}'`), true, `sw.js must skip caching ${ep}`);
   }
 
   // Zero SBTET/C-24/EC-xxx leaks on previously leaking tables/code/SLO topics

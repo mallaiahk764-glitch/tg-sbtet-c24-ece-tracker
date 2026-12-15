@@ -586,7 +586,7 @@
     if (kind === 'rectifier') {
       const modeEl = document.getElementById('tswMode');
       const full = modeEl && modeEl.value === 'full';
-      const filt = num('tswFilt', 0) / 100;
+      const filt = Math.max(0, Math.min(1, num('tswFilt', 0) / 100));
       let inPts = '', outPts = '';
       let cap = 0;
       for (let x = 0; x <= Wd; x += 4) {
@@ -613,7 +613,7 @@
     }
 
     if (kind === 'rc') {
-      const tau = num('tswTau', 2);
+      const tau = Math.max(0.2, num('tswTau', 2));
       let pts = '';
       for (let x = 0; x <= Wd; x += 6) {
         const t = (x / Wd) * 10;
@@ -635,7 +635,7 @@
     }
 
     if (kind === 'am') {
-      const m = num('tswM', 0.7);
+      const m = Math.max(0, Math.min(2, num('tswM', 0.7)));
       let wave = '', envTop = '';
       for (let x = 0; x <= Wd; x += 2) {
         const u = x / Wd;
@@ -660,7 +660,8 @@
     const avg = (sx + sy) / 2;
     const rad = Math.sqrt(Math.pow((sx - sy) / 2, 2) + tx * tx);
     const s1 = avg + rad, s2 = avg - rad;
-    const cx = 260 + avg * 0.9, cy = 78, rr = Math.min(58, Math.max(8, rad * 0.72));
+    const rr = Math.min(58, Math.max(8, rad * 0.72));
+    const cx = Math.max(rr + 18, Math.min(Wd - rr - 18, 260 + avg * 0.9)), cy = 78;
     host.innerHTML = '<svg viewBox="0 0 ' + Wd + ' ' + Ht + '" role="img" aria-label="Live Mohr circle">' +
       '<line x1="20" y1="' + cy + '" x2="500" y2="' + cy + '" stroke="#94a3b8"/>' +
       '<line x1="260" y1="12" x2="260" y2="142" stroke="#cbd5e1" stroke-dasharray="3 3"/>' +
