@@ -67,7 +67,7 @@
         </svg>
       </div>
       <div>
-        <h1>TG SBTET · C-24</h1>
+        <h1>Topic Studio</h1>
         <span id="sidebarBranch">ECE (EC) · Sem I–VI</span>
       </div>
     </div>
@@ -125,18 +125,18 @@
       </button>
       <button type="button" class="nav-btn" data-tab="project">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
-        Project · EC-510
+        Project Workspace
         <span class="nav-badge" id="navProjPct">0%</span>
       </button>
 
       <div class="nav-label">VI Semester · 20 Credits</div>
       <button type="button" class="nav-btn" data-tab="training">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/><line x1="12" y1="12" x2="12" y2="12.01"/><path d="M2 13h20"/></svg>
-        Training · EC-601
+        Internship Log
         <span class="nav-badge" id="navTrainPct">0%</span>
       </button>
 
-      <div class="nav-label">Study System &amp; SBTET</div>
+      <div class="nav-label">Study System</div>
       <button type="button" class="nav-btn" data-tab="planner">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
         Planner &amp; Timer
@@ -148,13 +148,13 @@
       </button>
       <button type="button" class="nav-btn" data-tab="curriculum">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><line x1="8" y1="7" x2="16" y2="7"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
-        Official C-24 Syllabus
-        <span class="nav-pill" style="background:#0e7490;color:#fff;">C-24</span>
+        Topic Library
+        <span class="nav-pill" style="background:#0e7490;color:#fff;">All</span>
       </button>
       <button type="button" class="nav-btn" data-tab="rules">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-        C-24 Rules &amp; CGPA
-        <span class="nav-badge" id="navSgpaBadge">C-24</span>
+        Study Rules &amp; GPA
+        <span class="nav-badge" id="navSgpaBadge">GPA</span>
       </button>
     </nav>
 
@@ -165,7 +165,7 @@
       </div>
       <div class="sidebar-preset-row">
         <button type="button" class="sidebar-mini-btn" id="btnSwitchElectives" title="Pick your V-Sem Elective I & II">Electives</button>
-        <button type="button" class="sidebar-mini-btn" id="btnQuickRules" title="Open C-24 Rules, Attendance & CGPA">Rules/CGPA</button>
+        <button type="button" class="sidebar-mini-btn" id="btnQuickRules" title="Open Study Rules, Attendance & GPA">Rules/GPA</button>
       </div>
     </div>
   </aside>
@@ -179,7 +179,7 @@
         </button>
         <div>
           <div class="page-title" id="pageTitle">Topic Studio</div>
-          <div class="page-sub" id="pageSub">All 3 Years (Sem I–VI) · 32 ECE Courses (192 Units) · 40 TG SBTET Branches · 2024–Dec 2026 Circulars</div>
+          <div class="page-sub" id="pageSub">Visual engineering workspace · Interactive calculators · Live SVG labs · 3D models · Offline PWA</div>
         </div>
       </div>
 
@@ -209,7 +209,7 @@
       <div id="t4GlobalBanner"></div>
       <!-- ==================== STUDY BOOK (DEFAULT LANDING) ==================== -->
       <section class="tab-panel active" id="tab-book">
-        <div id="bookLegacyWrap" class="book-legacy-collapsed">
+        <div id="bookLegacyWrap" class="book-legacy-collapsed" hidden aria-hidden="true">
           <div class="book-legacy-bar">
             <button type="button" class="btn btn-sm" data-on-click="topicStudioToggleBook(false)">← Back to Search Studio</button>
           </div>
@@ -252,7 +252,7 @@
           <div class="ai-full-chat">
             <div class="ai-drawer-head">
               <div>
-                <div style="font-weight:800;font-size:15px;">&#10022; C-24 ECE Smart Study AI Tutor</div>
+                <div style="font-weight:800;font-size:15px;">&#10022; Topic Studio AI Tutor</div>
                 <div class="muted" style="font-size:11.5px;" id="aiIndexStats">Indexed locally across all 48 chapters &amp; 54 lab guides</div>
               </div>
               <button type="button" class="btn btn-sm" data-on-click="clearAiHistory()">Clear Chat</button>
@@ -289,14 +289,14 @@
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
             </div>
             <div>
-              <h3>Telangana SBTET · C-24 ECE Official Syllabus Loaded (V &amp; VI Sem)</h3>
-              <p id="bannerElectiveSummary">Official C-24 ECE syllabus pre-loaded: 6 theory courses (36 units), 3 labs (54 experiments), EC-510 Project (100M) &amp; EC-601 Training (1000M).</p>
+              <h3>Topic Studio Engineering Library Loaded</h3>
+              <p id="bannerElectiveSummary">Instant search across core engineering topics, visual diagrams, interactive calculators, live SVG labs, and 3D models.</p>
             </div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button type="button" class="btn btn-primary btn-sm" data-on-click="openElectivesModal()">Switch Electives</button>
-            <button type="button" class="btn btn-sm" data-on-click="switchTab('training')">VI Sem EC-601</button>
-            <button type="button" class="btn btn-sm" data-on-click="switchTab('rules')">C-24 Rules &amp; CGPA</button>
+            <button type="button" class="btn btn-sm" data-on-click="switchTab('training')">Internship</button>
+            <button type="button" class="btn btn-sm" data-on-click="switchTab('rules')">Study Rules &amp; GPA</button>
           </div>
         </div>
 
@@ -386,12 +386,12 @@
                   <label>Current Term</label>
                   <select id="profileBatchSelect">
                     <option value="v_sem">In V Sem (Theory/Labs)</option>
-                    <option value="vi_sem">In VI Sem (EC-601 Training)</option>
+                    <option value="vi_sem">Internship Semester</option>
                   </select>
                 </div>
                 <div class="form-group" style="margin:0;">
                   <label>Branch Label</label>
-                  <input type="text" id="profileBranchInput" placeholder="TG SBTET C-24 ECE">
+                  <input type="text" id="profileBranchInput" placeholder="Engineering / Computer Science">
                 </div>
               </div>
             </div>
@@ -408,14 +408,14 @@
           </div>
           <div class="card">
             <div class="card-header">
-              <div class="card-title">EC-510 Project Work</div>
+              <div class="card-title">Capstone Project</div>
               <button type="button" class="btn btn-sm" data-on-click="switchTab('project')">Open &rarr;</button>
             </div>
             <div id="overviewProjectBox"></div>
           </div>
           <div class="card">
             <div class="card-header">
-              <div class="card-title">VI-Sem Training · EC-601</div>
+              <div class="card-title">Industry Internship</div>
               <button type="button" class="btn btn-sm" data-on-click="switchTab('training')">Open &rarr;</button>
             </div>
             <div id="overviewTrainingBox"></div>
@@ -469,7 +469,7 @@
         <div class="card gap-top">
           <div class="card-header">
             <div>
-              <div class="card-title">Official C-24 Evaluation Rubric — EC-510 (100 Marks · 1.25 Cr)</div>
+              <div class="card-title">Project Evaluation Rubric (100 Marks)</div>
               <div class="card-sub">Pass minimum is <strong>50% (50/100)</strong> — scheme split CIE 60 + SEE 40; failing candidates must repeat Project Work</div>
             </div>
             <span class="badge badge-blue mono" id="projRubricTotalBadge">0 / 100</span>
@@ -519,7 +519,7 @@
         <div class="card gap-top">
           <div class="card-header">
             <div>
-              <div class="card-title">Components / BOM &amp; Budget Tracker (ECE · EC-510)</div>
+              <div class="card-title">Components / BOM &amp; Budget</div>
               <div class="card-sub">Microcontrollers, sensors, ICs, PCBs, relays, power supplies &amp; software</div>
             </div>
             <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
@@ -600,12 +600,12 @@
         </div>
       </section>
 
-      <!-- ==================== VI SEM INDUSTRIAL TRAINING (EC-601) ==================== -->
+      <!-- ==================== INDUSTRY INTERNSHIP ==================== -->
       <section class="tab-panel" id="tab-training">
         <div id="trainingContainer"></div>
       </section>
 
-      <!-- ==================== C-24 RULES, CALCULATORS & SOURCES ==================== -->
+      <!-- ==================== STUDY RULES, CALCULATORS & SOURCES ==================== -->
       <section class="tab-panel" id="tab-rules">
         <div id="rulesContainer"></div>
       </section>
@@ -652,7 +652,7 @@
     </div>
   </div>
   <div class="ai-honest-bar">
-    <strong>Offline Mode:</strong> Instant search over all 48 chapters, 336 Q&amp;As, 54 labs, C-24 rules &amp; your notes. Need live open-ended AI? Tap <em>Ask Study AI ✦ AI &#8599;</em>!
+    <strong>Offline Mode:</strong> Instant search over local lessons, Q&amp;As, lab guides, study rules &amp; your notes. Need live open-ended AI? Tap <em>Ask Study AI ✦ AI &#8599;</em>!
   </div>
   <div class="ai-chat-feed" id="aiDrawerFeed"></div>
   <div class="ai-input-row">

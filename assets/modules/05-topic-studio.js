@@ -1478,6 +1478,13 @@
     if (!wrap) return;
     const open = !!show;
     wrap.classList.toggle('book-legacy-collapsed', !open);
+    if (open) {
+      wrap.removeAttribute('hidden');
+      wrap.removeAttribute('aria-hidden');
+    } else {
+      wrap.setAttribute('hidden', '');
+      wrap.setAttribute('aria-hidden', 'true');
+    }
     if (studio) studio.style.display = open ? 'none' : '';
   };
 
