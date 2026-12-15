@@ -164,6 +164,22 @@ test('all extracted data scripts and app.js execute without errors and enforce f
   assert.ok(Object.keys(sandbox.V20_KNOW).length > 0);
   assert.ok(Object.keys(sandbox.V20_GLOSS).length > 0);
   assert.ok(sandbox.V21_BOARDS);
+  assert.equal(sandbox.V20_VERSION, 'v21.2');
+
+  // Delegated CSP event dispatcher parses safe literals, objects, and blocks prototypes
+  let captured = null;
+  let stopped = false;
+  sandbox.__testTarget = (a, b, c, d) => { captured = { a, b, c, d }; };
+  sandbox.__dispatchEventExpr(
+    "event.stopPropagation();__testTarget('hi', -42.5, {sid:'ec105', ok:true}, this.value)",
+    { value: 'abc' },
+    { stopPropagation() { stopped = true; } }
+  );
+  assert.equal(stopped, true);
+  assert.equal(JSON.stringify(captured), JSON.stringify({ a: 'hi', b: -42.5, c: { sid: 'ec105', ok: true }, d: 'abc' }));
+  captured = null;
+  sandbox.__dispatchEventExpr('constructor.constructor("return 1")()', {}, {});
+  assert.equal(captured, null);
 
   // Lazy-loading AI branch populates V19_SECTIONS dynamically
   const loadRes = await sandbox.__loadV19Branch('AI');

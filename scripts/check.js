@@ -91,6 +91,23 @@ for (const ref of localRefs) {
   if (!fs.existsSync(full)) fail(`index.html references missing asset: ${ref}`);
 }
 
+// 3b. Enforce zero inline event handlers and strict script-src CSP
+const inlineCheckFiles = [htmlPath, ...listJsFiles(path.join(ROOT, 'assets', 'modules'))];
+const inlineEvRe = /(?<![\w.])(?:onclick|onchange|oninput|onkeydown|onkeyup|onkeypress|onerror)\s*=\s*["']/gi;
+for (const file of inlineCheckFiles) {
+  const src = fs.readFileSync(file, 'utf8');
+  const hits = src.match(inlineEvRe);
+  if (hits && hits.length > 0) {
+    fail(`Found ${hits.length} inline event handler(s) in ${path.relative(ROOT, file)} — use data-on-* instead`);
+  }
+}
+const vercelCfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8'));
+const allHeaders = (vercelCfg.headers || []).flatMap(h => h.headers || []);
+const cspHeader = allHeaders.find(h => h.key.toLowerCase() === 'content-security-policy');
+if (!cspHeader || /script-src[^;]*'unsafe-inline'/i.test(cspHeader.value) || /script-src[^;]*'unsafe-eval'/i.test(cspHeader.value)) {
+  fail('vercel.json must enforce Content-Security-Policy with script-src free of unsafe-inline/unsafe-eval');
+}
+
 // 4. Validate manifest icons exist
 const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.webmanifest'), 'utf8'));
 for (const icon of manifest.icons || []) {

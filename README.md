@@ -11,7 +11,12 @@ index.html                          # Slim, accessible app shell (~40 KB)
 sw.js                               # Offline PWA Service Worker (cache-versioned in dist/)
 assets/
   styles.css                        # Extracted stylesheet (with skip-link styles)
-  app.js                            # Application logic & interactive engines
+  modules/
+    00-events.js                    # CSP-safe delegated event dispatcher (zero eval/Function)
+    01-core.js                      # Core state, tabs, book/labs UI, T4 & V6–V11 engines
+    02-v13-circuits-3d.js           # V15 media depth, V12/V13 IEEE/IEC circuits, 3D engine & DB
+    03-v13-v14-ui.js                # V13 modals/manager + V14 AI/search/gallery/home/exam UI
+    04-v16-v21-engines.js           # V16 scroll-to-top, V19 lazy loader, V20/V21 engines & SW boot
   data/
     core-data.js                    # BOOK_DATA, LAB_GUIDES, BOOK_SVGS, T4_BUNDLE
     v6-data.js                      # V6_BOOK_SECTIONS, V6_CURRICULUM, V6_DEEP_DATA
@@ -41,7 +46,7 @@ tests/
   app-integrity.test.js             # VM smoke, lazy-load & security regression tests
   e2e/smoke.spec.js                 # Playwright E2E smoke suite (runs in CI)
 .github/workflows/ci.yml            # GitHub Actions CI (verify + Playwright e2e jobs)
-vercel.json                         # Security headers, CSP-Report-Only, build & immutable cache rules
+vercel.json                         # Security headers, strict enforced CSP, build & immutable cache rules
 playwright.config.js                # Playwright config pointing at scripts/preview.js
 manifest.webmanifest                # PWA manifest
 robots.txt / sitemap.xml            # Crawler & sitemap metadata
@@ -59,8 +64,10 @@ LICENSE                             # MIT License
 
 ### Security, Accessibility & Maintainability
 - **Shared distributed rate limiter (`api/_rate-limit.js`):** Used by both `/api/ai` and `/api/media`, supporting Upstash Redis REST (`UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`) with automatic fallback to a bounded in-memory sliding window.
-- **Unified HTML escaping:** Consolidated all 20 duplicate escape helpers in `assets/app.js` into a single canonical `window.__escapeHtml` escaping `&`, `<`, `>`, `"`, and `'`.
-- **Report-only CSP:** Added `Content-Security-Policy-Report-Only` in `vercel.json` to surface violations safely without breaking legacy inline handlers. *(Enforcing strict CSP without `'unsafe-inline'` remains a follow-up requiring migration of the legacy `onclick=`/`onchange=` attributes.)*
+- **Unified HTML escaping:** Consolidated all 20 duplicate escape helpers into a single canonical `window.__escapeHtml` escaping `&`, `<`, `>`, `"`, and `'`.
+- **Modular JS architecture:** Split the monolithic `assets/app.js` into 5 ordered modules under `assets/modules/` (`00-events.js` through `04-v16-v21-engines.js`).
+- **Strict enforced CSP:** Migrated all 498 inline HTML event handlers (`onclick=`, `onchange=`, `oninput=`, `onkeydown=`, `onerror=`) to CSP-safe `data-on-*` attributes handled by `assets/modules/00-events.js` (zero `eval`/`Function`), and switched `vercel.json` and `scripts/preview.js` to enforced `Content-Security-Policy` with `script-src 'self'` (no `'unsafe-inline'` or `'unsafe-eval'`).
+- **Node 24-native CI:** Upgraded GitHub Actions workflows to `actions/checkout@v7`, `actions/setup-node@v7`, and `actions/upload-artifact@v7`.
 - **Accessibility & copy sync:** Added a keyboard skip link (`.skip-link`) targeting `#mainContent`, added explicit `type="button"` to all 64 untyped buttons in `index.html`, and updated SEO metadata / search UI copy to match v21 scope.
 - **AI setup sync:** Updated `v13SaveAiSetup` to refresh `t4RenderAiModeBars` immediately after saving settings.
 

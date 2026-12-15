@@ -99,12 +99,19 @@ const server = http.createServer(async (req, res) => {
       return res.end('Not Found');
     }
     const ext = path.extname(safePath).toLowerCase();
-    res.writeHead(200, {
+    const headers = {
       'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
       'X-Content-Type-Options': 'nosniff',
       'Referrer-Policy': 'strict-origin-when-cross-origin',
       'Cache-Control': ext === '.html' ? 'public, max-age=0, must-revalidate' : 'public, max-age=3600'
-    });
+    };
+    if (ext === '.html') {
+      headers['Content-Security-Policy'] =
+        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; " +
+        "connect-src 'self' https://text.pollinations.ai https://generativelanguage.googleapis.com https://api.groq.com https://api.openai.com https://openrouter.ai https://commons.wikimedia.org http://localhost:11434; " +
+        "font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'";
+    }
+    res.writeHead(200, headers);
     fs.createReadStream(safePath).pipe(res);
   });
 });

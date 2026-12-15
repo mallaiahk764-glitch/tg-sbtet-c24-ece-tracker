@@ -183,7 +183,7 @@
       </div>
 
       <div class="topbar-actions">
-        <button type="button" class="xp-topbar-pill" id="xpTopbarPill" onclick="switchTab('boost')" title="Open Study Boost — XP, Streak, Flashcards &amp; Quizzes">
+        <button type="button" class="xp-topbar-pill" id="xpTopbarPill" data-on-click="switchTab('boost')" title="Open Study Boost — XP, Streak, Flashcards &amp; Quizzes">
           <span id="xpTopbarText">🔥 1d · Lv.1 · 0 XP</span>
         </button>
         <button type="button" class="mini-timer-pill" id="miniTimerPill" title="Go to Focus Timer">
@@ -214,16 +214,16 @@
               <span class="book-search-icon" aria-hidden="true">&#128269;</span>
               <input id="bookSearchInp" class="book-search-inp" type="text"
                 placeholder="Search 48 units, formulas, Verilog/Arduino code, Q&amp;As, labs, my notes..."
-                oninput="onBookSearchInput(this.value)"
-                onkeydown="if(event.key==='Enter'){askFromSearch();}">
-              <button type="button" id="bookSearchClear" class="book-search-clear" onclick="clearBookSearch()" aria-label="Clear search">&times;</button>
+                data-on-input="onBookSearchInput(this.value)"
+                data-on-enter="askFromSearch()">
+              <button type="button" id="bookSearchClear" class="book-search-clear" data-on-click="clearBookSearch()" aria-label="Clear search">&times;</button>
               <div id="bookSearchResults" class="book-search-results"></div>
             </div>
             <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;">
-              <button type="button" class="btn btn-primary btn-sm" onclick="openAddBookModal()">+ Add My Book / Note</button>
-              <button type="button" class="btn btn-sm" onclick="viewMyBooksPanel()">My Library <span class="badge badge-violet mono" id="myBooksCountPill" style="margin-left:4px;">0</span></button>
-              <button type="button" class="btn btn-sm btn-soft" onclick="openAiDrawer()">Ask Study AI &#10022;</button>
-              <button type="button" class="btn btn-sm" onclick="document.getElementById('btnSwitchElectives').click()" title="Switch your V-Sem Electives I &amp; II">Electives &#8644;</button>
+              <button type="button" class="btn btn-primary btn-sm" data-on-click="openAddBookModal()">+ Add My Book / Note</button>
+              <button type="button" class="btn btn-sm" data-on-click="viewMyBooksPanel()">My Library <span class="badge badge-violet mono" id="myBooksCountPill" style="margin-left:4px;">0</span></button>
+              <button type="button" class="btn btn-sm btn-soft" data-on-click="openAiDrawer()">Ask Study AI &#10022;</button>
+              <button type="button" class="btn btn-sm" data-on-click="openElectivesModal()" title="Switch your V-Sem Electives I &amp; II">Electives &#8644;</button>
             </div>
           </div>
           <div id="bookBranchBar" class="book-branch-bar"></div>
@@ -249,7 +249,7 @@
                 <div style="font-weight:800;font-size:15px;">&#10022; C-24 ECE Smart Study AI Tutor</div>
                 <div class="muted" style="font-size:11.5px;" id="aiIndexStats">Indexed locally across all 48 chapters &amp; 54 lab guides</div>
               </div>
-              <button type="button" class="btn btn-sm" onclick="clearAiHistory()">Clear Chat</button>
+              <button type="button" class="btn btn-sm" data-on-click="clearAiHistory()">Clear Chat</button>
             </div>
             <div class="t4-ai-bar" id="t4AiBarDrawer"></div>
             <div class="ai-chat-feed" id="aiTabFeed"></div>
@@ -260,8 +260,8 @@
               <div style="display:flex;gap:7px;">
                 <input id="aiTabInput" type="text" placeholder="Ask a doubt (e.g., blocking vs non-blocking, SCR I_L vs I_H, Laplace IVT, HC-SR04 code)..."
                   style="flex:1;padding:9px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--surface-2);color:var(--text);font-size:13px;"
-                  onkeydown="if(event.key==='Enter'){submitStudyAi(null,null,'aiTabInput');}">
-                <button type="button" class="btn btn-primary" onclick="submitStudyAi(null,null,'aiTabInput')">Ask &#10022;</button>
+                  data-on-enter="submitStudyAi(null,null,'aiTabInput')">
+                <button type="button" class="btn btn-primary" data-on-click="submitStudyAi(null,null,'aiTabInput')">Ask &#10022;</button>
               </div>
             </div>
           </div>
@@ -269,7 +269,7 @@
             <div style="font-weight:800;font-size:13px;margin-bottom:8px;">&#9889; Popular Exam Doubts</div>
             <div class="ai-chips" id="aiSidebarChips" style="flex-direction:column;align-items:stretch;"></div>
             <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:11.5px;color:var(--text-2);">
-              Tip: Want the AI to answer from your lecturer's PDF handout or notebook? <button type="button" class="unit-mini-btn" style="margin-top:5px;" onclick="openAddBookModal()">+ Add Note / Chapter</button>
+              Tip: Want the AI to answer from your lecturer's PDF handout or notebook? <button type="button" class="unit-mini-btn" style="margin-top:5px;" data-on-click="openAddBookModal()">+ Add Note / Chapter</button>
             </div>
           </div>
         </div>
@@ -288,9 +288,9 @@
             </div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="btn btn-primary btn-sm" onclick="openElectivesModal()">Switch Electives</button>
-            <button type="button" class="btn btn-sm" onclick="switchTab('training')">VI Sem EC-601</button>
-            <button type="button" class="btn btn-sm" onclick="switchTab('rules')">C-24 Rules &amp; CGPA</button>
+            <button type="button" class="btn btn-primary btn-sm" data-on-click="openElectivesModal()">Switch Electives</button>
+            <button type="button" class="btn btn-sm" data-on-click="switchTab('training')">VI Sem EC-601</button>
+            <button type="button" class="btn btn-sm" data-on-click="switchTab('rules')">C-24 Rules &amp; CGPA</button>
           </div>
         </div>
 
@@ -304,7 +304,7 @@
                 <div class="card-title">Subject Mastery — Concepts vs. Exam Prep</div>
                 <div class="card-sub">Teal = Deep concept &amp; quiz mastery · Amber = Notes, formulas &amp; exam Qs</div>
               </div>
-              <button type="button" class="btn btn-sm" onclick="switchTab('subjects')">Open All 6 &rarr;</button>
+              <button type="button" class="btn btn-sm" data-on-click="switchTab('subjects')">Open All 6 &rarr;</button>
             </div>
             <div id="overviewSubjectsList"></div>
           </div>
@@ -346,7 +346,7 @@
                   <div class="card-title">Quick Focus Session</div>
                   <div class="card-sub">Logs straight to your study hours</div>
                 </div>
-                <button type="button" class="btn btn-sm" onclick="switchTab('planner')">Full Planner</button>
+                <button type="button" class="btn btn-sm" data-on-click="switchTab('planner')">Full Planner</button>
               </div>
               <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
                 <div class="mono" style="font-size:32px;font-weight:800;" id="quickTimerText">25:00</div>
@@ -396,21 +396,21 @@
           <div class="card">
             <div class="card-header">
               <div class="card-title">V-Sem Labs (54 Exps)</div>
-              <button type="button" class="btn btn-sm" onclick="switchTab('labs')">Open &rarr;</button>
+              <button type="button" class="btn btn-sm" data-on-click="switchTab('labs')">Open &rarr;</button>
             </div>
             <div id="overviewLabsList"></div>
           </div>
           <div class="card">
             <div class="card-header">
               <div class="card-title">EC-510 Project Work</div>
-              <button type="button" class="btn btn-sm" onclick="switchTab('project')">Open &rarr;</button>
+              <button type="button" class="btn btn-sm" data-on-click="switchTab('project')">Open &rarr;</button>
             </div>
             <div id="overviewProjectBox"></div>
           </div>
           <div class="card">
             <div class="card-header">
               <div class="card-title">VI-Sem Training · EC-601</div>
-              <button type="button" class="btn btn-sm" onclick="switchTab('training')">Open &rarr;</button>
+              <button type="button" class="btn btn-sm" data-on-click="switchTab('training')">Open &rarr;</button>
             </div>
             <div id="overviewTrainingBox"></div>
           </div>
@@ -629,10 +629,10 @@
 
 <!-- Reusable Modal -->
 <!-- Floating Study AI Button & Slide-Over Drawer -->
-<button type="button" class="ai-fab" id="aiFabBtn" onclick="openAiDrawer()" title="Dual Online + Offline Study AI (All 3 Years, All Branches & Circulars)">
+<button type="button" class="ai-fab" id="aiFabBtn" data-on-click="openAiDrawer()" title="Dual Online + Offline Study AI (All 3 Years, All Branches & Circulars)">
   <span>&#10022;</span><span class="fab-txt">Ask Study AI</span>
 </button>
-<div class="ai-drawer-backdrop" id="aiDrawerBackdrop" onclick="closeAiDrawer()"></div>
+<div class="ai-drawer-backdrop" id="aiDrawerBackdrop" data-on-click="closeAiDrawer()"></div>
 <aside class="ai-drawer" id="aiDrawer" aria-label="Smart Study AI Doubt Drawer">
   <div class="ai-drawer-head">
     <div>
@@ -640,9 +640,9 @@
       <div class="muted" style="font-size:11px;">Dual Online + Offline AI · Sem I–VI · All Branches</div>
     </div>
     <div style="display:flex;gap:5px;">
-      <button type="button" class="btn btn-sm" onclick="closeAiDrawer();switchTab('ai')" title="Expand to full tab">Full View</button>
-      <button type="button" class="btn btn-sm" onclick="clearAiHistory()">Clear</button>
-      <button type="button" class="btn btn-icon btn-sm" onclick="closeAiDrawer()" aria-label="Close AI Drawer">&times;</button>
+      <button type="button" class="btn btn-sm" data-on-click="closeAiDrawer();switchTab('ai')" title="Expand to full tab">Full View</button>
+      <button type="button" class="btn btn-sm" data-on-click="clearAiHistory()">Clear</button>
+      <button type="button" class="btn btn-icon btn-sm" data-on-click="closeAiDrawer()" aria-label="Close AI Drawer">&times;</button>
     </div>
   </div>
   <div class="ai-honest-bar">
@@ -654,8 +654,8 @@
     <div style="display:flex;gap:6px;">
       <input id="aiDrawerInput" type="text" placeholder="Type any doubt or keyword..."
         style="flex:1;padding:8px 11px;border-radius:8px;border:1px solid var(--border-strong);background:var(--surface-2);color:var(--text);font-size:13px;"
-        onkeydown="if(event.key==='Enter'){submitStudyAi(null,null,'aiDrawerInput');}">
-      <button type="button" class="btn btn-primary btn-sm" onclick="submitStudyAi(null,null,'aiDrawerInput')">Ask</button>
+        data-on-enter="submitStudyAi(null,null,'aiDrawerInput')">
+      <button type="button" class="btn btn-primary btn-sm" data-on-click="submitStudyAi(null,null,'aiDrawerInput')">Ask</button>
     </div>
   </div>
 </aside>
@@ -683,6 +683,10 @@
 <script src="/assets/data/v19-ec.js"></script>
 <script src="/assets/data/v19-meta.js"></script>
 <script src="/assets/data/v20-data.js"></script>
-<script src="/assets/app.js"></script>
+<script src="/assets/modules/00-events.js"></script>
+<script src="/assets/modules/01-core.js"></script>
+<script src="/assets/modules/02-v13-circuits-3d.js"></script>
+<script src="/assets/modules/03-v13-v14-ui.js"></script>
+<script src="/assets/modules/04-v16-v21-engines.js"></script>
 </body>
 </html>
