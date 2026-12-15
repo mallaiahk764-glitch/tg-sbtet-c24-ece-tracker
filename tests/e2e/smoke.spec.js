@@ -263,8 +263,8 @@ test.describe('Topic Studio Hard E2E & Protection Suite', () => {
     await expect(page.locator('#tsProStrip')).toContainText('Saved Topics:');
     await page.getByRole('button', { name: /Share/i }).click();
 
-    // Telemetry opt-in checkbox starts unchecked (local-only default)
-    await expect(page.locator('#tsTelemetryOptIn')).not.toBeChecked();
+    // Telemetry opt-in checkbox is hidden from the main user view (lives on /insights.html)
+    await expect(page.locator('#tsTelemetryOptIn')).toHaveCount(0);
 
     // Fuzzy typo typeahead suggests Rectifier for "rectifer"
     await page.locator('#tsHomeInput').fill('rectifer');
