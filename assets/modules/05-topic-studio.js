@@ -1573,39 +1573,8 @@
           '</div>' +
           '<div class="ts-rec-grid">' + recCardsHtml + '</div>' +
         '</section>' +
-
-        '<div class="ts-intel-grid2">' +
-          '<section class="ts-intel-card">' +
-            '<div class="ts-intel-hd"><h3>📊 Your Search Patterns</h3><span class="ts-badge">' + esc(pat.style) + '</span></div>' +
-            '<div class="ts-stat-strip">' +
-              '<div><b>' + pat.totalSearches + '</b><span>Searches</span></div>' +
-              '<div><b>' + pat.uniqueTopics + '</b><span>Unique</span></div>' +
-              '<div><b>' + pat.repeatCount + '</b><span>Revisits</span></div>' +
-              '<div><b>' + (pat.helpful + pat.needsMore) + '</b><span>Pulses</span></div>' +
-            '</div>' +
-            '<div class="ts-subhd">Top Searched Keywords</div>' +
-            kwHtml +
-            (brHtml ? '<div class="ts-subhd">Subject Areas</div>' + brHtml : '') +
-            '<div class="ts-rhythm">🕒 ' + esc(pat.studyRhythm) + '</div>' +
-          '</section>' +
-
-          '<section class="ts-intel-card">' +
-            '<div class="ts-intel-hd"><h3>🔄 Auto-Feedback &amp; Future Update Queue</h3><span class="ts-tag-muted">Private · Local</span></div>' +
-            '<div class="ts-fb-summary">' +
-              '<span>👍 <strong>' + pat.helpful + '</strong> helpful</span>' +
-              '<span>👎 <strong>' + pat.needsMore + '</strong> flagged</span>' +
-              '<span>🕳️ <strong>' + pat.zeroHit + '</strong> 0-hit gaps</span>' +
-              '<span>↻ <strong>' + pat.reformulations + '</strong> refined</span>' +
-            '</div>' +
-            upgradesHtml +
-            '<div class="ts-intel-foot">' +
-              '<button type="button" class="btn btn-sm" data-on-click="topicStudioExportFeedback()">↓ Export Update Log (JSON)</button>' +
-              '<button type="button" class="btn btn-sm" data-on-click="topicStudioResetIntel()">↺ Reset Local Data</button>' +
-            '</div>' +
-            '<p class="ts-priv-note">Quietly learns from your searches &amp; optional 1-tap pulses — never interrupts with popups and never sends data off your device.</p>' +
-          '</section>' +
-        '</div>' +
       '</div>';
+    void kwHtml; void brHtml; void upgradesHtml; void pat;
   }
 
   /* ---------------- Render the 5-step Universal Topic Studio Results ---------------- */
@@ -1637,7 +1606,7 @@
       box.innerHTML = '<div class="ts-card ts-empty">' +
         '<h3>No exact local match found for “' + esc(res.query) + '”</h3>' +
         loadingNote +
-        '<p class="ts-p">This gap has been quietly logged to your Future Update Queue so we know what to add next. You can expand right now with Live AI.</p>' +
+        '<p class="ts-p">Try a broader keyword or expand right now with Live AI.</p>' +
         '<div class="ts-actions" style="justify-content:center">' +
           '<button type="button" class="btn btn-primary" data-on-click="topicStudioAskAi(\'' + esc(targetId) + '\')">🤖 Explain with Live AI</button>' +
           '<button type="button" class="btn" data-on-click="topicStudioClear(\'' + esc(targetId) + '\')">Clear Search</button>' +

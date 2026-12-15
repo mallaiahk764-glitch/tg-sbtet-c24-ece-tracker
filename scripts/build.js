@@ -45,9 +45,13 @@ async function build() {
   rawTotal += Buffer.byteLength(cssIn, 'utf8');
   minTotal += Buffer.byteLength(cssRes.code, 'utf8');
 
-  // 2. Minify and content-hash JS files referenced by index.html
+  // 2. Minify and content-hash JS files referenced by index.html & insights.html
   const htmlSrc = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  const jsRefs = [...htmlSrc.matchAll(/<script src="(\/assets\/[^"]+\.js)"><\/script>/g)].map(m => m[1]);
+  const insightsSrc = fs.readFileSync(path.join(ROOT, 'insights.html'), 'utf8');
+  const jsRefs = [...new Set([
+    ...[...htmlSrc.matchAll(/<script src="(\/assets\/[^"]+\.js)"><\/script>/g)].map(m => m[1]),
+    ...[...insightsSrc.matchAll(/<script src="(\/assets\/[^"]+\.js)"><\/script>/g)].map(m => m[1])
+  ])];
 
   for (const ref of jsRefs) {
     const fullIn = path.join(ROOT, ref.slice(1));
@@ -76,12 +80,15 @@ async function build() {
     fs.copyFileSync(path.join(ROOT, file), path.join(DIST, file));
   }
 
-  // 5. Emit rewritten index.html pointing at hashed assets
+  // 5. Emit rewritten index.html and insights.html pointing at hashed assets
   let htmlOut = htmlSrc;
+  let insightsOut = insightsSrc;
   for (const [orig, hashed] of assetMap.entries()) {
     htmlOut = htmlOut.replaceAll(`"${orig}"`, `"${hashed}"`);
+    insightsOut = insightsOut.replaceAll(`"${orig}"`, `"${hashed}"`);
   }
   fs.writeFileSync(path.join(DIST, 'index.html'), htmlOut, 'utf8');
+  fs.writeFileSync(path.join(DIST, 'insights.html'), insightsOut, 'utf8');
 
   // 6. Emit dist/sw.js with hashed precache list & version derived from asset hashes
   const swSrc = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
@@ -92,7 +99,7 @@ async function build() {
     '/manifest.webmanifest',
     '/icon-192.png',
     '/icon-512.png',
-    ...assetMap.values()
+    ...[...assetMap.entries()].filter(([orig]) => orig !== '/assets/insights.js').map(([, hashed]) => hashed)
   ];
   const swOut = swSrc
     .replace(/const CACHE_NAME = '[^']+';/, `const CACHE_NAME = 'topic-studio-${buildVersion}';`)
