@@ -238,6 +238,32 @@ test('all extracted data scripts and app.js execute without errors and enforce f
   assert.ok(jumpedPane.includes('ME-302') || jumpedPane.includes('me302'));
   assert.ok(/UNIT 3/i.test(jumpedPane));
 
+  // No 3D models or fake concept charts on non-3D subjects (Maths, English, Chemistry, Entrepreneurship, CS/Networking)
+  const bookMap = sandbox.__v13BookData();
+  for (const sid of ['sc102', 'sc202', 'sc301', 'sc401', 'sc104', 'sc204', 'hu101', 'hu201', 'ec501']) {
+    for (const uk of Object.keys(bookMap[sid] || {})) {
+      for (const sec of (bookMap[sid][uk].sections || [])) {
+        assert.equal(sandbox.V21_TOPIC({ sid, title: sec.title || '', body: sec.body || '' }), '', `Unexpected V21 3D/card for ${sid}/${uk}: ${sec.title}`);
+      }
+    }
+  }
+  for (const sid of ['ec404', 'cs302', 'cs303', 'cs403']) {
+    for (const uk of Object.keys(bookMap[sid] || {})) {
+      for (const sec of (bookMap[sid][uk].sections || [])) {
+        const h = sandbox.V21_TOPIC({ sid, title: sec.title || '', body: sec.body || '' });
+        assert.equal(h.includes('v21-pane-3d'), false, `Unexpected 3D pane on ${sid}/${uk}: ${sec.title}`);
+      }
+    }
+  }
+  // Physical engineering subjects retain their real interactive 3D panels
+  let ec106Has3d = false;
+  for (const uk of Object.keys(bookMap.ec106 || {})) {
+    for (const sec of (bookMap.ec106[uk].sections || [])) {
+      if (sandbox.V21_TOPIC({ sid: 'ec106', title: sec.title || '', body: sec.body || '' }).includes('v21-pane-3d')) ec106Has3d = true;
+    }
+  }
+  assert.equal(ec106Has3d, true, 'Expected EC-106 to keep its genuine 3D semiconductor/diode models');
+
   // No data-on-* attribute uses raw JSON.stringify (double-quote break)
   for (const file of ['index.html', ...fs.readdirSync(path.join(ROOT, 'assets/modules')).filter((f) => f.endsWith('.js')).map((f) => path.join('assets/modules', f))]) {
     const src = fs.readFileSync(path.join(ROOT, file), 'utf8');

@@ -10941,7 +10941,7 @@ WAIT:   JNB TI, WAIT      ; Wait until transmission finishes
         if (hh) return '<div class="v21-embed">' + hh + '</div>';
       }
     } catch (_) {}
-    return '<p class="ai-pf-p muted">Circuit model unavailable for this topic.</p>';
+    return '';
   };
 
   window.v8TryRenderAiExemplar = function(entry, resolved) {

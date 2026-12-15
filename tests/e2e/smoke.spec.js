@@ -93,6 +93,13 @@ test.describe('TG SBTET Study Hub E2E Smoke Suite', () => {
     expect(aiStats).toEqual({ total: 30, missing: 0 });
 
     await page.evaluate(() => {
+      window.v13SetBranch('EC');
+      window.selectBookUnit('sc102', 0);
+    });
+    await expect(page.locator('#bookReaderPane .v21-pane-3d')).toHaveCount(0);
+    await expect(page.locator('#bookReaderPane')).not.toContainText('Circuit model unavailable');
+
+    await page.evaluate(() => {
       window.v13SetBranch('CH');
       window.selectBookUnit('ch302', 0);
     });

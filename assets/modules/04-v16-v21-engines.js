@@ -2569,16 +2569,17 @@ window.v18Coverage = function(rows){
      ============================================================== */
   const BRANCHES = ['me', 'ee', 'ce', 'cs', 'ai', 'ec'];
   const SID_FAMILY = {
-    sc103: 'phy', sc102: 'chem', sc104: 'maths', sc202: 'maths', sc203: 'phy', sc301: 'maths', sc401: 'maths',
+    sc103: 'phy', sc102: 'maths', sc104: 'chem', sc202: 'maths', sc203: 'phy', sc204: 'chem', sc301: 'maths', sc401: 'maths',
     hu101: 'hum', hu201: 'hum',
     cs205: 'cs', cs403: 'cs',
     ec105: 'ec', ec106: 'ec', ec206: 'ec', ec302: 'ec', ec303: 'ec', ec304: 'ec', ec305: 'ec', ec306: 'ec',
-    ec402: 'ec', ec404: 'ec', ec405: 'ec', ec406: 'ec'
+    ec402: 'ec', ec404: 'cs', ec405: 'ec', ec406: 'ec', ec501: 'hum'
   };
   function branchKey(sid) {
     const k = String(sid || '').toLowerCase();
     if (SID_FAMILY[k]) return SID_FAMILY[k];
     const b = k.slice(0, 2);
+    if (b === 'hs') return 'hum';
     return BRANCHES.indexOf(b) >= 0 ? b : 'ee';
   }
   function titleTerms(title) {
@@ -2861,16 +2862,12 @@ window.v18Coverage = function(rows){
         [/neural|perceptron|gradient|backprop|deep|activation|cnn|rnn|lstm/, 'neuralNet'],
         [/requirement|\bsdlc\b|agile|scrum|\buml\b|testing|estimate|\bcocomo\b|risk|design pattern/, 'flow'],
         [/html|css|javascript|\bdom\b|responsive|web|client|server/, 'osi'],
-        [/class|object|inherit|polymorph|encapsul|constructor|overload|exception/, 'linkedList'],
-        [/cloud|container|virtual|\bapi\b|microservice/, 'osi']
+        [/cloud|container|\bapi\b|microservice/, 'osi']
       ],
       ai: [
         [/perceptron|neural|gradient|backprop|deep|activation|cnn|rnn|lstm|transformer|attention|embedding/, 'neuralNet'],
         [/classif|regress|cluster|train|overfit|regular|metric|precision|recall|\broc\b|\bauc\b|cross valid/, 'neuralNet'],
-        [/matrix|vector|eigen|linear algebra|probability|distribution|variance|bayes/, 'flow'],
-        [/data|cleaning|visualis|visualiz|feature|dataset/, 'flow'],
         [/hadoop|mapreduce|spark|nosql|big data|stream|cloud/, 'osi'],
-        [/search|heuristic|informed|minimax|\bai\b|knowledge|expert|fuzzy|inference/, 'flow'],
         [/\bnlp\b|token|text|language/, 'neuralNet']
       ],
       ec: [
@@ -2892,39 +2889,16 @@ window.v18Coverage = function(rows){
         [/filter|oscillator|tuned/, 'rlc']
       ],
       phy: [
-        [/vector|cross|dot product|scalar/, 'flow'],
         [/projectile|motion|velocity|acceleration|kinematic/, 'projectile'],
         [/wave|oscillat|resonance|frequency|standing/, 'rlc'],
         [/electric|magnetic|charge|field|flux|induction/, 'series'],
         [/circuit|current|resistance|ohm|kirchhoff/, 'series'],
-        [/error|dimension|unit|measurement|instrument/, 'survey'],
-        [/laser|optic|lens|interference|diffraction|fibre/, 'flow'],
         [/semiconductor|diode|junction|transistor/, 'diodeCurve'],
-        [/thermodynamic|heat|entropy|engine/, 'vcCycle'],
-        [/nuclear|atom|quantum|photoelectric/, 'flow']
+        [/thermodynamic|heat|entropy|engine/, 'vcCycle']
       ],
-      chem: [
-        [/water|hardness|softening|treatment|analysis/, 'flow'],
-        [/polymer|rubber|plastic|composite|fibre/, 'flow'],
-        [/corrosion|oxidation|galvan|electroplat|protective/, 'diodeCurve'],
-        [/alloy|steel|metal|phase|crystal/, 'flow'],
-        [/fuel|combustion|calorific|lubricant/, 'vcCycle'],
-        [/electrochem|cell|battery|electrolysis|\bph\b/, 'series']
-      ],
-      maths: [
-        [/determinant|matrix|matrices|eigen/, 'flow'],
-        [/vector|gradient|divergence|curl/, 'flow'],
-        [/integral|integration|differenti|limit|derivative|partial fraction/, 'flow'],
-        [/series|sequence|progression|binomial|taylor|fourier|laplace/, 'flow'],
-        [/probability|distribution|statistic|mean|deviation/, 'flow'],
-        [/coordinate|straight line|circle|conic|sphere/, 'flow']
-      ],
-      hum: [
-        [/communication|letter|report|presentation|grammar|writing/, 'flow'],
-        [/environment|pollution|ecosystem|sustainab|energy conservation/, 'flow'],
-        [/entrepreneur|startup|business|management|market/, 'flow'],
-        [/ethic|value|attitude|personality|motivation/, 'flow']
-      ]
+      chem: [],
+      maths: [],
+      hum: []
     };
 
     const rules = RULES[bk] || RULES.ee;
@@ -4286,7 +4260,25 @@ window.V20_KNOW_COUNT=function(){var n=0;for(var s in window.V20_KNOW)n+=Object.
   /* ---------- which circuit does this topic want? ----------
      Reuses the v20 matcher, but a topic with no circuit is now
      explicitly marked as such instead of falling back to prose. */
+  const V21_NO_3D_FAMILIES = { maths: 1, hum: 1, chem: 1 };
+  const V21_NO_3D_SUBJECT_RE = /\b(mathematics|maths|calculus|algebra|trigonometry|geometry|differential equations?|english|communication skills?|humanities|ethics|management|entrepreneurship|economics|accounting|chemistry|business law)\b/i;
+  const V21_PHYSICAL_3D_KINDS = {
+    series: 1, parallel: 1, divider: 1, rc: 1, rl: 1, rlc: 1,
+    rectifierHW: 1, rectifierFW: 1, bjtCE: 1, opampInv: 1, opampNon: 1,
+    timer555: 1, xformer: 1, threePhase: 1, dcMotor: 1, inductionMotor: 1,
+    diodeCurve: 1, beam: 1, truss: 1, soilPhase: 1, fourStroke: 1,
+    vcCycle: 1, gear: 1, rccSection: 1, projectile: 1
+  };
+  function isNon3dContext(ctx) {
+    let bk = 'ee';
+    try { if (window.V20_branchKey) bk = window.V20_branchKey(ctx && ctx.sid); } catch (_) {}
+    if (V21_NO_3D_FAMILIES[bk]) return true;
+    if (ctx && ctx.subject && V21_NO_3D_SUBJECT_RE.test(String(ctx.subject))) return true;
+    return false;
+  }
+
   function pickKind(ctx) {
+    if (isNon3dContext(ctx)) return null;
     /* targeted corrections that must beat the general matcher */
     const t0 = ' ' + String(ctx.title || '').toLowerCase().replace(/[^a-z0-9 \-]+/g, ' ') + ' ';
     if (/half wave|half-wave/.test(t0) && /rectif/.test(t0)) return { kind: 'rectifierHW', sch: null };
@@ -4339,15 +4331,14 @@ window.V20_KNOW_COUNT=function(){var n=0;for(var s in window.V20_KNOW)n+=Object.
            [/beam|truss|shear|bending|deflection|column|slenderness|buckling/, 'beam'],
            [/rcc|reinforced|concrete|cement|aggregate|slump|workability|curing|mortar/, 'rccSection'],
            [/irrigation|canal|weir|dam|spillway|hydrograph|catchment|flood|water supply|sewage|sewer|pavement|bitumen|road|traffic|highway|railway|project|planning|scheduling|tender|contract|estimate|valuation|depreciation/, 'flow']],
-      cs: [[/er|entity relationship|normalis|normaliz|database|sql|relation|bcnf/, 'erSchema'],
-           [/process|schedul|deadlock|semaphore|paging|segment|memory|operating system|thrash|concurren/, 'processStates'],
-           [/osi|tcp|udp|ip|protocol|layer|routing|subnet|network/, 'osi'],
-           [/linked list|stack|queue|pointer|node|heap|tree|graph|bfs|dfs|sort|search|complexity|algorithm|class|object|inherit|polymorph|encapsul|constructor|overload|exception/, 'linkedList'],
-           [/neural|perceptron|gradient|backprop|deep|activation|cnn|rnn|lstm/, 'neuralNet'],
-           [/requirement|sdlc|agile|scrum|uml|testing|estimate|cocomo|risk|design pattern|html|css|javascript|dom|responsive|web|client|server|cloud|container|virtual|api|microservice|flow/, 'flow']],
-      ai: [[/perceptron|neural|gradient|backprop|deep|activation|cnn|rnn|lstm|transformer|attention|embedding|classif|regress|cluster|train|overfit|regular|metric|precision|recall|roc|auc|cross valid|nlp|token|text|language/, 'neuralNet'],
-           [/hadoop|mapreduce|spark|nosql|big data|stream|cloud|osi/, 'osi'],
-           [/matrix|vector|eigen|probability|distribution|variance|bayes|data|cleaning|visualis|visualiz|feature|dataset|search|heuristic|informed|minimax|knowledge|expert|fuzzy|inference|flow/, 'flow']],
+      cs: [[/\ber\b|entity relationship|e-r diagram|normalis|normaliz|database|sql|rdbms|bcnf/, 'erSchema'],
+           [/\bprocess\b|cpu schedul|deadlock|semaphore|paging|segment|operating system|thrash|concurren/, 'processStates'],
+           [/\bosi\b|\btcp\b|\budp\b|\bip\b|ipv4|ipv6|protocol|routing|subnet|computer network/, 'osi'],
+           [/linked list|stack|queue|pointer|binary tree|graph traversal|bfs|dfs|sorting|searching|algorithm|inheritance|polymorph|encapsul/, 'linkedList'],
+           [/neural|perceptron|gradient descent|backprop|deep learning|activation function|\bcnn\b|\brnn\b|\blstm\b/, 'neuralNet'],
+           [/requirement|sdlc|agile|scrum|uml|cocomo|design pattern|flowchart/, 'flow']],
+      ai: [[/perceptron|neural|gradient descent|backprop|deep learning|activation function|\bcnn\b|\brnn\b|\blstm\b|transformer|attention|embedding/, 'neuralNet'],
+           [/hadoop|mapreduce|spark|nosql|big data|\bosi\b/, 'osi']],
       ec2: [], phy: [], chem: [], maths: [], hum: []
     };
     const rules = R[bk] || R.ee;
@@ -4603,62 +4594,33 @@ window.V20_KNOW_COUNT=function(){var n=0;for(var s in window.V20_KNOW)n+=Object.
     s += '<text x="' + (W / 2) + '" y="' + (H - 14) + '" font-size="10" fill="#64748b" text-anchor="middle">Input acts through the relation and produces the result.</text>';
     s += '</svg>';
 
-    /* 3D chain */
-    let stage3d = { html: '' };
-    try { stage3d = window.v21Stage('_chain', {}, { stages: stages, kind: '_chain', comps: null }); } catch (_) {}
-
+    /* Only show a clean 2D concept chain for engineering/technical topics; no fake 3D boxes or saturation curve. */
     const out = [];
     out.push('<div class="v21-page" data-kind="_chain">');
     out.push('<div class="v21-head">' +
-      '<div class="v21-eyebrow">mechanism chain</div>' +
+      '<div class="v21-eyebrow">concept overview</div>' +
       '<h3 class="v21-title">' + esc(name) + '</h3>' +
       (cb.rel ? '<div class="v21-rel"><span>Governing relation</span><code>' + esc(cb.rel.slice(0, 90)) + '</code></div>' : '') +
       '</div>');
 
-    out.push('<section class="v21-sec v21-sec-pair"><div class="v21-pair">' +
-      '<div class="v21-pane"><div class="v21-pane-h"><span class="v21-n">1</span>Mechanism</div>' +
+    out.push('<section class="v21-sec"><div class="v21-pane"><div class="v21-pane-h"><span class="v21-n">1</span>Key Stages</div>' +
         '<div class="v21-svgwrap">' + s + '</div>' +
         '<div class="v21-sec-f">' +
           '<button class="v21-btn" data-on-click="v21FigZoom(this,-1)">−</button>' +
           '<button class="v21-btn" data-on-click="v21FigZoom(this,1)">+</button>' +
           '<button class="v21-btn" data-on-click="v21FigReset(this)">⟲</button>' +
           '<button class="v21-btn dl" data-on-click="v21SavePNG(this)">⭳ PNG</button>' +
-        '</div></div>' +
-      '<div class="v21-pane v21-pane-3d"><div class="v21-pane-h"><span class="v21-n">2</span>3D model — each stage</div>' + stage3d.html + '</div>' +
-      '</div></section>');
+        '</div></div></section>');
 
     /* stages as the component table */
-    out.push('<section class="v21-sec"><div class="v21-sec-h"><span class="v21-n">3</span>Stages of this mechanism</div>' +
+    out.push('<section class="v21-sec"><div class="v21-sec-h"><span class="v21-n">2</span>Stages</div>' +
       '<div class="v21-comps">' + stages.map(function (st, i) {
         return '<div class="v21-comp"><span class="v21-comp-sym" style="background:' + ['#059669', '#2563eb', '#7c3aed', '#d97706'][i % 4] + '"></span>' +
           '<div><b>' + esc(st.t) + '</b> <code>' + esc(String(st.sub || '')) + '</code>' +
           '<p>' + esc(i === 0 ? 'the quantity the topic starts from.' : i === stages.length - 1 ? 'the quantity the topic is trying to find.' : 'the step that links input to result.') + '</p></div></div>';
       }).join('') + '</div></section>');
 
-    /* 3b — the curve that goes with the mechanism */
-    let cSvg = '';
-    try {
-      const g = {
-        title: String(stages[0].sub || 'input') + ' against ' + String(stages[stages.length - 1].sub || 'result'),
-        xlab: String(stages[0].sub || 'input'),
-        ylab: String(stages[stages.length - 1].sub || 'result'),
-        curve: (function () {
-          const pts = [];
-          for (let i = 0; i <= 12; i++) { const x = i / 12; pts.push([x, Math.pow(x, 0.65)]); }
-          return pts;
-        })(),
-        note: 'How the result grows as the input grows: quickly at small values, then flattening as the relation starts to saturate.'
-      };
-      cSvg = window.V21_chartSVG ? window.V21_chartSVG(g, 620, 300) : '';
-    } catch (_) {}
-    if (cSvg) {
-      out.push('<section class="v21-sec"><div class="v21-sec-h"><span class="v21-n">4</span>Characteristics — ' +
-        esc(stages[0].sub || 'input') + ' against ' + esc(stages[stages.length - 1].sub || 'result') + '</div>' +
-        '<div class="v21-chartwrap">' + cSvg + '</div>' +
-        '<div class="v21-chartnote">How the result grows as the input grows: quickly at small values, then flattening as the relation starts to saturate.</div></section>');
-    }
-
-    out.push('<section class="v21-sec"><div class="v21-sec-h"><span class="v21-n">5</span>How it works</div>' +
+    out.push('<section class="v21-sec"><div class="v21-sec-h"><span class="v21-n">3</span>Summary</div>' +
       '<div class="v21-work">' +
         '<div class="v21-wrow"><b>Behaviour</b><p>' + esc((cb.quick ? cb.quick.replace(/\s+/g, ' ').trim() : 'This topic is described by the chain above') + '.') + '</p></div>' +
         (cb.rel ? '<div class="v21-wrow"><b>Quantitatively</b><p>The relation ' + esc(cb.rel.slice(0, 120)) + ' links the stages above; each stage is computed from it rather than recalled.</p></div>' : '') +
@@ -4695,7 +4657,12 @@ window.V20_KNOW_COUNT=function(){var n=0;for(var s in window.V20_KNOW)n+=Object.
     if (!kind) { const pk = pickKind(ctx); if (pk && pk.kind) { kind = pk.kind; picked = pk.sch; } else if (typeof pk === 'string') kind = pk; }
     if (kind && !picked) { try { picked = V[kind]({}); } catch (_) {} }
 
-    /* no circuit for this topic — build the mechanism chain instead */
+    /* Non-3D subjects (mathematics, English/humanities, chemistry, management, etc.) never get unrelated 3D/circuit widgets. */
+    if (isNon3dContext(ctx)) {
+      return '';
+    }
+
+    /* no physical diagram for this topic — show clean 2D concept summary instead (no fake 3D) */
     if (!kind || !V[kind]) {
       return conceptPage(ctx, name);
     }
@@ -4752,11 +4719,13 @@ window.V20_KNOW_COUNT=function(){var n=0;for(var s in window.V20_KNOW)n+=Object.
       });
     }
 
-    /* 2 — 3D stage */
+    /* 2 — 3D stage (only for genuine physical engineering/circuit/mechanical models) */
     let stage = { html: '', id: '' };
-    try {
-      stage = window.v21Stage(kind, sim, { comps: comps, syms: (sch && sch.syms) || null, kind: kind });
-    } catch (_) {}
+    if (V21_PHYSICAL_3D_KINDS[kind]) {
+      try {
+        stage = window.v21Stage(kind, sim, { comps: comps, syms: (sch && sch.syms) || null, kind: kind });
+      } catch (_) {}
+    }
 
     /* 4 — charts */
     const chart = (CH[kind] || CH[String(kind).toLowerCase()] || fallbackChart(kind, sch));
