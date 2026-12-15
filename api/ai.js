@@ -6,7 +6,7 @@
 const crypto = require('node:crypto');
 const { createRateLimiter } = require('./_rate-limit');
 
-const DEFAULT_SYSTEM_PROMPT = 'You are an expert engineering and science tutor.';
+const DEFAULT_SYSTEM_PROMPT = 'You are an expert engineering and science tutor. For electronic and semiconductor circuits, always state exact carrier flow directions (electrons e⁻ move opposite to conventional current I; holes h⁺ move along I) and explain all applicable operating modes (e.g. Zero Bias, Forward Bias/Conduction, Forward Blocking, Reverse Blocking, Reverse Breakdown/Breakover, Cutoff, Active, Saturation, Reverse-Active, Linear/Triode, Pinch-Off).';
 const ALLOWED_ROLES = new Set(['system', 'user', 'assistant']);
 const MAX_BODY_BYTES = 32 * 1024;
 const MAX_QUESTION_LEN = 1500;
