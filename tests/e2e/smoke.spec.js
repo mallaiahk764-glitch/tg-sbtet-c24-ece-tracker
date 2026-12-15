@@ -2,10 +2,9 @@
 
 const { test, expect } = require('@playwright/test');
 
-test.describe('TG SBTET Study Hub E2E Smoke Suite', () => {
-  test('loads home dashboard cleanly with zero page errors or CSP violations', async ({ page }) => {
+test.describe('Topic Studio E2E Smoke Suite', () => {
+  test('loads simple SBTET-free Topic Studio cleanly with zero errors or CSP violations', async ({ page }) => {
     const errors = [];
-    const cspViolations = [];
     page.on('pageerror', (err) => errors.push(err.message));
     await page.addInitScript(() => {
       window.__cspViolations = [];
@@ -15,46 +14,42 @@ test.describe('TG SBTET Study Hub E2E Smoke Suite', () => {
     });
 
     await page.goto('/');
-    await expect(page).toHaveTitle(/TG SBTET/i);
+    await expect(page).toHaveTitle(/^Topic Studio/i);
     await expect(page.locator('#mainContent')).toBeVisible();
     await expect(page.locator('a.skip-link')).toHaveAttribute('href', '#mainContent');
-    expect(errors).toEqual([]);
-    const v = await page.evaluate(() => window.__cspViolations);
-    cspViolations.push(...v);
-    expect(cspViolations).toEqual([]);
-  });
+    await expect(page.locator('#pageTitle')).toHaveText('Topic Studio');
+    await expect(page.locator('#btnTheme')).toBeVisible();
 
-  test('opens global search via Ctrl+K and returns matching topics', async ({ page }) => {
-    await page.goto('/');
-    await page.keyboard.press('Control+k');
-    const input = page.locator('#v14SearchInput');
-    await expect(input).toBeVisible();
-    await input.fill('resistor');
-    await expect(page.locator('#v14SearchResults')).not.toBeEmpty();
-    await page.keyboard.press('Escape');
-  });
+    // All legacy SBTET/tracker chrome stays hidden on the simple landing page
+    for (const sel of [
+      '.sidebar',
+      '#t4CtxBar',
+      '#t4GlobalBanner',
+      '#aiFabBtn',
+      '#bookLegacyWrap',
+      '#xpTopbarPill',
+      '#miniTimerPill',
+      '#btnExportProgress',
+      '#btnBackup',
+      '#btnOpenTopicStudio',
+      '#pageSub'
+    ]) {
+      await expect(page.locator(sel)).toBeHidden();
+    }
 
-  test('switches between primary tabs without runtime errors or CSP violations', async ({ page }) => {
-    const errors = [];
-    page.on('pageerror', (err) => errors.push(err.message));
-    await page.addInitScript(() => {
-      window.__cspViolations = [];
-      document.addEventListener('securitypolicyviolation', (e) => {
-        window.__cspViolations.push(`${e.violatedDirective}: ${e.blockedURI}`);
-      });
-    });
+    // Zero visible SBTET / C-24 / Telangana / Diploma / course-code chrome
+    const visibleText = await page.evaluate(() => document.body.innerText);
+    expect(visibleText).not.toMatch(/\b(TG SBTET|SBTET|C-24|Telangana|Diploma|Circulars|CGPA|EC-406|EC-106)\b/i);
 
-    await page.goto('/');
-    await page.locator('.nav-btn[data-tab="book"]').click();
-    await expect(page.locator('#tab-book')).toBeVisible();
-
-    await page.locator('.nav-btn[data-tab="media"]').click();
-    await expect(page.locator('#mainContent #tab-media')).toBeVisible();
-
-    await page.locator('.nav-btn[data-tab="papers"]').click();
-    await expect(page.locator('#tab-papers')).toBeVisible();
     expect(errors).toEqual([]);
     expect(await page.evaluate(() => window.__cspViolations)).toEqual([]);
+  });
+
+  test('Ctrl+K focuses the clean Topic Studio search bar instead of opening legacy modals', async ({ page }) => {
+    await page.goto('/');
+    await page.keyboard.press('Control+k');
+    await expect(page.locator('#tsHomeInput')).toBeFocused();
+    await expect(page.locator('#v14SearchInput')).toBeHidden();
   });
 
   test('toggles light and dark themes', async ({ page }) => {
@@ -65,63 +60,7 @@ test.describe('TG SBTET Study Hub E2E Smoke Suite', () => {
     expect(after).not.toBe(before);
   });
 
-  test('loads ME, AI, and provisional CH branch units without crashes or Custom Added Unit', async ({ page }) => {
-    const errors = [];
-    page.on('pageerror', (err) => errors.push(err.message));
-
-    await page.goto('/');
-    await page.locator('.nav-btn[data-tab="book"]').click();
-    await expect(page.locator('#tab-book')).toBeVisible();
-
-    await page.evaluate(async () => {
-      window.v13SetBranch('ME');
-      await window.__loadV19Branch('ME');
-      window.selectBookUnit('me302', 0);
-    });
-    await expect(page.locator('#bookReaderPane .book-section').first()).toBeVisible();
-    await expect(page.locator('#bookReaderPane')).not.toContainText('Custom Added Unit');
-
-    const aiStats = await page.evaluate(async () => {
-      await window.__loadV19Branch('AI');
-      const cs = window.t4GetBranchCourses('AI', 0);
-      const bd = window.__v13BookData();
-      return {
-        total: cs.length,
-        missing: cs.filter((c) => !bd[c.id] || Object.keys(bd[c.id]).length === 0).length
-      };
-    });
-    expect(aiStats).toEqual({ total: 30, missing: 0 });
-
-    await page.evaluate(() => {
-      window.v13SetBranch('EC');
-      window.selectBookUnit('sc102', 0);
-    });
-    await expect(page.locator('#bookReaderPane .v21-pane-3d')).toHaveCount(0);
-    await expect(page.locator('#bookReaderPane')).not.toContainText('Circuit model unavailable');
-    await expect(page.locator('#bookReaderPane .v8-shell').first()).toBeVisible();
-    await expect(page.locator('#bookReaderPane .tb-companion-card')).toBeVisible();
-    await expect(page.locator('#bookBranchBar')).toContainText('separate syllabus');
-
-    await page.evaluate(() => {
-      window.v13SetBranch('EC');
-      window.selectBookUnit('ec406', 0);
-    });
-    await expect(page.locator('#bookReaderPane')).toContainText('Full Textbook (AI)');
-    await expect(page.locator('#bookReaderPane')).toContainText('Table 1.6');
-    await expect(page.locator('#bookReaderPane')).toContainText('Score 6/8+');
-    await expect(page.locator('#bookReaderPane')).not.toContainText('Common-Emitter');
-
-    await page.evaluate(() => {
-      window.v13SetBranch('CH');
-      window.selectBookUnit('ch302', 0);
-    });
-    await expect(page.locator('#bookReaderPane')).toContainText('Syllabus Topics');
-    await expect(page.locator('#bookReaderPane')).not.toContainText('Custom Added Unit');
-
-    expect(errors).toEqual([]);
-  });
-
-  test('Universal Topic Studio searches across branches and shows step-by-step explainer, SVG & 3D', async ({ page }) => {
+  test('searches topics with step-by-step explainer, SVG, 3D, recommendations, patterns & silent feedback', async ({ page }) => {
     const errors = [];
     page.on('pageerror', (err) => errors.push(err.message));
     await page.addInitScript(() => {
@@ -145,15 +84,24 @@ test.describe('TG SBTET Study Hub E2E Smoke Suite', () => {
     await expect(page.locator('#tsInlineResults')).toContainText('Complete Step-by-Step Explanation');
     await expect(page.locator('#tsInlineResults svg').first()).toBeVisible();
     await expect(page.locator('#tsInlineResults')).toContainText('3D Available');
+    await expect(page.locator('#tsInlineResults')).not.toContainText('Open Full Unit in Book');
+    await expect(page.locator('#tsInlineResults')).not.toContainText(/\b(TG SBTET|SBTET|C-24|SLO\s+\d)\b/i);
+
     await expect(page.locator('#tsInlineResults .ts-pulse')).toBeVisible();
     await page.locator('#tsInlineResults .ts-pulse-btn').first().click();
     await expect(page.locator('#tsInlineResults')).toContainText('future recommendations will prioritize');
 
     await page.locator('#tsHomeInput').fill('CMOS Fabrication');
     await page.locator('#tsHomeInput').press('Enter');
-    await expect(page.locator('#tsInlineResults')).toContainText('EC-406');
+    await expect(page.locator('#tsInlineResults')).toContainText('Electronics');
+    await expect(page.locator('#tsInlineResults')).not.toContainText('EC-406');
+    await expect(page.locator('#tsInlineResults')).not.toContainText(/\b(TG SBTET|SBTET|C-24)\b/i);
     await expect(page.locator('#tsInlineResults')).toContainText('3D Available');
     await expect(page.locator('#tsIntelHost')).toContainText('Adapted from your');
+
+    // Clicking the Topic Studio hero brand clears results back to the calm landing view
+    await page.locator('.ts-simple-brand').click();
+    await expect(page.locator('#tsInlineResults')).toBeEmpty();
 
     expect(errors).toEqual([]);
     expect(await page.evaluate(() => window.__cspViolations)).toEqual([]);

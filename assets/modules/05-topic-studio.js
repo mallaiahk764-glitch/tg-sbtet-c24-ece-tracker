@@ -1,25 +1,69 @@
 /* ==========================================================================
-   TG SBTET Study Hub — Universal Topic Studio (05-topic-studio.js)
-   Minimalist Search-First Experience:
-     • Default screen keeps ONLY the clean Universal Search Bar + live
-       Personalized Recommendations + Search Pattern Analytics + Silent
-       Auto-Feedback & Future-Update Queue (zero clutter / zero popups).
-     • Typing any topic searches ALL branches, courses, units, SLOs,
-       Textbook Chapters, Textbook Companion Extras, 2D circuit SVGs & all
-       30 interactive 3D models → renders a 5-step deep explainer.
-     • Passive behavioral feedback + optional 1-tap inline pulse silently
-       tune recommendations and build a local Future-Update backlog.
-     • Strictly private (localStorage only) & CSP-safe (zero inline events).
+   Topic Studio (05-topic-studio.js)
+   Simple, clean search-first engineering & science explainer:
+     • Search any topic → step-by-step explanation, formulas, worked examples,
+       2D circuit schematics & interactive 3D simulations.
+     • Personalized recommendations based on local search history.
+     • Compact search pattern analysis & quiet, zero-popup feedback queue.
+     • 100% private (localStorage only) & CSP-safe (zero inline events).
    ========================================================================== */
 (function () {
   'use strict';
   const W = window;
 
-  const INTEL_KEY = 'tg_sbtet_studio_intel_v1';
-  const FEEDBACK_KEY = 'tg_sbtet_studio_feedback_v1';
+  const INTEL_KEY = 'topic_studio_intel_v1';
+  const FEEDBACK_KEY = 'topic_studio_feedback_v1';
   const MAX_SEARCH_LOG = 200;
   const MAX_EVENTS_LOG = 300;
   const MAX_FEEDBACK_LOG = 200;
+
+  const SUBJECT_AREA = {
+    EC: 'Electronics',
+    EE: 'Electrical',
+    ME: 'Mechanical',
+    CE: 'Civil',
+    CS: 'Computer Science',
+    AI: 'AI & Data',
+    CH: 'Chemical',
+    AME: 'Automobile',
+    BM: 'Biomedical',
+    MIN: 'Mining',
+    MET: 'Metallurgy',
+    SC: 'Physics & Maths',
+    HU: 'Communication'
+  };
+
+  function areaName(code) {
+    return SUBJECT_AREA[String(code || '').toUpperCase()] || 'Engineering';
+  }
+
+  function cleanCourseTitle(raw) {
+    return String(raw || '')
+      .replace(/\[[^\]]*\]/g, '')
+      .replace(/\s*\(Elective[^)]*\)/gi, '')
+      .replace(/\s+/g, ' ')
+      .trim() || 'Engineering';
+  }
+
+  function cleanTopicTitle(raw) {
+    return String(raw || '').replace(/^\d+(?:\.\d+)*\.?\s*/, '').trim() || String(raw || '');
+  }
+
+  function sanitizeProse(raw) {
+    return String(raw == null ? '' : raw)
+      .replace(/\s*\([^)]*(?:TG\s*SBTET|SBTET|C-24|SLO\s*\d)[^)]*\)/gi, '')
+      .replace(/\b(?:TG\s*SBTET|SBTET|Telangana\s+State\s+Board(?:\s+of\s+Technical\s+Education)?)\b/gi, '')
+      .replace(/\bC-24\s+(?:Diploma|scheme|curriculum|syllabus|exam)\b/gi, 'core engineering')
+      .replace(/\bC-24\b/gi, '')
+      .replace(/\bexam staples in\s+(?:EC|EE|ME|CE|CS|AI|CH|SC|HU)-\d{3}\b/gi, 'core concepts')
+      .replace(/\bin\s+(?:EC|EE|ME|CE|CS|AI|CH|SC|HU)-\d{3}\b/gi, 'in this subject')
+      .replace(/\b(?:EC|EE|ME|CE|CS|AI|CH|SC|HU)-\d{3}\b/g, '')
+      .replace(/\bSLO\s*\d+(?:\.\d+)*\b/gi, '')
+      .replace(/\(\s*\)/g, '')
+      .replace(/[ \t]{2,}/g, ' ')
+      .replace(/\s+([.,;:])/g, '$1')
+      .trim();
+  }
 
   function esc(s) {
     if (typeof W.__escapeHtml === 'function') return W.__escapeHtml(s);
@@ -29,7 +73,7 @@
   }
 
   function fmtInline(s) {
-    let out = esc(s);
+    let out = esc(sanitizeProse(s));
     out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
     out = out.replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
     out = out.replace(/`([^`]+)`/g, '<code>$1</code>');
@@ -291,7 +335,7 @@
     Object.keys(bd || {}).forEach(function (cid) {
       const course = bd[cid];
       if (!course || typeof course !== 'object') return;
-      const cm = meta[cid] || { id: cid, code: cid.toUpperCase(), name: cid.toUpperCase(), branch: 'C-24', sem: 0 };
+      const cm = meta[cid] || { id: cid, code: cid.toUpperCase(), name: cid.toUpperCase(), branch: 'General', sem: 0 };
       Object.keys(course).forEach(function (uk) {
         const ch = course[uk];
         if (!ch || !Array.isArray(ch.sections)) return;
@@ -353,7 +397,7 @@
     const extras = [];
     const tx = W.TEXTBOOK_EXTRAS || {};
     Object.keys(tx).forEach(function (cid) {
-      const cm = meta[cid] || { id: cid, code: cid.toUpperCase(), name: cid.toUpperCase(), branch: 'C-24', sem: 0 };
+      const cm = meta[cid] || { id: cid, code: cid.toUpperCase(), name: cid.toUpperCase(), branch: 'General', sem: 0 };
       Object.keys(tx[cid] || {}).forEach(function (uk) {
         const entry = tx[cid][uk];
         const unitIdx = Math.max(0, (parseInt(String(uk).replace(/\D/g, ''), 10) || 1) - 1);
@@ -506,7 +550,7 @@
 
     // Silent auto-feedback gap detection (zero nagging!)
     if (res.totalHits === 0) {
-      addGap('missing_topic', res.query, res.query, 'Returned 0 local syllabus matches — add topic coverage');
+      addGap('missing_topic', res.query, res.query, 'Returned 0 local matches — add topic coverage');
     } else {
       if (reformulated) {
         addGap('reformulated', lastSearchQ, lastSearchQ, 'User quickly refined query to "' + res.query + '" — improve ranking/clarity');
@@ -564,7 +608,7 @@
 
     // Branch split
     const brEntries = Object.keys(intel.branchScore || {})
-      .filter(function (b) { return b && b !== 'C-24'; })
+      .filter(function (b) { return b && b !== 'General'; })
       .map(function (b) { return { b: b, n: intel.branchScore[b] }; })
       .sort(function (a, b) { return b.n - a.n; })
       .slice(0, 4);
@@ -639,42 +683,42 @@
   /* ---------------- Personalized Recommendation Engine ---------------- */
   const COLD_START_BY_BRANCH = {
     EC: [
-      { q: 'PN Junction Diode', tag: 'Core EC-106 · SVG + 3D' },
-      { q: 'Half-Wave Rectifier', tag: 'High-Yield · Circuit + 3D' },
-      { q: 'CMOS Fabrication', tag: 'EC-406 Full Chapter · 4 SVGs + 3D' },
-      { q: 'BJT CE Amplifier', tag: 'Classic Exam Topic · 3D' },
-      { q: '8051 Microcontroller', tag: 'EC-402 Core · 3D' },
-      { q: 'Optical Fiber', tag: 'EC-502 · SVG + 3D' }
+      { q: 'PN Junction Diode', tag: 'Electronics · Diagram + 3D' },
+      { q: 'Half-Wave Rectifier', tag: 'Electronics · Circuit + 3D' },
+      { q: 'CMOS Fabrication', tag: 'VLSI Design · Diagrams + 3D' },
+      { q: 'BJT CE Amplifier', tag: 'Analog Circuits · 3D Model' },
+      { q: '8051 Microcontroller', tag: 'Microcontrollers · 3D Model' },
+      { q: 'Optical Fiber', tag: 'Communications · Diagram + 3D' }
     ],
     EE: [
-      { q: 'Transformer', tag: 'Core EE-402 · Circuit + 3D' },
-      { q: 'Three-Phase Power', tag: 'EE-302 High-Yield' },
-      { q: 'Half-Wave Rectifier', tag: 'EE-305 · Circuit + 3D' },
-      { q: 'PN Junction Diode', tag: 'EE-105 · SVG + 3D' }
+      { q: 'Transformer', tag: 'Electrical Machines · Circuit + 3D' },
+      { q: 'Three-Phase Power', tag: 'Power Systems · Core Concept' },
+      { q: 'Half-Wave Rectifier', tag: 'Power Electronics · Circuit + 3D' },
+      { q: 'PN Junction Diode', tag: 'Semiconductors · Diagram + 3D' }
     ],
     ME: [
-      { q: 'Carnot Cycle', tag: 'ME-303 Core · Diagram' },
-      { q: 'Mohr Circle', tag: 'ME-302 / CE · Diagram' },
+      { q: 'Carnot Cycle', tag: 'Thermodynamics · Diagram' },
+      { q: 'Mohr Circle', tag: 'Mechanics · Diagram' },
       { q: 'Simple Harmonic', tag: 'Physics · 3D Oscillator' },
-      { q: 'Transformer', tag: 'Basics · 3D' }
+      { q: 'Transformer', tag: 'Electromagnetics · 3D Model' }
     ],
     CE: [
-      { q: 'Mohr Circle', tag: 'CE-405 High-Yield · Diagram' },
-      { q: 'Limit State Method', tag: 'CE-403 RCC Core' },
-      { q: 'Conjugate Beam', tag: 'CE-302 Structural' },
-      { q: 'Vector Cross Product', tag: 'Foundation · 3D' }
+      { q: 'Mohr Circle', tag: 'Soil & Mechanics · Diagram' },
+      { q: 'Limit State Method', tag: 'Structural Design' },
+      { q: 'Conjugate Beam', tag: 'Structural Analysis' },
+      { q: 'Vector Cross Product', tag: 'Engineering Maths · 3D' }
     ],
     CS: [
       { q: 'Shannon Capacity', tag: 'Networking Core' },
-      { q: 'Cache Mapping', tag: 'CS-302 Architecture' },
-      { q: 'AVL Tree', tag: 'CS-303 Data Structures' },
+      { q: 'Cache Mapping', tag: 'Computer Architecture' },
+      { q: 'AVL Tree', tag: 'Data Structures' },
       { q: 'K-Map', tag: 'Digital Logic · 3D Cube' }
     ],
     AI: [
-      { q: 'Neural Network', tag: 'Deep Learning · 3D MLP' },
-      { q: 'A* Heuristic', tag: 'AI-405 Search Core' },
-      { q: 'Self-Attention', tag: 'AI-503 Transformers' },
-      { q: 'Python Programming', tag: 'CS-403 Core' }
+      { q: 'Neural Network', tag: 'Deep Learning · 3D Model' },
+      { q: 'A* Heuristic', tag: 'Search Algorithms' },
+      { q: 'Self-Attention', tag: 'Transformers' },
+      { q: 'Python Programming', tag: 'Programming Core' }
     ]
   };
 
@@ -687,9 +731,9 @@
       const pool = COLD_START_BY_BRANCH[activeBranch] || COLD_START_BY_BRANCH.EC;
       return {
         personalized: false,
-        note: 'Starter picks for ' + activeBranch + ' — adapts automatically to your searches & feedback.',
+        note: 'Starter picks — adapts automatically to your searches & feedback.',
         items: pool.slice(0, 6).map(function (it) {
-          return { query: it.q, title: it.q, reason: it.tag, badge: activeBranch };
+          return { query: it.q, title: it.q, reason: it.tag, badge: areaName(activeBranch) };
         })
       };
     }
@@ -701,24 +745,24 @@
       const k = String(query || '').toLowerCase().trim();
       if (!k || seen.has(k)) return;
       seen.add(k);
-      out.push({ query: query, title: title || query, reason: reason, badge: badge || activeBranch, score: score || 0 });
+      out.push({ query: query, title: title || query, reason: reason, badge: badge || areaName(activeBranch), score: score || 0 });
     };
 
     // 1. Revisit topics searched multiple times (struggle / revision signal)
     const freq = {};
     searches.forEach(function (s) {
       const k = s.q.toLowerCase();
-      freq[k] = (freq[k] || { q: s.q, n: 0, title: s.topTitle || s.q, br: (s.branches && s.branches[0]) || activeBranch });
+      freq[k] = (freq[k] || { q: s.q, n: 0, title: cleanTopicTitle(s.topTitle || s.q), br: (s.branches && s.branches[0]) || activeBranch });
       freq[k].n += 1;
     });
     Object.values(freq).filter(function (x) { return x.n >= 2; })
       .sort(function (a, b) { return b.n - a.n; })
       .slice(0, 2)
       .forEach(function (x) {
-        pushRec(x.q, x.title, 'Revisit · searched ' + x.n + '×', x.br, 95 + x.n);
+        pushRec(x.q, x.title, 'Revisit · searched ' + x.n + '×', areaName(x.br), 95 + x.n);
       });
 
-    // 2. Next logical unit in the student's most-engaged course
+    // 2. Next logical topic in the user's most-engaged subject
     const bd = typeof W.__v13BookData === 'function' ? W.__v13BookData() : (W.BOOK_DATA || {});
     const meta = courseMetaMap();
     const recentWithCourse = searches.find(function (s) { return s.topSid && s.topUk; });
@@ -727,9 +771,9 @@
       const nextUk = 'u' + (curNum + 1);
       const nextCh = bd[recentWithCourse.topSid][nextUk];
       if (nextCh && nextCh.sections && nextCh.sections[0]) {
-        const cm = meta[recentWithCourse.topSid] || { code: recentWithCourse.topSid.toUpperCase(), branch: activeBranch };
-        const nt = String(nextCh.sections[0].title || nextCh.title || '').replace(/^\d+(?:\.\d+)*\.?\s*/, '');
-        pushRec(nt, nt, 'Next step in ' + cm.code + ' (Unit ' + (curNum + 1) + ')', cm.branch, 92);
+        const cm = meta[recentWithCourse.topSid] || { name: 'Next Topic', branch: activeBranch };
+        const nt = cleanTopicTitle(nextCh.sections[0].title || nextCh.title || '');
+        pushRec(nt, nt, 'Next in ' + cleanCourseTitle(cm.name), areaName(cm.branch), 92);
       }
     }
 
@@ -747,7 +791,7 @@
           const ch = bd[cid][uk];
           if (!ch || !Array.isArray(ch.sections)) return;
           ch.sections.slice(0, 2).forEach(function (sec) {
-            const cleanT = String(sec.title || '').replace(/^\d+(?:\.\d+)*\.?\s*/, '').trim();
+            const cleanT = cleanTopicTitle(sec.title || '');
             if (!cleanT || searchedLow.has(cleanT.toLowerCase())) return;
             const hay = (cleanT + ' ' + (sec.body || '').slice(0, 240)).toLowerCase();
             let sc = 0;
@@ -763,7 +807,7 @@
             const boost = Number(intel.topicBoost[cid + ':' + uk] || 0);
             if (boost < 0) sc -= 20;
             if (sc >= 14) {
-              cands.push({ q: cleanT, title: cleanT, reason: 'Because you searched “' + hitKw + '”', badge: cm.code, score: sc });
+              cands.push({ q: cleanT, title: cleanT, reason: 'Because you searched “' + hitKw + '”', badge: areaName(cm.branch), score: sc });
             }
           });
         });
@@ -772,11 +816,11 @@
       cands.slice(0, 3).forEach(function (c) { pushRec(c.q, c.title, c.reason, c.badge, c.score); });
     }
 
-    // 4. Fill remaining slots with high-yield unexplored 3D/circuit picks from active branch
+    // 4. Fill remaining slots with high-yield unexplored 3D/circuit picks
     const branchPool = COLD_START_BY_BRANCH[activeBranch] || COLD_START_BY_BRANCH.EC;
     branchPool.forEach(function (it) {
       if (out.length < 6 && !searchedLow.has(it.q.toLowerCase())) {
-        pushRec(it.q, it.q, it.tag, activeBranch, 10);
+        pushRec(it.q, it.q, it.tag, areaName(activeBranch), 10);
       }
     });
 
@@ -824,10 +868,10 @@
     if (primaryTopic && primaryTopic.sec) {
       if (primaryTopic.sec.svgRaw) {
         primarySvg = '<figure class="ts-fig">' + primaryTopic.sec.svgRaw +
-          '<figcaption>' + esc(primaryTopic.sec.title) + ' (' + esc(primaryTopic.code) + ' · ' + esc(primaryTopic.uk.toUpperCase()) + ')</figcaption></figure>';
+          '<figcaption>' + esc(cleanTopicTitle(primaryTopic.sec.title)) + ' · ' + esc(cleanCourseTitle(primaryTopic.courseName)) + '</figcaption></figure>';
       } else if (primaryTopic.sec.svg && W.V11_SVGS && W.V11_SVGS[primaryTopic.sec.svg]) {
         primarySvg = '<figure class="ts-fig">' + W.V11_SVGS[primaryTopic.sec.svg] +
-          '<figcaption>' + esc(primaryTopic.sec.title) + ' (' + esc(primaryTopic.code) + ' · ' + esc(primaryTopic.uk.toUpperCase()) + ')</figcaption></figure>';
+          '<figcaption>' + esc(cleanTopicTitle(primaryTopic.sec.title)) + ' · ' + esc(cleanCourseTitle(primaryTopic.courseName)) + '</figcaption></figure>';
       }
     }
     const combined = primarySvg + v21Html;
@@ -852,14 +896,14 @@
     if (primary && primary.ch && Array.isArray(primary.ch.qa)) {
       primary.ch.qa.forEach(function (qa) {
         const s = scoreText((qa.q || '') + ' ' + (qa.a || ''), res.qObj, { phrase: 20, word: 5, sub: 1, allMatch: 8 });
-        if (s > 0 || out.length < 4) push(qa.q, qa.a, qa.m, primary.code + ' ' + primary.uk.toUpperCase());
+        if (s > 0 || out.length < 4) push(qa.q, qa.a, qa.m, areaName(primary.branch));
       });
     }
     res.topics.slice(1, 5).forEach(function (t) {
       if (t.ch && Array.isArray(t.ch.qa)) {
         t.ch.qa.slice(0, 2).forEach(function (qa) {
           if (scoreText((qa.q || '') + ' ' + (qa.a || ''), res.qObj, { phrase: 18, word: 4, sub: 1, allMatch: 6 }) >= 4) {
-            push(qa.q, qa.a, qa.m, t.code + ' ' + t.uk.toUpperCase());
+            push(qa.q, qa.a, qa.m, areaName(t.branch));
           }
         });
       }
@@ -895,7 +939,7 @@
 
     const brHtml = pat.branches.length
       ? '<div class="ts-br-chips">' + pat.branches.map(function (x) {
-          return '<span class="ts-br-chip"><strong>' + esc(x.b) + '</strong> ' + x.pct + '%</span>';
+          return '<span class="ts-br-chip"><strong>' + esc(areaName(x.b)) + '</strong> ' + x.pct + '%</span>';
         }).join('') + '</div>'
       : '';
 
@@ -937,7 +981,7 @@
             '</div>' +
             '<div class="ts-subhd">Top Searched Keywords</div>' +
             kwHtml +
-            (brHtml ? '<div class="ts-subhd">Branch Affinity</div>' + brHtml : '') +
+            (brHtml ? '<div class="ts-subhd">Subject Areas</div>' + brHtml : '') +
             '<div class="ts-rhythm">🕒 ' + esc(pat.studyRhythm) + '</div>' +
           '</section>' +
 
@@ -984,12 +1028,12 @@
 
     if (!res.totalHits && !STATE.aiText) {
       const loadingNote = STATE.loadingAllBranches
-        ? '<p class="ts-muted">Searching all remaining C-24 branches right now…</p>'
+        ? '<p class="ts-muted">Searching more topics right now…</p>'
         : '';
       box.innerHTML = '<div class="ts-card ts-empty">' +
-        '<h3>No exact syllabus match found for “' + esc(res.query) + '”</h3>' +
+        '<h3>No exact local match found for “' + esc(res.query) + '”</h3>' +
         loadingNote +
-        '<p class="ts-p">This gap has been quietly logged to your Future Update Queue so we know what to add next. You can expand right now with Live AI Tutor.</p>' +
+        '<p class="ts-p">This gap has been quietly logged to your Future Update Queue so we know what to add next. You can expand right now with Live AI.</p>' +
         '<div class="ts-actions" style="justify-content:center">' +
           '<button type="button" class="btn btn-primary" data-on-click="topicStudioAskAi(\'' + esc(targetId) + '\')">🤖 Explain with Live AI</button>' +
           '<button type="button" class="btn" data-on-click="topicStudioClear(\'' + esc(targetId) + '\')">Clear Search</button>' +
@@ -1011,8 +1055,8 @@
     const switchPills = res.topics.slice(0, 8).map(function (t, i) {
       const active = i === STATE.activeTopicIdx;
       return '<button type="button" class="ts-pill ' + (active ? 'active' : '') + '" data-on-click="topicStudioPickTopic(' + i + ',\'' + esc(targetId) + '\')">' +
-        '<span class="ts-pill-code">' + esc(t.code) + ' · U' + (t.unitIdx + 1) + '</span> ' +
-        esc(String(t.sec.title || '').replace(/^\d+(?:\.\d+)*\.?\s*/, '').slice(0, 42)) +
+        '<span class="ts-pill-code">' + esc(areaName(t.branch)) + '</span> · ' +
+        esc(cleanTopicTitle(t.sec.title || '').slice(0, 42)) +
       '</button>';
     }).join('');
 
@@ -1025,7 +1069,7 @@
               ? '<div class="ts-callout"><strong>Everyday intuition:</strong> ' + esc(know.analogy) + '</div>'
               : '')) +
         (primary && Array.isArray(primary.sec.slos) && primary.sec.slos.length
-          ? '<div class="ts-badges">' + primary.sec.slos.map(function (s) { return '<span class="ts-badge">SLO ' + esc(s) + '</span>'; }).join('') + '</div>'
+          ? '<div class="ts-badges"><span class="ts-badge">' + esc(areaName(primary.branch)) + '</span></div>'
           : '') +
         (primary && primary.ch && primary.ch.hook
           ? '<p class="ts-p ts-hook">' + fmtInline(primary.ch.hook) + '</p>'
@@ -1041,10 +1085,10 @@
       ? '<div class="ts-subhd">Symbol Definitions</div>' + tblHtml([['Symbol', 'Meaning', 'Unit']].concat(primary.sec.symbols))
       : '';
     const matchingExtrasHtml = res.extras.length
-      ? '<div class="ts-subhd">📚 Related Textbook Companion Topics (Beyond Syllabus)</div>' +
+      ? '<div class="ts-subhd">📚 Further Reading &amp; Companion Concepts</div>' +
         '<div class="ts-extras-grid">' + res.extras.slice(0, 6).map(function (e) {
           return '<div class="ts-extra-card">' +
-            '<div class="ts-extra-meta">' + esc(e.code) + ' · U' + (e.unitIdx + 1) + ' · ' + esc(e.ref) + '</div>' +
+            '<div class="ts-extra-meta">' + esc(areaName(e.branch)) + ' · ' + esc(e.ref) + '</div>' +
             '<div class="ts-extra-t">' + esc(e.topic.t) + '</div>' +
             '<div class="ts-extra-d">' + esc(e.topic.d) + '</div>' +
             (e.topic.f ? '<div class="ts-formula-sm">' + fmtInline(e.topic.f) + '</div>' : '') +
@@ -1073,11 +1117,11 @@
               : '') +
             (primary.sec.mistake
               ? '<div class="ts-warn"><strong>⚠️ Common Mistake to Avoid:</strong> ' + fmtInline(primary.sec.mistake) + '</div>'
-              : (primary.sec.tip ? '<div class="ts-warn"><strong>💡 Exam Tip:</strong> ' + fmtInline(primary.sec.tip) + '</div>' : ''))
+              : (primary.sec.tip ? '<div class="ts-warn"><strong>💡 Quick Tip:</strong> ' + fmtInline(primary.sec.tip) + '</div>' : ''))
           : (know && know.parts
               ? '<ul class="ts-list">' + know.parts.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul>' +
                 (know.trick ? '<div class="ts-warn"><strong>💡 Key Trick:</strong> ' + esc(know.trick) + '</div>' : '')
-              : '<p class="ts-p">No deep lesson section matched directly. Review matching SLOs &amp; companion topics below, or expand with Live AI.</p>')) +
+              : '<p class="ts-p">No deep lesson section matched directly. Review related concepts &amp; companion topics below, or expand with Live AI.</p>')) +
         matchingExtrasHtml +
       '</div>';
 
@@ -1135,21 +1179,21 @@
       : '';
 
     const relatedTopicsHtml = res.topics.length > 1
-      ? '<div class="ts-subhd">All Related Topics Found (' + res.topics.length + ' across ' + (res.branches.length || 1) + ' branch' + (res.branches.length === 1 ? '' : 'es') + ')</div>' +
+      ? '<div class="ts-subhd">Related Topics Found (' + res.topics.length + ' across ' + (res.branches.length || 1) + ' subject area' + (res.branches.length === 1 ? '' : 's') + ')</div>' +
         '<div class="ts-rel-grid">' + res.topics.slice(0, 12).map(function (t, i) {
           return '<button type="button" class="ts-rel-card" data-on-click="topicStudioPickTopic(' + i + ',\'' + esc(targetId) + '\')">' +
-            '<span class="ts-rel-code">' + esc(t.code) + ' · U' + (t.unitIdx + 1) + (t.sec.svgRaw ? ' · SVG' : '') + '</span>' +
-            '<b>' + esc(t.sec.title) + '</b>' +
-            '<span class="ts-rel-sub">' + esc(t.courseName) + '</span>' +
+            '<span class="ts-rel-code">' + esc(areaName(t.branch)) + (t.sec.svgRaw ? ' · SVG' : '') + '</span>' +
+            '<b>' + esc(cleanTopicTitle(t.sec.title)) + '</b>' +
+            '<span class="ts-rel-sub">' + esc(cleanCourseTitle(t.courseName)) + '</span>' +
           '</button>';
         }).join('') + '</div>'
       : '';
 
     const slosHtml = res.slos.length
-      ? '<div class="ts-subhd">🎯 Matching Official C-24 Syllabus SLOs (' + res.slos.length + ')</div>' +
+      ? '<div class="ts-subhd">🎯 Key Learning Objectives (' + res.slos.length + ')</div>' +
         '<div class="ts-slo-list">' + res.slos.slice(0, 8).map(function (sl) {
-          return '<button type="button" class="ts-slo-row" data-on-click="v14OpenTopic(\'' + esc(sl.sid) + '\',' + sl.unitIdx + ',0);topicStudioCloseModal()">' +
-            '<span class="ts-badge">' + esc(sl.code) + (sl.sloCode ? ' · ' + esc(sl.sloCode) : '') + '</span>' +
+          return '<button type="button" class="ts-slo-row" data-on-click="topicStudioSearch(\'' + esc(sl.text.slice(0, 48).replace(/'/g, '')) + '\',\'' + esc(targetId) + '\')">' +
+            '<span class="ts-badge">' + esc(areaName(sl.branch)) + '</span>' +
             '<span>' + esc(sl.text) + '</span>' +
           '</button>';
         }).join('') + '</div>'
@@ -1160,14 +1204,14 @@
           '<div class="ts-ai-hd"><span>🤖 Live AI Deep Explanation</span>' +
           (STATE.aiSource ? '<span class="ts-badge">' + esc(STATE.aiSource) + '</span>' : '') + '</div>' +
           (STATE.aiLoading
-            ? '<p class="ts-muted">Generating step-by-step deep explanation grounded in C-24 context…</p>'
+            ? '<p class="ts-muted">Generating step-by-step deep explanation…</p>'
             : '<div class="ts-ai-body">' + bodyToHtml(STATE.aiText) + '</div>') +
         '</div>'
       : '';
 
     const step5Html =
       '<div class="ts-step">' +
-        '<div class="ts-step-hd"><span class="ts-step-num">5</span><h3>Solved Exam Q&amp;As, Self-Check &amp; Related Results</h3></div>' +
+        '<div class="ts-step-hd"><span class="ts-step-num">5</span><h3>Practice Q&amp;As, Self-Check &amp; Related Topics</h3></div>' +
         qaHtml + checkHtml + relatedTopicsHtml + slosHtml +
       '</div>';
 
@@ -1192,26 +1236,23 @@
           '</div>' +
         '</div>';
 
-    const openBookBtn = primary
-      ? '<button type="button" class="btn btn-sm btn-primary" data-on-click="topicStudioOpenBook(\'' + esc(primary.sid) + '\',' + primary.unitIdx + ',' + primary.si + ')">📖 Open Full Unit in Book →</button>'
-      : '';
+    const areaList = Array.from(new Set((res.branches || []).map(areaName)));
 
     box.innerHTML =
       '<div class="ts-result-shell">' +
         '<div class="ts-res-head">' +
           '<div>' +
-            '<div class="ts-eyebrow">Universal Topic Studio · ' +
+            '<div class="ts-eyebrow">Topic Studio · ' +
               res.totalHits + ' match' + (res.totalHits === 1 ? '' : 'es') +
-              (res.branches.length ? ' across ' + esc(res.branches.join(', ')) : '') +
-              (STATE.loadingAllBranches ? ' · scanning more branches…' : '') +
+              (areaList.length ? ' across ' + esc(areaList.join(', ')) : '') +
+              (STATE.loadingAllBranches ? ' · scanning more subjects…' : '') +
             '</div>' +
-            '<h2 class="ts-res-title">' + esc(primary ? primary.sec.title : res.query) + '</h2>' +
+            '<h2 class="ts-res-title">' + esc(primary ? cleanTopicTitle(primary.sec.title) : res.query) + '</h2>' +
             (primary
-              ? '<div class="ts-res-meta">' + esc(primary.code) + ' · ' + esc(primary.courseName) + ' · Unit ' + (primary.unitIdx + 1) + ' (' + esc(primary.unitTitle) + ')</div>'
+              ? '<div class="ts-res-meta">' + esc(areaName(primary.branch)) + ' · ' + esc(cleanCourseTitle(primary.courseName)) + '</div>'
               : '') +
           '</div>' +
           '<div class="ts-actions">' +
-            openBookBtn +
             '<button type="button" class="btn btn-sm btn-soft" data-on-click="topicStudioAskAi(\'' + esc(targetId) + '\')">🤖 Expand with Live AI</button>' +
             '<button type="button" class="btn btn-sm" data-on-click="topicStudioClear(\'' + esc(targetId) + '\')">✕ Clear</button>' +
           '</div>' +
@@ -1400,7 +1441,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'tg-sbtet-studio-feedback-' + new Date().toISOString().slice(0, 10) + '.json';
+      a.download = 'topic-studio-feedback-' + new Date().toISOString().slice(0, 10) + '.json';
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -1431,9 +1472,9 @@
     recordEvent('ask_ai', { q: q, sid: primary ? primary.sid + ':' + primary.uk : '', branch: primary ? primary.branch : '' });
 
     const sys = [
-      'You are an expert TG SBTET C-24 Diploma engineering tutor.',
-      'Explain the user topic step-by-step like a clear textbook: (1) Definition & everyday intuition, (2) Construction / block diagram explanation, (3) Working principle step-by-step, (4) Key equations with SI units, (5) One solved numerical example, (6) Common exam mistakes & 2 viva questions.',
-      primary ? ('Official reference context: ' + primary.code + ' ' + primary.courseName + ' — ' + primary.sec.title + '\n' + String(primary.sec.body || '').slice(0, 900)) : ''
+      'You are an expert engineering and science tutor.',
+      'Explain the user topic step-by-step like a clear textbook: (1) Definition & everyday intuition, (2) Construction / block diagram explanation, (3) Working principle step-by-step, (4) Key equations with SI units, (5) One solved numerical example, (6) Common mistakes & 2 quick review questions.',
+      primary ? ('Reference context: ' + cleanCourseTitle(primary.courseName) + ' — ' + cleanTopicTitle(primary.sec.title) + '\n' + String(primary.sec.body || '').slice(0, 900)) : ''
     ].filter(Boolean).join('\n');
 
     if (typeof W.v13CallFreeOnlineAi !== 'function') {
@@ -1465,7 +1506,7 @@
     modalEl.className = 'ts-modal';
     modalEl.innerHTML =
       '<div class="ts-modal-backdrop" data-on-click="topicStudioCloseModal()"></div>' +
-      '<div class="ts-modal-dialog" role="dialog" aria-modal="true" aria-label="Universal Topic Studio">' +
+      '<div class="ts-modal-dialog" role="dialog" aria-modal="true" aria-label="Topic Studio">' +
         '<div class="ts-modal-top">' +
           '<span class="ts-modal-logo">⚡ Topic Studio</span>' +
           '<button type="button" class="btn btn-sm" data-on-click="topicStudioCloseModal()" aria-label="Close Topic Studio">✕ Close</button>' +
@@ -1511,18 +1552,16 @@
       widget.className = 'ts-home-widget ts-minimal-hero';
       widget.innerHTML =
         '<div class="ts-search-hero">' +
-          '<h1 class="ts-hero-brand">TG SBTET Topic Studio</h1>' +
+          '<button type="button" class="ts-hero-brand ts-simple-brand" data-on-click="topicStudioClear(\'tsInlineResults\')">Topic Studio</button>' +
+          '<p class="ts-hero-sub">Search any engineering or science topic — explanation, circuit diagram &amp; 3D simulation.</p>' +
           '<div class="ts-search-bar ts-search-bar-lg">' +
             '<span class="ts-search-ic">🔎</span>' +
-            '<input id="tsHomeInput" type="search" autocomplete="off" placeholder="Search any topic — explanation, circuit &amp; 3D simulation…" data-on-enter="topicStudioRunFromInput(\'tsHomeInput\',\'tsInlineResults\')">' +
+            '<input id="tsHomeInput" type="search" autocomplete="off" placeholder="Search any topic…" data-on-enter="topicStudioRunFromInput(\'tsHomeInput\',\'tsInlineResults\')">' +
             '<button type="button" class="btn btn-primary" data-on-click="topicStudioRunFromInput(\'tsHomeInput\',\'tsInlineResults\')">Search →</button>' +
           '</div>' +
         '</div>' +
         '<div id="tsInlineResults" class="ts-inline-results"></div>' +
-        '<div id="tsIntelHost" class="ts-intel-host"></div>' +
-        '<div class="ts-subtle-foot">' +
-          '<button type="button" class="ts-link-btn" data-on-click="topicStudioToggleBook(true)">Browse full syllabus book →</button>' +
-        '</div>';
+        '<div id="tsIntelHost" class="ts-intel-host"></div>';
 
       bookTab.insertBefore(widget, bookTab.firstChild);
       if (STATE.results && STATE.query) {

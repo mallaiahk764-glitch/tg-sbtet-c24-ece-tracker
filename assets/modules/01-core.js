@@ -849,8 +849,13 @@
     document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + tab));
     document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
     const meta = TAB_META[tab] || ['Hub', ''];
-    document.getElementById('pageTitle').textContent = meta[0];
-    document.getElementById('pageSub').textContent = meta[1];
+    if (document.body.classList.contains('ts-simple-mode')) {
+      document.getElementById('pageTitle').textContent = 'Topic Studio';
+      document.getElementById('pageSub').textContent = '';
+    } else {
+      document.getElementById('pageTitle').textContent = meta[0];
+      document.getElementById('pageSub').textContent = meta[1];
+    }
     closeSidebar();
     renderAll();
   };

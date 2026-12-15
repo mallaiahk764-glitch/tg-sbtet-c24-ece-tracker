@@ -1662,18 +1662,27 @@
     }
   };
 
+  function openShortcutSearch() {
+    if (document.body.classList.contains('ts-simple-mode')) {
+      const homeInp = document.getElementById('tsHomeInput');
+      if (homeInp) { homeInp.focus(); homeInp.select(); return; }
+      if (typeof W.openTopicStudio === 'function') { W.openTopicStudio(''); return; }
+    }
+    W.v14OpenSearch('');
+  }
+
   // Global shortcut + topbar button
   function installShortcut() {
     document.addEventListener('keydown', ev => {
       const k = (ev.key || '').toLowerCase();
-      if ((ev.ctrlKey || ev.metaKey) && k === 'k') { ev.preventDefault(); W.v14OpenSearch(''); }
+      if ((ev.ctrlKey || ev.metaKey) && k === 'k') { ev.preventDefault(); openShortcutSearch(); }
       else if (k === 'escape' && modalEl && modalEl.classList.contains('open')) closeSearch();
     });
     // slash-from-anywhere convenience
     document.addEventListener('keydown', ev => {
       const tag = (ev.target && ev.target.tagName || '').toUpperCase();
       if (ev.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(tag) && !(modalEl && modalEl.classList.contains('open'))) {
-        ev.preventDefault(); W.v14OpenSearch('');
+        ev.preventDefault(); openShortcutSearch();
       }
     });
   }

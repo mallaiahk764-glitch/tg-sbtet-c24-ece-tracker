@@ -3711,7 +3711,67 @@ body.v13-simple .nav .nav-label.v13-extra-lbl { display: none !important; }
 .ts-modal-top { display: flex; align-items: center; justify-content: space-between; }
 .ts-modal-logo { font-size: 16px; font-weight: 850; color: var(--primary, #2563eb); }
 
-/* Minimalist Search-Only Landing + Recommendations + Patterns + Silent Feedback */
+/* Simple Mode: removes all sidebar/tracker/SBTET chrome for a calm, search-first page */
+body.ts-simple-mode .sidebar,
+body.ts-simple-mode .sidebar-overlay,
+body.ts-simple-mode #menuBtn,
+body.ts-simple-mode #pageSub,
+body.ts-simple-mode #xpTopbarPill,
+body.ts-simple-mode #miniTimerPill,
+body.ts-simple-mode #btnExportProgress,
+body.ts-simple-mode #btnBackup,
+body.ts-simple-mode #btnOpenTopicStudio,
+body.ts-simple-mode #t4CtxBar,
+body.ts-simple-mode #t4GlobalBanner,
+body.ts-simple-mode #aiFabBtn,
+body.ts-simple-mode #bookLegacyWrap,
+body.ts-simple-mode .ts-subtle-foot {
+  display: none !important;
+}
+body.ts-simple-mode .app { display: block; }
+body.ts-simple-mode .main { margin-left: 0 !important; width: 100% !important; min-height: 100vh; }
+body.ts-simple-mode .topbar {
+  padding: 12px 24px;
+  border-bottom: 1px solid var(--border, rgba(148,163,184,.25));
+  background: var(--surface, #fff);
+  justify-content: space-between;
+}
+body.ts-simple-mode .topbar .page-title {
+  font-size: 16px;
+  font-weight: 850;
+  letter-spacing: -0.01em;
+}
+body.ts-simple-mode .content {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 20px 18px 48px;
+}
+.ts-hero-sub {
+  margin: -4px 0 4px;
+  font-size: 14.5px;
+  color: var(--text-2, #64748b);
+  max-width: 600px;
+  line-height: 1.5;
+}
+.ts-simple-brand {
+  border: 0;
+  background: transparent;
+  color: var(--text, #0f172a);
+  font-family: inherit;
+  font-size: clamp(28px, 4.2vw, 40px);
+  font-weight: 850;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  cursor: pointer;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.ts-simple-brand:hover { opacity: 0.85; }
+.ts-simple-brand:focus-visible { outline: 2px solid var(--primary, #2563eb); outline-offset: 4px; border-radius: 6px; }
+
+/* Minimalist Search-First Hero */
 .book-legacy-collapsed { display: none !important; }
 .book-legacy-bar { margin-bottom: 10px; display: flex; justify-content: flex-start; }
 .ts-minimal-hero {
