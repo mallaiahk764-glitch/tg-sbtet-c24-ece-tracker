@@ -687,11 +687,20 @@ test('Topic Studio Pro features: fuzzy typeahead, vs compare, calculators, live 
   const recsHtml = makeEl('tsIntelHost').innerHTML;
   assert.equal(/Moore|Harmonic/i.test(recsHtml), false);
 
-  // Specificity gate, analogy guard, 3D word-boundary alias check & exam-banner stripping
+  // Specificity gate, effective-token matching, analogy guard, 3D word-boundary alias check & exam-banner stripping
   sandbox.topicStudioSearch('radar system', 'tsInlineResults');
   const radarHtml = makeEl('tsInlineResults').innerHTML;
   assert.equal(radarHtml.includes('OFC System Block Diagram'), false, '"radar system" must not match OFC analogy');
+  assert.ok(radarHtml.includes('Principle of Radar'), 'Should surface real Radar lesson for "radar system"');
+  assert.ok(radarHtml.includes('Pulsed Radar System'), 'Should render built-in ckt_radar_block SVG');
+  assert.equal(/<h3>What It Is &amp; Everyday Intuition<\/h3><\/div>\s*<\/div>/.test(radarHtml), false, 'Step 1 must never render blank');
   assert.ok(radarHtml.includes('pulsed Radar system'), 'Should retain genuine Radar SLO');
+
+  sandbox.topicStudioSearch('radar', 'tsInlineResults');
+  assert.equal(makeEl('tsInlineResults').innerHTML.includes('OFC System Block Diagram'), false, 'Single-word "radar" must not match OFC analogy');
+
+  sandbox.topicStudioSearch('scr principle', 'tsInlineResults');
+  assert.ok(makeEl('tsInlineResults').innerHTML.includes('SCR Controlled Rectifier Schematic'));
 
   sandbox.topicStudioSearch('microwave oven', 'tsInlineResults');
   assert.ok(makeEl('tsInlineResults').innerHTML.includes('No exact local match found'));
