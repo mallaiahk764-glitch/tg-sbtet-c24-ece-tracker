@@ -3124,8 +3124,8 @@
           </div>
           <div class="v13-part-detail" id="${esc(containerId)}_pd" style="display:none;"></div>
           <div class="v13-3d-foot">
-            <span>Format: ${esc(m.format)} · License: ${esc(m.license)}</span>
-            <span>Exact Topic: <code>${esc(m.tid)}</code></span>
+            <span>Format: ${esc(m.format)} · Built-in Interactive Model</span>
+            <span>Drag to orbit · Scroll to zoom · Click pins to inspect</span>
           </div>
         </div>`;
 

@@ -75,7 +75,7 @@
   }
 
   function cleanTopicTitle(raw) {
-    return sanitizeProse(String(raw || '').replace(/^\d+(?:\.\d+)*\.?\s*/, '')).trim() || String(raw || '');
+    return sanitizeProse(String(raw || '').replace(/^\s*(?:\d+(?:\.\d+)*[.):\s-]*)+/, '').replace(/^[.\-–—:;\s]+/, '')).trim() || String(raw || '');
   }
 
   function sanitizeProse(raw) {
@@ -520,7 +520,59 @@
           'Phase inversion happens because a rising base voltage increases `I_C`, increasing the drop across `R_C` and pulling `V_C = V_CC − I_C R_C` lower.'
         ],
         formula: 'A_v ≈ −g_m (R_C ∥ R_L)   |   g_m = I_C / V_T   |   Z_in ≈ R_1 ∥ R_2 ∥ r_π',
-        example: 'At `I_C = 1 mA` (`V_T ≈ 26 mV`), `g_m ≈ 38.5 mS`. With `R_C ∥ R_L = 2.2 kΩ`, `A_v ≈ −38.5×10⁻³ × 2200 ≈ −84.7` (180° inverted).'
+        example: 'At `I_C = 1 mA` (`V_T ≈ 26 mV`), `g_m ≈ 38.5 mS`. With `R_C ∥ R_L = 2.2 kΩ`, `A_v ≈ −38.5×10⁻³ × 2200 ≈ −84.7` (180° inverted).',
+        svgRaw: '<svg viewBox="0 0 500 245" width="100%" role="img" aria-label="BJT Common-Emitter voltage-divider amplifier schematic" style="max-width:500px;height:auto;display:block;margin:8px auto">' +
+          '<rect x="4" y="4" width="492" height="237" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>' +
+          '<text x="250" y="25" text-anchor="middle" fill="#1e293b" font-size="13" font-weight="700" font-family="system-ui,sans-serif">BJT Common-Emitter (CE) Amplifier · Voltage-Divider Bias</text>' +
+          '<line x1="150" y1="44" x2="365" y2="44" stroke="#dc2626" stroke-width="2.4"/>' +
+          '<text x="372" y="48" fill="#dc2626" font-size="12" font-weight="700" font-family="system-ui,sans-serif">+V_CC</text>' +
+          '<line x1="175" y1="44" x2="175" y2="62" stroke="#0f172a" stroke-width="2"/>' +
+          '<polyline points="175,62 165,67 185,75 165,83 185,91 165,99 175,104" fill="none" stroke="#2563eb" stroke-width="2"/>' +
+          '<text x="150" y="86" text-anchor="end" fill="#0f172a" font-size="11.5" font-weight="700" font-family="system-ui,sans-serif">R₁</text>' +
+          '<line x1="175" y1="104" x2="175" y2="142" stroke="#0f172a" stroke-width="2"/>' +
+          '<polyline points="175,142 165,147 185,155 165,163 185,171 165,179 175,184" fill="none" stroke="#2563eb" stroke-width="2"/>' +
+          '<text x="150" y="166" text-anchor="end" fill="#0f172a" font-size="11.5" font-weight="700" font-family="system-ui,sans-serif">R₂</text>' +
+          '<line x1="175" y1="184" x2="175" y2="210" stroke="#0f172a" stroke-width="2"/>' +
+          '<circle cx="48" cy="126" r="5" fill="#fff" stroke="#2563eb" stroke-width="2"/>' +
+          '<text x="48" y="112" text-anchor="middle" fill="#2563eb" font-size="11.5" font-weight="700" font-family="system-ui,sans-serif">V_in</text>' +
+          '<line x1="53" y1="126" x2="96" y2="126" stroke="#0f172a" stroke-width="2"/>' +
+          '<line x1="96" y1="112" x2="96" y2="140" stroke="#0f766e" stroke-width="2.6"/>' +
+          '<line x1="105" y1="112" x2="105" y2="140" stroke="#0f766e" stroke-width="2.6"/>' +
+          '<text x="101" y="104" text-anchor="middle" fill="#0f766e" font-size="10.5" font-weight="700" font-family="system-ui,sans-serif">C_in</text>' +
+          '<line x1="105" y1="126" x2="256" y2="126" stroke="#0f172a" stroke-width="2"/>' +
+          '<circle cx="175" cy="126" r="3.5" fill="#0f172a"/>' +
+          '<circle cx="278" cy="126" r="24" fill="#fff" stroke="#0f172a" stroke-width="2"/>' +
+          '<line x1="266" y1="110" x2="266" y2="142" stroke="#0f172a" stroke-width="3"/>' +
+          '<line x1="256" y1="126" x2="266" y2="126" stroke="#0f172a" stroke-width="2"/>' +
+          '<line x1="266" y1="118" x2="294" y2="96" stroke="#0f172a" stroke-width="2"/>' +
+          '<line x1="266" y1="134" x2="294" y2="156" stroke="#0f172a" stroke-width="2"/>' +
+          '<polygon points="294,156 283,153 288,145" fill="#0f172a"/>' +
+          '<text x="278" y="170" text-anchor="middle" fill="#475569" font-size="10" font-weight="700" font-family="system-ui,sans-serif">NPN</text>' +
+          '<line x1="294" y1="44" x2="294" y2="56" stroke="#0f172a" stroke-width="2"/>' +
+          '<polyline points="294,56 284,60 304,67 284,74 304,81 294,85" fill="none" stroke="#2563eb" stroke-width="2"/>' +
+          '<text x="314" y="74" fill="#0f172a" font-size="11.5" font-weight="700" font-family="system-ui,sans-serif">R_C</text>' +
+          '<line x1="294" y1="85" x2="294" y2="96" stroke="#0f172a" stroke-width="2"/>' +
+          '<circle cx="294" cy="91" r="3.5" fill="#0f172a"/>' +
+          '<line x1="294" y1="91" x2="386" y2="91" stroke="#0f172a" stroke-width="2"/>' +
+          '<line x1="386" y1="77" x2="386" y2="105" stroke="#0f766e" stroke-width="2.6"/>' +
+          '<line x1="395" y1="77" x2="395" y2="105" stroke="#0f766e" stroke-width="2.6"/>' +
+          '<text x="391" y="69" text-anchor="middle" fill="#0f766e" font-size="10.5" font-weight="700" font-family="system-ui,sans-serif">C_out</text>' +
+          '<line x1="395" y1="91" x2="438" y2="91" stroke="#0f172a" stroke-width="2"/>' +
+          '<circle cx="443" cy="91" r="5" fill="#fff" stroke="#0f766e" stroke-width="2"/>' +
+          '<text x="443" y="77" text-anchor="middle" fill="#0f766e" font-size="11.5" font-weight="700" font-family="system-ui,sans-serif">V_out</text>' +
+          '<line x1="294" y1="156" x2="294" y2="164" stroke="#0f172a" stroke-width="2"/>' +
+          '<polyline points="294,164 284,169 304,177 284,185 304,193 294,198" fill="none" stroke="#2563eb" stroke-width="2"/>' +
+          '<text x="275" y="185" text-anchor="end" fill="#0f172a" font-size="11" font-weight="700" font-family="system-ui,sans-serif">R_E</text>' +
+          '<line x1="294" y1="198" x2="294" y2="210" stroke="#0f172a" stroke-width="2"/>' +
+          '<line x1="294" y1="164" x2="352" y2="164" stroke="#0f172a" stroke-width="1.8"/>' +
+          '<line x1="352" y1="164" x2="352" y2="180" stroke="#0f172a" stroke-width="1.8"/>' +
+          '<line x1="340" y1="180" x2="364" y2="180" stroke="#0f766e" stroke-width="2.4"/>' +
+          '<line x1="340" y1="188" x2="364" y2="188" stroke="#0f766e" stroke-width="2.4"/>' +
+          '<text x="372" y="188" fill="#0f766e" font-size="10.5" font-weight="700" font-family="system-ui,sans-serif">C_E</text>' +
+          '<line x1="352" y1="188" x2="352" y2="210" stroke="#0f172a" stroke-width="1.8"/>' +
+          '<line x1="150" y1="210" x2="375" y2="210" stroke="#64748b" stroke-width="2.2"/>' +
+          '<text x="250" y="230" text-anchor="middle" fill="#475569" font-size="11" font-family="system-ui,sans-serif">A_v ≈ −g_m (R_C ∥ R_L)  ·  180° phase inversion</text>' +
+          '</svg>'
       },
       ch: {
         title: 'BJT Common-Emitter Amplifier',
@@ -554,12 +606,118 @@
           ['Violet', '7', '×10 M', '±0.1%'],
           ['Gold / Silver', '—', '×0.1 / ×0.01', '±5% / ±10%']
         ],
-        example: '**Brown – Black – Red – Gold**: digits `1, 0`, multiplier `10² = 100`, tolerance `±5%` → `10 × 100 = 1000 Ω = 1 kΩ ±5%`.'
+        example: '**Brown – Black – Red – Gold**: digits `1, 0`, multiplier `10² = 100`, tolerance `±5%` → `10 × 100 = 1000 Ω = 1 kΩ ±5%`.',
+        svgRaw: '<svg viewBox="0 0 500 165" width="100%" role="img" aria-label="4-band axial resistor color code diagram for 1 kilo-ohm" style="max-width:500px;height:auto;display:block;margin:8px auto">' +
+          '<rect x="4" y="4" width="492" height="157" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>' +
+          '<text x="250" y="25" text-anchor="middle" fill="#1e293b" font-size="13" font-weight="700" font-family="system-ui,sans-serif">4-Band Axial Resistor — Brown · Black · Red · Gold</text>' +
+          '<line x1="36" y1="86" x2="122" y2="86" stroke="#64748b" stroke-width="8" stroke-linecap="round"/>' +
+          '<line x1="378" y1="86" x2="464" y2="86" stroke="#64748b" stroke-width="8" stroke-linecap="round"/>' +
+          '<rect x="118" y="54" width="264" height="64" rx="22" fill="#f3dfc1" stroke="#b08968" stroke-width="2.4"/>' +
+          '<rect x="158" y="55" width="22" height="62" fill="#7c3f18"/>' +
+          '<rect x="202" y="55" width="22" height="62" fill="#111827"/>' +
+          '<rect x="246" y="55" width="22" height="62" fill="#dc2626"/>' +
+          '<rect x="320" y="55" width="22" height="62" fill="#d97706"/>' +
+          '<text x="169" y="138" text-anchor="middle" fill="#7c3f18" font-size="11" font-weight="700" font-family="system-ui,sans-serif">1 (Brown)</text>' +
+          '<text x="213" y="138" text-anchor="middle" fill="#111827" font-size="11" font-weight="700" font-family="system-ui,sans-serif">0 (Black)</text>' +
+          '<text x="257" y="138" text-anchor="middle" fill="#dc2626" font-size="11" font-weight="700" font-family="system-ui,sans-serif">×100 (Red)</text>' +
+          '<text x="331" y="138" text-anchor="middle" fill="#b45309" font-size="11" font-weight="700" font-family="system-ui,sans-serif">±5% (Gold)</text>' +
+          '<text x="250" y="155" text-anchor="middle" fill="#475569" font-size="11" font-weight="700" font-family="system-ui,sans-serif">Result: 10 × 100 Ω = 1 kΩ ±5%</text>' +
+          '</svg>'
       },
       ch: {
         title: 'Resistor Color Code',
         qa: [
           { m: 2, q: 'Decode Yellow-Violet-Orange-Gold.', a: 'Yellow = 4, Violet = 7, Orange = `×10³` → **`47 kΩ ±5%`**.' }
+        ]
+      }
+    },
+    {
+      sid: 'ts_pn_diode',
+      code: 'DEVICES',
+      courseName: 'Semiconductor Devices',
+      branch: 'EC',
+      sem: 0,
+      uk: 'u1',
+      unitIdx: 0,
+      unitTitle: 'PN Junction Diode',
+      sec: {
+        title: 'PN Junction Diode',
+        body: 'A **PN Junction Diode** is a two-terminal semiconductor device formed by joining **P-type** (holes) and **N-type** (electrons) doped silicon or germanium. At the boundary, carrier diffusion creates a charge-free **depletion region** with an internal **barrier potential** (`≈ 0.7 V` for Si, `≈ 0.3 V` for Ge).\n\nIn **forward bias** (anode `+`, cathode `−`), the barrier shrinks and exponential current flows past the knee voltage. In **reverse bias**, the depletion region widens and only tiny leakage current (`I_S`) flows until breakdown.',
+        steps: [
+          'Zero bias: diffusion leaves uncovered fixed donor (`+`) and acceptor (`−`) ions, establishing barrier potential `V_B`.',
+          'Forward bias (`V_D > 0`): external supply opposes `V_B`, narrowing the depletion zone and enabling large forward current once `V_D ≈ 0.7 V` (Si).',
+          'Reverse bias (`V_D < 0`): external supply widens the depletion zone; only reverse saturation current `I_S` flows (nA to µA).',
+          'Use a series current-limiting resistor: `R = (V_S − V_D) / I_F` to prevent thermal damage.'
+        ],
+        formula: 'I_D = I_S (e^(V_D / (η V_T)) − 1)   |   V_T ≈ 26 mV at 300 K   |   V_γ ≈ 0.7 V (Si), 0.3 V (Ge)',
+        example: 'With a `5 V` supply driving a silicon diode (`V_D = 0.7 V`) at `I_F = 10 mA`: `R = (5 − 0.7) / 0.01 = 430 Ω` (use standard `470 Ω`).',
+        tip: 'Always verify diode polarity: the silver/printed band on the physical diode marks the **cathode (N-side)**.',
+        svgRaw: '<svg viewBox="0 0 560 205" width="100%" role="img" aria-label="PN junction diode schematic and V-I characteristic curve" style="max-width:560px;height:auto;display:block;margin:8px auto">' +
+          '<rect x="4" y="4" width="552" height="197" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>' +
+          '<text x="150" y="25" text-anchor="middle" fill="#1e293b" font-size="13" font-weight="700" font-family="system-ui,sans-serif">PN Junction Diode &amp; Symbol</text>' +
+          '<rect x="52" y="54" width="76" height="50" rx="6" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>' +
+          '<rect x="128" y="54" width="44" height="50" fill="#fef3c7" stroke="#d97706" stroke-width="1.8" stroke-dasharray="4 2"/>' +
+          '<rect x="172" y="54" width="76" height="50" rx="6" fill="#dcfce7" stroke="#0f766e" stroke-width="2"/>' +
+          '<text x="90" y="84" text-anchor="middle" fill="#1e40af" font-size="14" font-weight="800" font-family="system-ui,sans-serif">P (+)</text>' +
+          '<text x="150" y="75" text-anchor="middle" fill="#92400e" font-size="9" font-weight="700" font-family="system-ui,sans-serif">Depl.</text>' +
+          '<text x="150" y="88" text-anchor="middle" fill="#92400e" font-size="9" font-weight="700" font-family="system-ui,sans-serif">−  +</text>' +
+          '<text x="210" y="84" text-anchor="middle" fill="#0f766e" font-size="14" font-weight="800" font-family="system-ui,sans-serif">N (−)</text>' +
+          '<line x1="26" y1="79" x2="52" y2="79" stroke="#0f172a" stroke-width="2.4"/>' +
+          '<line x1="248" y1="79" x2="274" y2="79" stroke="#0f172a" stroke-width="2.4"/>' +
+          '<line x1="66" y1="150" x2="132" y2="150" stroke="#0f172a" stroke-width="2.4"/>' +
+          '<polygon points="132,130 132,170 168,150" fill="#2563eb" stroke="#0f172a" stroke-width="2"/>' +
+          '<line x1="168" y1="130" x2="168" y2="170" stroke="#0f172a" stroke-width="3.2"/>' +
+          '<line x1="168" y1="150" x2="234" y2="150" stroke="#0f172a" stroke-width="2.4"/>' +
+          '<text x="86" y="138" text-anchor="middle" fill="#1e40af" font-size="11" font-weight="700" font-family="system-ui,sans-serif">Anode (+)</text>' +
+          '<text x="214" y="138" text-anchor="middle" fill="#0f766e" font-size="11" font-weight="700" font-family="system-ui,sans-serif">Cathode (−)</text>' +
+          '<text x="150" y="190" text-anchor="middle" fill="#475569" font-size="10.5" font-family="system-ui,sans-serif">V_γ ≈ 0.7 V (Si)  ·  0.3 V (Ge)</text>' +
+          '<text x="425" y="25" text-anchor="middle" fill="#1e293b" font-size="13" font-weight="700" font-family="system-ui,sans-serif">V–I Characteristic Curve</text>' +
+          '<line x1="315" y1="132" x2="532" y2="132" stroke="#334155" stroke-width="1.6"/>' +
+          '<line x1="418" y1="42" x2="418" y2="180" stroke="#334155" stroke-width="1.6"/>' +
+          '<path d="M332,175 L335,137 C345,134 405,134 418,132 C448,132 464,130 475,120 C486,108 492,76 497,46" fill="none" stroke="#2563eb" stroke-width="2.8"/>' +
+          '<line x1="472" y1="132" x2="472" y2="146" stroke="#dc2626" stroke-width="1.5"/>' +
+          '<text x="472" y="159" text-anchor="middle" fill="#dc2626" font-size="10.5" font-weight="700" font-family="system-ui,sans-serif">0.7 V</text>' +
+          '<text x="425" y="52" fill="#0f766e" font-size="10.5" font-weight="700" font-family="system-ui,sans-serif">+I_F</text>' +
+          '<text x="526" y="147" text-anchor="end" fill="#475569" font-size="10" font-family="system-ui,sans-serif">+V_F</text>' +
+          '<text x="336" y="122" fill="#dc2626" font-size="9.5" font-weight="700" font-family="system-ui,sans-serif">Breakdown</text>' +
+          '<text x="394" y="176" text-anchor="end" fill="#475569" font-size="9.5" font-family="system-ui,sans-serif">−I_R (leakage)</text>' +
+          '</svg>'
+      },
+      ch: {
+        title: 'PN Junction Diode',
+        qa: [
+          { m: 2, q: 'Why is the knee voltage ~0.7 V for silicon but ~0.3 V for germanium?', a: 'Silicon has a wider energy band gap (`1.1 eV`) than germanium (`0.67 eV`), producing a higher built-in potential barrier across the PN junction.' },
+          { m: 3, q: 'What happens to the depletion region in forward vs reverse bias?', a: 'Forward bias narrows the depletion width so majority carriers cross easily; reverse bias widens it, blocking majority current.' }
+        ]
+      }
+    },
+    {
+      sid: 'ts_transformer',
+      code: 'MACHINES',
+      courseName: 'Electrical Fundamentals',
+      branch: 'EC',
+      sem: 0,
+      uk: 'u1',
+      unitIdx: 0,
+      unitTitle: 'Transformer',
+      sec: {
+        title: 'Transformer',
+        body: 'A **Transformer** is a static electromagnetic device that transfers AC electrical energy from a **primary winding (`N₁`)** to a **secondary winding (`N₂`)** at the same frequency via mutual induction through a laminated silicon-steel core.\n\nIf `N₂ > N₁`, it is a **step-up transformer** (`V₂ > V₁`, `I₂ < I₁`). If `N₂ < N₁`, it is a **step-down transformer** (`V₂ < V₁`, `I₂ > I₁`). Transformers do not work on steady DC because `dΦ/dt = 0`.',
+        steps: [
+          'AC supply excites primary winding `N₁`, creating alternating core flux `Φ(t) = Φ_m sin(ωt)`.',
+          'By Faraday’s law, changing flux induces EMF in both windings: `E = 4.44 · f · N · Φ_m`.',
+          'Transformation ratio `K = N₂ / N₁ = V₂ / V₁ = I₁ / I₂` (ideal, lossless power `V₁I₁ = V₂I₂`).',
+          'Efficiency `η = P_out / (P_out + P_cu + P_core)`, peaking when copper loss equals core loss.'
+        ],
+        formula: 'E₁ = 4.44 f N₁ Φ_m   |   K = N₂ / N₁ = V₂ / V₁ = I₁ / I₂   |   η = P_out / (P_out + P_cu + P_i)',
+        example: 'A `230 V → 12 V`, `50 Hz` step-down transformer has turns ratio `K = 12 / 230 ≈ 0.0522`. If `N₂ = 60` turns, then `N₁ = 60 / 0.0522 ≈ 1150` turns.',
+        tip: 'Laminating the steel core sharply reduces **eddy-current losses**, while silicon steel reduces **hysteresis losses**.'
+      },
+      ch: {
+        title: 'Transformer',
+        qa: [
+          { m: 2, q: 'Why cannot a transformer step up or step down DC voltage?', a: 'DC produces constant magnetic flux (`dΦ/dt = 0`), so no secondary EMF is induced and only low winding resistance limits primary current.' },
+          { m: 3, q: 'What is the condition for maximum transformer efficiency?', a: 'Maximum efficiency occurs when variable copper loss (`I²R`) equals constant core (iron) loss (`P_cu = P_i`).' }
         ]
       }
     },
@@ -1221,8 +1379,75 @@
     fbGiven: {}   // { 'query|sid': { rating, tag } }
   };
 
+  /* Strict keyword map to existing crisp vector schematics in V13_CIRCUITS (59) & V11_SVGS (16) */
+  const LIBRARY_SCHEMATICS = [
+    [/\b(?:constant[- ]?k|passive filter)\b/i, 'v13', 'ckt_passive_filters', 'Passive Constant-k Low-Pass, High-Pass & Band-Pass Filters'],
+    [/\b(?:rc charging|rc discharging|time constant|rc transient)\b/i, 'v13', 'ckt_rc_charging', 'RC Charging & Discharging Circuit'],
+    [/\b(?:step[- ]?down transformer|transformer)\b/i, 'v13', 'ckt_transformer_ideal', 'Single-Phase Two-Winding Step-Down Transformer'],
+    [/\b(?:cmos inverter|cmos vtc|cmos logic)\b/i, 'v11', 'cmos_inverter', 'CMOS Inverter Schematic & VTC Transfer Curve'],
+    [/\b(?:stick diagram|cmos stick|lambda rule)\b/i, 'v13', 'ckt_cmos_stick', 'CMOS Inverter Stick Diagram'],
+    [/\b(?:cmos nand|nand gate cmos)\b/i, 'v13', 'ckt_cmos_nand', 'CMOS NAND Gate Schematic'],
+    [/\b(?:mosfet|jfet|pinch[- ]?off|drain characteristics)\b/i, 'v13', 'ckt_jfet_chars', 'N-Channel FET Self-Bias & Drain Characteristics'],
+    [/\b(?:555|ic 555|astable multivibrator)\b/i, 'v13', 'ckt_555_astable', 'IC 555 Astable Multivibrator Schematic'],
+    [/\b(?:741|ic 741|op[- ]?amp pinout)\b/i, 'v11', 'opamp_741', 'IC 741 Op-Amp Pinout & Symbol'],
+    [/\b(?:instrumentation amplifier|3[- ]op[- ]amp)\b/i, 'v13', 'ckt_opamp_inst', '3-Op-Amp Instrumentation Amplifier'],
+    [/\b(?:schmitt trigger|op[- ]?amp multivibrator)\b/i, 'v13', 'ckt_opamp_multivib', 'Op-Amp Astable & Schmitt Trigger'],
+    [/\b(?:zener)\b/i, 'v13', 'ckt_zener_regulator', 'Zener Diode Voltage Regulator Schematic'],
+    [/\b(?:bridge rectifier)\b/i, 'v13', 'ckt_bridge_filter', 'Full-Wave Bridge Rectifier with Capacitor Filter'],
+    [/\b(?:class[- ]?b|push[- ]?pull)\b/i, 'v13', 'ckt_class_b_pushpull', 'Class-B Push-Pull Power Amplifier'],
+    [/\b(?:wheatstone|maxwell bridge)\b/i, 'v13', 'ckt_wheatstone_dc', 'Precision DC Wheatstone Bridge'],
+    [/\b(?:rlc resonance|series rlc|q[- ]?factor)\b/i, 'v11', 'rlc_resonance', 'Series RLC Resonance Curve & Bandwidth'],
+    [/\b(?:kcl|kvl|star[- ]?delta|kirchhoff)\b/i, 'v13', 'ckt_kvl_kcl_stardelta', 'KCL Node, KVL Loop & Star–Delta Transform'],
+    [/\b(?:voltage divider|thevenin)\b/i, 'v13', 'ckt_voltage_divider_thevenin', 'Voltage Divider & Thevenin Equivalent'],
+    [/\b(?:relay|flyback diode)\b/i, 'v13', 'ckt_relay_flyback', 'SPDT Relay Driver with Flyback Diode'],
+    [/\b(?:superheterodyne|superhet)\b/i, 'v11', 'superhet_rx', 'Superheterodyne Receiver Block Diagram'],
+    [/\b(?:am vs fm|amplitude modulation|frequency modulation|why modulation|am modulation|fm modulation)\b/i, 'v11', 'am_fm_wave', 'AM vs FM Modulated Waveforms'],
+    [/\b(?:series circuit|parallel circuit|series and parallel)\b/i, 'v13', 'ckt_resistor_series_par', 'Resistor Series, Parallel & Voltage Divider Networks'],
+    [/\b(?:ask|fsk|bpsk|digital modulation)\b/i, 'v13', 'ckt_digital_mod', 'Digital Modulation — ASK, FSK & BPSK'],
+    [/\b(?:optical fiber|optical fibre|fiber optic|total internal reflection)\b/i, 'v11', 'optical_fiber', 'Optical Fiber Total Internal Reflection Path'],
+    [/\b(?:waveguide|te10)\b/i, 'v11', 'waveguide_te10', 'Rectangular Waveguide TE₁₀ Field Distribution'],
+    [/\b(?:transmission line|smith chart|characteristic impedance)\b/i, 'v13', 'ckt_tx_line_rlgc', 'Two-Wire Transmission Line Equivalent (RLGC)'],
+    [/\b(?:8051)\b/i, 'v13', 'ckt_8051_min', '8051 Microcontroller Minimum System Schematic'],
+    [/\b(?:8255|ppi)\b/i, 'v11', 'ppi_8255', '8255A PPI Architecture'],
+    [/\b(?:8251|usart)\b/i, 'v11', 'usart_8251', '8251 USART Serial Interface'],
+    [/\b(?:8257|dma controller)\b/i, 'v11', 'dma_8257', '8257 DMA Controller'],
+    [/\b(?:osi 7|osi layer|iso[- ]?osi)\b/i, 'v11', 'osi_layers', 'ISO–OSI 7-Layer Reference Model'],
+    [/\b(?:tcp\/ip|encapsulation)\b/i, 'v13', 'ckt_osi_tcpip', 'TCP/IP 4-Layer Suite & Header Stack'],
+    [/\b(?:full adder)\b/i, 'v13', 'ckt_full_adder', 'Full Adder Logic Schematic'],
+    [/\b(?:ripple counter)\b/i, 'v13', 'ckt_ripple_counter', 'Ripple Counter Schematic'],
+    [/\b(?:4:1 mux|multiplexer)\b/i, 'v13', 'ckt_mux_4to1', '4:1 Multiplexer Logic Gate Realization'],
+    [/\b(?:jk flip|shift register|siso)\b/i, 'v13', 'ckt_jk_shiftreg', 'JK Flip-Flop & Shift Register'],
+    [/\b(?:scr|thyristor|controlled rectifier)\b/i, 'v13', 'ckt_scr_rectifier', 'SCR Controlled Rectifier Schematic'],
+    [/\b(?:buck converter|solar buck)\b/i, 'v13', 'ckt_solar_buck', 'Solar Buck DC–DC Converter'],
+    [/\b(?:plc|ladder logic)\b/i, 'v13', 'ckt_plc_ladder', 'PLC Start/Stop Seal-In Ladder Logic'],
+    [/\b(?:neural network|perceptron|activation function)\b/i, 'v13', 'ckt_ml_perceptron', 'Artificial Neuron (Perceptron) & Activation'],
+    [/\b(?:fourier series|odd harmonics)\b/i, 'v13', 'ckt_fourier_sq', 'Fourier Series Synthesis of Square Wave'],
+    [/\b(?:pmmc|moving[- ]?coil|d.arsonval)\b/i, 'v11', 'pmmc_meter', 'PMMC Moving-Coil Meter Construction'],
+    [/\b(?:cellular|frequency reuse)\b/i, 'v13', 'ckt_cellular_cluster', 'Cellular 7-Cell Frequency Reuse Cluster'],
+    [/\b(?:energy band|band gap)\b/i, 'v13', 'ckt_energy_bands', 'Energy Band Diagrams — Conductor / Semiconductor / Insulator']
+  ];
+
+  function findLibrarySchematic(query, primaryTopic) {
+    const q = String(query || '').trim();
+    const t = primaryTopic && primaryTopic.sec && primaryTopic.sec.title ? primaryTopic.sec.title : '';
+    const hay = (q + ' ' + t).toLowerCase();
+    for (let i = 0; i < LIBRARY_SCHEMATICS.length; i++) {
+      const rule = LIBRARY_SCHEMATICS[i];
+      if (!rule[0].test(hay)) continue;
+      if (rule[2] === 'ckt_rc_charging' && /\b(low[- ]?pass|high[- ]?pass|band[- ]?pass)\b/i.test(q)) continue;
+      const src = rule[1] === 'v11' ? W.V11_SVGS : W.V13_CIRCUITS;
+      if (!src || !src[rule[2]]) continue;
+      const entry = src[rule[2]];
+      const raw = typeof entry === 'string' ? entry : (entry.svg || '');
+      if (!raw || !raw.includes('<svg')) continue;
+      return '<figure class="ts-fig"><div class="ts-fig-badge">Vector Schematic</div>' +
+        sanitizeSvg(raw) +
+        '<figcaption>' + esc(rule[3]) + '</figcaption></figure>';
+    }
+    return '';
+  }
+
   function buildCircuitHtml(query, primaryTopic) {
-    if (typeof W.V21_TOPIC !== 'function') return { html: '', has3dStage: false, hasSvg: false };
     const ctx = primaryTopic
       ? {
           sid: primaryTopic.sid,
@@ -1232,31 +1457,34 @@
         }
       : { sid: '', title: query, body: query };
     let v21Html = '';
-    try {
-      v21Html = W.V21_TOPIC(ctx) || '';
-      if (!v21Html && primaryTopic && query) {
-        v21Html = W.V21_TOPIC({ sid: primaryTopic.sid, title: query, body: query }) || '';
+    if (typeof W.V21_TOPIC === 'function') {
+      try {
+        v21Html = W.V21_TOPIC(ctx) || '';
+        if (!v21Html && primaryTopic && query) {
+          v21Html = W.V21_TOPIC({ sid: primaryTopic.sid, title: query, body: query }) || '';
+        }
+      } catch (_) {
+        v21Html = '';
       }
-    } catch (_) {
-      v21Html = '';
     }
     let primarySvg = '';
     if (primaryTopic && primaryTopic.sec) {
       if (primaryTopic.sec.svgRaw) {
-        primarySvg = '<figure class="ts-fig">' + sanitizeSvg(primaryTopic.sec.svgRaw) +
+        primarySvg = '<figure class="ts-fig"><div class="ts-fig-badge">Schematic Diagram</div>' + sanitizeSvg(primaryTopic.sec.svgRaw) +
           '<figcaption>' + esc(cleanTopicTitle(primaryTopic.sec.title)) + ' · ' + esc(cleanCourseTitle(primaryTopic.courseName)) + '</figcaption></figure>';
       } else if (primaryTopic.sec.svg && W.V11_SVGS && W.V11_SVGS[primaryTopic.sec.svg]) {
-        primarySvg = '<figure class="ts-fig">' + sanitizeSvg(W.V11_SVGS[primaryTopic.sec.svg]) +
+        primarySvg = '<figure class="ts-fig"><div class="ts-fig-badge">Vector Schematic</div>' + sanitizeSvg(W.V11_SVGS[primaryTopic.sec.svg]) +
           '<figcaption>' + esc(cleanTopicTitle(primaryTopic.sec.title)) + ' · ' + esc(cleanCourseTitle(primaryTopic.courseName)) + '</figcaption></figure>';
       }
     }
-    const combined = primarySvg + v21Html;
+    const extraLibSvg = primarySvg ? '' : findLibrarySchematic(query, primaryTopic);
+    const combined = primarySvg + extraLibSvg + v21Html;
     return {
       html: combined,
-      hasPrimarySvg: !!primarySvg,
+      hasPrimarySvg: !!primarySvg || !!extraLibSvg,
       hasV21: !!v21Html,
       has3dStage: v21Html.includes('v21-pane-3d') || v21Html.includes('v21-stage'),
-      hasSvg: !!primarySvg || v21Html.includes('<svg')
+      hasSvg: !!primarySvg || !!extraLibSvg || v21Html.includes('<svg')
     };
   }
 
