@@ -493,4 +493,22 @@ test('Topic Studio Pro features: fuzzy typeahead, vs compare, calculators, live 
   const ogBuf = fs.readFileSync(path.join(ROOT, 'og-image.png'));
   assert.equal(ogBuf.readUInt32BE(16), 1200);
   assert.equal(ogBuf.readUInt32BE(20), 630);
+
+  // Curated flagship search topics & hyphen/2-of-3 matching regression checks
+  for (const q of [
+    'RC Low-Pass Filter',
+    'rc low pass filter',
+    'RC High-Pass Filter',
+    'Op-Amp Inverting Amplifier',
+    'BJT CE Amplifier',
+    'Resistor Color Code',
+    'A* Heuristic'
+  ]) {
+    const sr = sandbox.__topicStudioSearchAll(q);
+    assert.ok(sr.topics.length >= 1, `Expected topic match for "${q}"`);
+  }
+  const lpfRes = sandbox.__topicStudioSearchAll('RC Low-Pass Filter');
+  assert.equal(lpfRes.topics[0].sec.title, 'RC Low-Pass Filter');
+  assert.ok(lpfRes.topics[0].sec.svgRaw && lpfRes.topics[0].sec.svgRaw.includes('<svg'));
+  assert.ok(lpfRes.models.some((m) => m.model.model_id === 'm3d_capacitor'));
 });

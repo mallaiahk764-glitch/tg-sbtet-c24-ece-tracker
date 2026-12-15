@@ -224,7 +224,7 @@
   /* ---------------- Curated keywords for all 30 EDU_3D_ENGINE models ---------------- */
   const MODEL_ALIASES = {
     m3d_resistor: ['resistor', 'resistance', 'color code', 'colour code', 'carbon film', 'ohm', 'ohms law', 'axial'],
-    m3d_capacitor: ['capacitor', 'capacitance', 'dielectric', 'parallel plate', 'rc transient', 'esr', 'farad'],
+    m3d_capacitor: ['capacitor', 'capacitance', 'dielectric', 'parallel plate', 'rc transient', 'rc filter', 'low-pass', 'low pass', 'high-pass', 'high pass', 'band-pass', 'cutoff frequency', 'esr', 'farad'],
     m3d_inductor: ['inductor', 'inductance', 'solenoid', 'coil', 'ferrite', 'choke', 'henry', 'flux', 'lenz'],
     m3d_transformer: ['transformer', 'step down', 'step up', 'turns ratio', 'mutual inductance', 'eddy current', 'hysteresis', 'laminated core', 'faraday', 'rectifier'],
     m3d_toroid: ['toroid', 'toroidal', 'ring core', 'choke', 'stray flux'],
@@ -265,8 +265,22 @@
     'related', 'all', 'find', 'search', 'its', 'their', 'if', 'available'
   ]);
 
+  function normHay(raw) {
+    return String(raw || '').toLowerCase().replace(/\ba\*/g, 'a-star');
+  }
+
+  function makeTokenRegex(t) {
+    if (t.indexOf('-') !== -1) {
+      const parts = t.split('-').filter(Boolean).map(function (p) {
+        return p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      });
+      if (parts.length > 1) return new RegExp('\\b' + parts.join('[-\\s]?') + '\\b');
+    }
+    return new RegExp('\\b' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b');
+  }
+
   function tokenize(raw) {
-    const clean = String(raw || '').toLowerCase().replace(/[^a-z0-9.+\-\s]/g, ' ').trim();
+    const clean = String(raw || '').toLowerCase().replace(/\ba\*/g, 'a-star').replace(/[^a-z0-9.+\-\s]/g, ' ').trim();
     const parts = clean.split(/\s+/).filter(Boolean);
     const meaningful = parts.filter(function (w) { return w.length >= 2 && !STOP_WORDS.has(w); });
     const tokens = meaningful.length ? meaningful : parts.filter(function (w) { return w.length >= 2; });
@@ -275,9 +289,7 @@
       all: parts,
       tokens: tokens,
       phrase: tokens.join(' '),
-      tokenRes: tokens.map(function (t) {
-        return new RegExp('\\b' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b');
-      })
+      tokenRes: tokens.map(makeTokenRegex)
     };
   }
 
@@ -307,10 +319,284 @@
     return map;
   }
 
+  /* ---------------- Curated flagship topics (instant, zero lazy-load miss) ---------------- */
+  const CURATED_TOPICS = [
+    {
+      sid: 'ts_rc_lpf',
+      code: 'CIRCUITS',
+      courseName: 'Analog Circuits & Filters',
+      branch: 'EC',
+      sem: 0,
+      uk: 'u1',
+      unitIdx: 0,
+      unitTitle: 'Passive First-Order Filters',
+      sec: {
+        title: 'RC Low-Pass Filter',
+        body: 'An **RC Low-Pass Filter** passes low-frequency signals cleanly while attenuating frequencies above its cutoff frequency (`f_c`). It consists of a series resistor **R** followed by a shunt capacitor **C** to ground, with the output taken across the capacitor.\n\nAt low frequencies (`f ≪ f_c`), capacitive reactance `X_C = 1 / (2πfC)` is very large compared to `R`, so almost the entire input voltage appears at the output. At high frequencies (`f ≫ f_c`), `X_C` drops toward zero, shunting high-frequency energy to ground at a **−20 dB/decade** roll-off rate.',
+        steps: [
+          'Model the circuit as a voltage divider using impedances: `Z_R = R` and `Z_C = 1 / (jωC)`.',
+          'Write the complex transfer function: `H(jω) = V_out / V_in = Z_C / (Z_R + Z_C) = 1 / (1 + jωRC)`.',
+          'Find the magnitude response: `|H(jω)| = 1 / √(1 + (f / f_c)²)` where `f_c = 1 / (2πRC)`.',
+          'At cutoff `f = f_c`, `|H| = 1 / √2 ≈ 0.707` (−3 dB half-power point) and phase shift `φ = −tan⁻¹(f / f_c) = −45°`.',
+          'In the time domain, time constant `τ = RC` governs step response: `V_out(t) = V_in (1 − e^(−t/τ))`.'
+        ],
+        formula: 'f_c = 1 / (2πRC)   |   τ = RC   |   |H(f)| = 1 / √(1 + (f/f_c)²)   |   φ = −tan⁻¹(f/f_c)',
+        symbols: [
+          ['R', 'Series resistance', 'Ω'],
+          ['C', 'Shunt capacitance', 'F'],
+          ['f_c', '−3 dB cutoff (corner) frequency', 'Hz'],
+          ['τ', 'RC time constant (`τ = RC`)', 's'],
+          ['φ', 'Phase shift between output and input', 'deg']
+        ],
+        example: 'Let `R = 1 kΩ` and `C = 1 µF`.\n\n1. Time constant: `τ = 1000 × 10⁻⁶ = 1 ms`.\n2. Cutoff frequency: `f_c = 1 / (2π × 1000 × 10⁻⁶) ≈ 159.15 Hz`.\n3. At `f = 159.15 Hz`: `|H| = 0.707` (−3 dB), phase lag = `−45°`.\n4. At `f = 1591.5 Hz` (one decade above `f_c`): `|H| ≈ 0.0995` (≈ −20 dB attenuation).',
+        tip: 'For steeper roll-off (−40 dB/decade), cascade two buffered RC stages or use an active Sallen-Key second-order filter. Use the interactive **RC Filter Calculator & Bode Lab** right below to test values live.',
+        svgRaw: '<svg viewBox="0 0 560 220" width="100%" role="img" aria-label="RC Low-Pass Filter schematic and magnitude roll-off" style="max-width:560px;height:auto;display:block;margin:8px auto">' +
+          '<rect x="4" y="4" width="552" height="212" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>' +
+          '<text x="155" y="28" text-anchor="middle" fill="#1e293b" font-size="13" font-weight="700" font-family="system-ui,sans-serif">First-Order RC Low-Pass Filter</text>' +
+          '<circle cx="48" cy="88" r="5" fill="#fff" stroke="#2563eb" stroke-width="2"/>' +
+          '<text x="48" y="74" text-anchor="middle" fill="#2563eb" font-size="12" font-weight="700" font-family="system-ui,sans-serif">V_in</text>' +
+          '<line x1="53" y1="88" x2="96" y2="88" stroke="#0f172a" stroke-width="2.2"/>' +
+          '<polyline points="96,88 103,76 115,100 127,76 139,100 151,76 163,100 170,88" fill="none" stroke="#2563eb" stroke-width="2.4" stroke-linejoin="round"/>' +
+          '<text x="133" y="64" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="700" font-family="system-ui,sans-serif">R</text>' +
+          '<line x1="170" y1="88" x2="262" y2="88" stroke="#0f172a" stroke-width="2.2"/>' +
+          '<circle cx="212" cy="88" r="3.5" fill="#0f172a"/>' +
+          '<circle cx="266" cy="88" r="5" fill="#fff" stroke="#0f766e" stroke-width="2"/>' +
+          '<text x="266" y="74" text-anchor="middle" fill="#0f766e" font-size="12" font-weight="700" font-family="system-ui,sans-serif">V_out</text>' +
+          '<line x1="212" y1="88" x2="212" y2="122" stroke="#0f172a" stroke-width="2.2"/>' +
+          '<line x1="192" y1="122" x2="232" y2="122" stroke="#0f766e" stroke-width="3"/>' +
+          '<line x1="192" y1="134" x2="232" y2="134" stroke="#0f766e" stroke-width="3"/>' +
+          '<text x="242" y="133" fill="#0f172a" font-size="12" font-weight="700" font-family="system-ui,sans-serif">C</text>' +
+          '<line x1="212" y1="134" x2="212" y2="174" stroke="#0f172a" stroke-width="2.2"/>' +
+          '<line x1="48" y1="174" x2="266" y2="174" stroke="#64748b" stroke-width="2"/>' +
+          '<line x1="198" y1="174" x2="226" y2="174" stroke="#0f172a" stroke-width="2.4"/>' +
+          '<line x1="203" y1="181" x2="221" y2="181" stroke="#0f172a" stroke-width="2"/>' +
+          '<line x1="208" y1="188" x2="216" y2="188" stroke="#0f172a" stroke-width="1.8"/>' +
+          '<text x="155" y="204" text-anchor="middle" fill="#475569" font-size="11" font-family="system-ui,sans-serif">f_c = 1 / (2πRC)  ·  −3 dB at f_c</text>' +
+          '<line x1="330" y1="54" x2="330" y2="174" stroke="#334155" stroke-width="1.6"/>' +
+          '<line x1="330" y1="174" x2="530" y2="174" stroke="#334155" stroke-width="1.6"/>' +
+          '<text x="430" y="28" text-anchor="middle" fill="#1e293b" font-size="13" font-weight="700" font-family="system-ui,sans-serif">Magnitude Response (|H| dB)</text>' +
+          '<path d="M332,74 L410,74 C432,74 440,86 446,94 L524,162" fill="none" stroke="#2563eb" stroke-width="2.6"/>' +
+          '<line x1="432" y1="74" x2="432" y2="174" stroke="#dc2626" stroke-width="1.3" stroke-dasharray="4 3"/>' +
+          '<circle cx="432" cy="84" r="3.5" fill="#dc2626"/>' +
+          '<text x="336" y="68" fill="#475569" font-size="10.5" font-family="system-ui,sans-serif">0 dB</text>' +
+          '<text x="437" y="83" fill="#dc2626" font-size="10.5" font-weight="700" font-family="system-ui,sans-serif">−3 dB</text>' +
+          '<text x="432" y="190" text-anchor="middle" fill="#dc2626" font-size="11" font-weight="700" font-family="system-ui,sans-serif">f_c</text>' +
+          '<text x="492" y="128" fill="#2563eb" font-size="10.5" font-weight="600" font-family="system-ui,sans-serif">−20 dB/dec</text>' +
+          '<text x="518" y="190" text-anchor="end" fill="#475569" font-size="10.5" font-family="system-ui,sans-serif">freq (log)</text>' +
+          '</svg>'
+      },
+      ch: {
+        title: 'Passive First-Order Filters',
+        qa: [
+          { m: 2, q: 'Why is the cutoff frequency defined as the −3 dB point?', a: 'At `f = f_c`, output voltage drops to `1/√2 ≈ 0.707` of input voltage, so output power `(V²/R)` drops to exactly half (`10 log₁₀(0.5) ≈ −3.01 dB`).' },
+          { m: 3, q: 'What is the phase shift of an RC low-pass filter at f = f_c?', a: '`φ(f_c) = −tan⁻¹(1) = −45°`. At very low frequencies phase approaches `0°`, and well above cutoff it approaches `−90°`.' },
+          { m: 5, q: 'Where are RC low-pass filters commonly used?', a: 'Anti-aliasing before ADCs, audio treble roll-off, power-supply ripple smoothing, switch debouncing, PWM-to-DC DAC conversion, and PLL loop filters.' }
+        ]
+      }
+    },
+    {
+      sid: 'ts_rc_hpf',
+      code: 'CIRCUITS',
+      courseName: 'Analog Circuits & Filters',
+      branch: 'EC',
+      sem: 0,
+      uk: 'u2',
+      unitIdx: 1,
+      unitTitle: 'Passive First-Order Filters',
+      sec: {
+        title: 'RC High-Pass Filter',
+        body: 'An **RC High-Pass Filter** blocks DC and low-frequency signals while passing frequencies above its cutoff frequency (`f_c`). Swapping the capacitor and resistor relative to the low-pass filter places **C** in series with the input and **R** to ground.\n\nAt DC (`f = 0`), `X_C → ∞`, so zero voltage reaches the output (DC blocking / AC coupling). Above `f_c`, `X_C` is small and `V_out ≈ V_in`.',
+        steps: [
+          'Place series capacitor `C` between `V_in` and `V_out`, and shunt resistor `R` from `V_out` to ground.',
+          'Apply the impedance divider: `H(jω) = R / (R + 1/(jωC)) = jωRC / (1 + jωRC)`.',
+          'Magnitude response: `|H(f)| = (f/f_c) / √(1 + (f/f_c)²)` with `f_c = 1 / (2πRC)`.',
+          'Phase response: `φ(f) = +tan⁻¹(f_c / f)` (+45° lead at `f = f_c`).'
+        ],
+        formula: 'f_c = 1 / (2πRC)   |   |H(f)| = (f/f_c) / √(1 + (f/f_c)²)   |   φ = +tan⁻¹(f_c/f)',
+        example: 'For AC coupling with `R = 10 kΩ` and `C = 1 µF`: `f_c = 1 / (2π × 10⁴ × 10⁻⁶) ≈ 15.9 Hz`, passing the full audio band (20 Hz – 20 kHz) while blocking DC bias.',
+        svgRaw: '<svg viewBox="0 0 420 185" width="100%" role="img" aria-label="RC High-Pass Filter schematic" style="max-width:420px;height:auto;display:block;margin:8px auto">' +
+          '<rect x="4" y="4" width="412" height="177" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>' +
+          '<text x="210" y="28" text-anchor="middle" fill="#1e293b" font-size="13" font-weight="700" font-family="system-ui,sans-serif">First-Order RC High-Pass Filter</text>' +
+          '<circle cx="62" cy="76" r="5" fill="#fff" stroke="#2563eb" stroke-width="2"/>' +
+          '<text x="62" y="61" text-anchor="middle" fill="#2563eb" font-size="12" font-weight="700" font-family="system-ui,sans-serif">V_in</text>' +
+          '<line x1="67" y1="76" x2="152" y2="76" stroke="#0f172a" stroke-width="2.2"/>' +
+          '<line x1="152" y1="56" x2="152" y2="96" stroke="#0f766e" stroke-width="3"/>' +
+          '<line x1="164" y1="56" x2="164" y2="96" stroke="#0f766e" stroke-width="3"/>' +
+          '<text x="158" y="46" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="700" font-family="system-ui,sans-serif">C</text>' +
+          '<line x1="164" y1="76" x2="346" y2="76" stroke="#0f172a" stroke-width="2.2"/>' +
+          '<circle cx="262" cy="76" r="3.5" fill="#0f172a"/>' +
+          '<circle cx="350" cy="76" r="5" fill="#fff" stroke="#0f766e" stroke-width="2"/>' +
+          '<text x="350" y="61" text-anchor="middle" fill="#0f766e" font-size="12" font-weight="700" font-family="system-ui,sans-serif">V_out</text>' +
+          '<line x1="262" y1="76" x2="262" y2="92" stroke="#0f172a" stroke-width="2.2"/>' +
+          '<polyline points="262,92 250,98 274,108 250,118 274,128 250,138 262,144" fill="none" stroke="#2563eb" stroke-width="2.4" stroke-linejoin="round"/>' +
+          '<text x="284" y="122" fill="#0f172a" font-size="12" font-weight="700" font-family="system-ui,sans-serif">R</text>' +
+          '<line x1="262" y1="144" x2="262" y2="156" stroke="#0f172a" stroke-width="2.2"/>' +
+          '<line x1="62" y1="156" x2="350" y2="156" stroke="#64748b" stroke-width="2"/>' +
+          '<text x="210" y="172" text-anchor="middle" fill="#475569" font-size="11" font-family="system-ui,sans-serif">Blocks DC  ·  +20 dB/dec below f_c = 1 / (2πRC)</text>' +
+          '</svg>'
+      },
+      ch: {
+        title: 'Passive First-Order Filters',
+        qa: [
+          { m: 2, q: 'How does an RC high-pass filter block DC?', a: 'At `f = 0 Hz`, capacitor reactance `X_C = 1/(2πfC)` becomes infinite (open circuit), preventing DC current from reaching `R` and `V_out`.' }
+        ]
+      }
+    },
+    {
+      sid: 'ts_opamp_inv',
+      code: 'ANALOG',
+      courseName: 'Operational Amplifiers',
+      branch: 'EC',
+      sem: 0,
+      uk: 'u1',
+      unitIdx: 0,
+      unitTitle: 'Op-Amp Amplifier Configurations',
+      sec: {
+        title: 'Op-Amp Inverting Amplifier',
+        body: 'An **Op-Amp Inverting Amplifier** produces an output voltage scaled by `−R_f / R_in` and inverted by **180°** relative to the input. Because the non-inverting terminal (`+`) is grounded and negative feedback drives the differential voltage toward zero, the inverting node (`−`) sits at a **virtual ground** (`0 V`).',
+        steps: [
+          'Assume an ideal op-amp: infinite open-loop gain (`A_OL → ∞`), infinite input impedance (`I_− ≈ 0`), and negative feedback.',
+          'Since `V_+ = 0 V`, the virtual-short condition gives `V_− ≈ 0 V` (virtual ground).',
+          'Apply KCL at the inverting node: `(V_in − 0) / R_in + (V_out − 0) / R_f = 0`.',
+          'Solve for output: `V_out = −(R_f / R_in) · V_in`, so closed-loop gain is `A_v = −R_f / R_in`.'
+        ],
+        formula: 'A_v = V_out / V_in = −R_f / R_in   |   Z_in ≈ R_in',
+        example: 'With `R_in = 10 kΩ`, `R_f = 100 kΩ`, and `V_in = +0.5 V`: `A_v = −100 / 10 = −10`, giving `V_out = −5.0 V`.',
+        tip: 'Input impedance equals `R_in` (not infinite), so pick `R_in` large enough to avoid loading the source without creating excessive thermal noise.',
+        svgRaw: '<svg viewBox="0 0 480 205" width="100%" role="img" aria-label="Inverting Op-Amp schematic" style="max-width:480px;height:auto;display:block;margin:8px auto">' +
+          '<rect x="4" y="4" width="472" height="197" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>' +
+          '<text x="240" y="26" text-anchor="middle" fill="#1e293b" font-size="13" font-weight="700" font-family="system-ui,sans-serif">Inverting Op-Amp Amplifier</text>' +
+          '<circle cx="48" cy="108" r="5" fill="#fff" stroke="#2563eb" stroke-width="2"/>' +
+          '<text x="48" y="94" text-anchor="middle" fill="#2563eb" font-size="12" font-weight="700" font-family="system-ui,sans-serif">V_in</text>' +
+          '<line x1="53" y1="108" x2="92" y2="108" stroke="#0f172a" stroke-width="2.2"/>' +
+          '<polyline points="92,108 98,97 108,119 118,97 128,119 138,97 146,108" fill="none" stroke="#2563eb" stroke-width="2.2"/>' +
+          '<text x="119" y="90" text-anchor="middle" fill="#0f172a" font-size="11.5" font-weight="700" font-family="system-ui,sans-serif">R_in</text>' +
+          '<line x1="146" y1="108" x2="210" y2="108" stroke="#0f172a" stroke-width="2.2"/>' +
+          '<circle cx="176" cy="108" r="3.5" fill="#dc2626"/>' +
+          '<line x1="176" y1="108" x2="176" y2="54" stroke="#0f172a" stroke-width="2"/>' +
+          '<line x1="176" y1="54" x2="226" y2="54" stroke="#0f172a" stroke-width="2"/>' +
+          '<polyline points="226,54 232,43 242,65 252,43 262,65 272,43 280,54" fill="none" stroke="#0f766e" stroke-width="2.2"/>' +
+          '<text x="253" y="40" text-anchor="middle" fill="#0f172a" font-size="11.5" font-weight="700" font-family="system-ui,sans-serif">R_f</text>' +
+          '<line x1="280" y1="54" x2="368" y2="54" stroke="#0f172a" stroke-width="2"/>' +
+          '<line x1="368" y1="54" x2="368" y2="122" stroke="#0f172a" stroke-width="2"/>' +
+          '<polygon points="210,82 210,162 328,122" fill="#fff" stroke="#0f172a" stroke-width="2.4"/>' +
+          '<text x="224" y="113" fill="#dc2626" font-size="14" font-weight="800" font-family="system-ui,sans-serif">−</text>' +
+          '<text x="224" y="143" fill="#0f766e" font-size="14" font-weight="800" font-family="system-ui,sans-serif">+</text>' +
+          '<line x1="210" y1="138" x2="176" y2="138" stroke="#0f172a" stroke-width="2"/>' +
+          '<line x1="176" y1="138" x2="176" y2="168" stroke="#0f172a" stroke-width="2"/>' +
+          '<line x1="162" y1="168" x2="190" y2="168" stroke="#0f172a" stroke-width="2.2"/>' +
+          '<line x1="167" y1="174" x2="185" y2="174" stroke="#0f172a" stroke-width="1.8"/>' +
+          '<line x1="328" y1="122" x2="412" y2="122" stroke="#0f172a" stroke-width="2.2"/>' +
+          '<circle cx="368" cy="122" r="3.5" fill="#0f172a"/>' +
+          '<circle cx="416" cy="122" r="5" fill="#fff" stroke="#0f766e" stroke-width="2"/>' +
+          '<text x="416" y="108" text-anchor="middle" fill="#0f766e" font-size="12" font-weight="700" font-family="system-ui,sans-serif">V_out</text>' +
+          '<text x="260" y="188" text-anchor="middle" fill="#475569" font-size="11" font-family="system-ui,sans-serif">V_out = −(R_f / R_in) · V_in  ·  Virtual ground at (−)</text>' +
+          '</svg>'
+      },
+      ch: {
+        title: 'Op-Amp Amplifier Configurations',
+        qa: [
+          { m: 2, q: 'Why is the inverting input called a virtual ground?', a: 'Negative feedback keeps `V_− ≈ V_+`. Since `V_+` is tied to ground (`0 V`), the inverting node sits at nearly `0 V` without being physically shorted to ground.' },
+          { m: 3, q: 'How do you invert a signal without changing amplitude?', a: 'Set `R_f = R_in` (unity-gain inverter), yielding `A_v = −1`.' }
+        ]
+      }
+    },
+    {
+      sid: 'ts_bjt_ce',
+      code: 'ANALOG',
+      courseName: 'Transistor Amplifiers',
+      branch: 'EC',
+      sem: 0,
+      uk: 'u1',
+      unitIdx: 0,
+      unitTitle: 'BJT Common-Emitter Amplifier',
+      sec: {
+        title: 'BJT CE Amplifier (Common-Emitter)',
+        body: 'The **BJT Common-Emitter (CE) Amplifier** is the workhorse transistor voltage amplifier. It provides **high voltage gain**, **high current gain**, **highest power gain** among CB/CE/CC configurations, and a **180° phase inversion** between input and output.\n\nA voltage-divider network (`R_1, R_2`) with emitter degeneration (`R_E`) sets a stable Q-point in the active region, while bypass capacitor `C_E` restores maximum AC gain.',
+        steps: [
+          'Bias the NPN transistor into the active region (`V_BE ≈ 0.7 V`, `V_CE > 0.3 V`) using `R_1, R_2, R_C, R_E`.',
+          'Couple the AC input through `C_in` to the base; output is taken at the collector via `C_out`.',
+          'Small-signal voltage gain (with bypassed `R_E`): `A_v ≈ −g_m (R_C ∥ R_L) = −β (R_C ∥ R_L) / r_π`.',
+          'Phase inversion happens because a rising base voltage increases `I_C`, increasing the drop across `R_C` and pulling `V_C = V_CC − I_C R_C` lower.'
+        ],
+        formula: 'A_v ≈ −g_m (R_C ∥ R_L)   |   g_m = I_C / V_T   |   Z_in ≈ R_1 ∥ R_2 ∥ r_π',
+        example: 'At `I_C = 1 mA` (`V_T ≈ 26 mV`), `g_m ≈ 38.5 mS`. With `R_C ∥ R_L = 2.2 kΩ`, `A_v ≈ −38.5×10⁻³ × 2200 ≈ −84.7` (180° inverted).'
+      },
+      ch: {
+        title: 'BJT Common-Emitter Amplifier',
+        qa: [
+          { m: 2, q: 'Why does a CE amplifier invert the output by 180°?', a: 'When `V_in` rises, base and collector current rise, increasing the voltage drop `I_C R_C` and lowering collector output voltage `V_C = V_CC − I_C R_C`.' }
+        ]
+      }
+    },
+    {
+      sid: 'ts_resistor_code',
+      code: 'COMPONENTS',
+      courseName: 'Basic Electronic Components',
+      branch: 'EC',
+      sem: 0,
+      uk: 'u1',
+      unitIdx: 0,
+      unitTitle: 'Resistor Color Code',
+      sec: {
+        title: 'Resistor Color Code',
+        body: 'Axial through-hole resistors encode their resistance value and tolerance with colored bands. In the **4-band code**: Band 1 = first digit, Band 2 = second digit, Band 3 = multiplier (`10ⁿ`), Band 4 = tolerance (Gold `±5%`, Silver `±10%`).\n\nClassic mnemonic (0 → 9): **B**lack (0), **B**rown (1), **R**ed (2), **O**range (3), **Y**ellow (4), **G**reen (5), **B**lue (6), **V**iolet (7), **G**rey (8), **W**hite (9).',
+        formula: 'R (4-band) = (10 · d₁ + d₂) × 10ᵐ   ± tolerance',
+        table: [
+          ['Color', 'Digit', 'Multiplier', 'Tolerance'],
+          ['Black', '0', '×1', '—'],
+          ['Brown', '1', '×10', '±1%'],
+          ['Red', '2', '×100', '±2%'],
+          ['Orange', '3', '×1 k', '—'],
+          ['Yellow', '4', '×10 k', '—'],
+          ['Green', '5', '×100 k', '±0.5%'],
+          ['Blue', '6', '×1 M', '±0.25%'],
+          ['Violet', '7', '×10 M', '±0.1%'],
+          ['Gold / Silver', '—', '×0.1 / ×0.01', '±5% / ±10%']
+        ],
+        example: '**Brown – Black – Red – Gold**: digits `1, 0`, multiplier `10² = 100`, tolerance `±5%` → `10 × 100 = 1000 Ω = 1 kΩ ±5%`.'
+      },
+      ch: {
+        title: 'Resistor Color Code',
+        qa: [
+          { m: 2, q: 'Decode Yellow-Violet-Orange-Gold.', a: 'Yellow = 4, Violet = 7, Orange = `×10³` → **`47 kΩ ±5%`**.' }
+        ]
+      }
+    },
+    {
+      sid: 'ts_astar',
+      code: 'AI',
+      courseName: 'Search Algorithms & AI',
+      branch: 'AI',
+      sem: 0,
+      uk: 'u1',
+      unitIdx: 0,
+      unitTitle: 'Informed Search',
+      sec: {
+        title: 'A* Search & Heuristic Function',
+        body: '**A* (A-Star)** is an informed best-first graph search algorithm that finds the lowest-cost path using `f(n) = g(n) + h(n)`, where `g(n)` is the exact cost spent from start to node `n` and `h(n)` is a heuristic estimate of remaining cost from `n` to the goal.\n\nWhen `h(n)` is **admissible** (never overestimates the true cost), A* tree search is guaranteed **optimal**. When `h(n)` is also **consistent** (triangle inequality), A* graph search never needs to re-expand closed nodes.',
+        steps: [
+          'Initialize the open priority queue with start node `s` at `g(s) = 0, f(s) = h(s)`.',
+          'Pop the node `n` with the lowest `f(n)` from the open set.',
+          'If `n` is the goal, reconstruct and return the shortest path.',
+          'For each neighbor `m`, compute `tentative_g = g(n) + cost(n, m)`. If smaller than known `g(m)`, update `g(m)`, set `f(m) = g(m) + h(m)`, and push to open set.'
+        ],
+        formula: 'f(n) = g(n) + h(n)   |   Admissible: 0 ≤ h(n) ≤ h*(n)',
+        example: 'With grid movement, **Manhattan distance** `|x₁−x₂| + |y₁−y₂|` is admissible for 4-way steps; **Euclidean distance** `√((Δx)²+(Δy)²)` is admissible for diagonal/free motion. Setting `h(n) = 0` reduces A* exactly to Dijkstra’s algorithm.'
+      },
+      ch: {
+        title: 'Informed Search',
+        qa: [
+          { m: 2, q: 'How does A* differ from Greedy Best-First Search and Dijkstra?', a: 'Dijkstra minimizes `g(n)` only (optimal, slower); Greedy minimizes `h(n)` only (fast, not guaranteed optimal); A* balances both via `g(n) + h(n)`.' }
+        ]
+      }
+    }
+  ];
+
   /* ---------------- Multi-source search across ENTIRE corpus ---------------- */
   function scoreText(hay, qObj, weights) {
     if (!hay) return 0;
-    const low = String(hay).toLowerCase();
+    const low = normHay(hay);
     let score = 0;
     const phrase = qObj.phrase || qObj.tokens.join(' ');
     if (phrase.length >= 3 && low.includes(phrase)) score += weights.phrase;
@@ -318,11 +604,14 @@
     let hits = 0;
     for (let i = 0; i < qObj.tokens.length; i++) {
       const t = qObj.tokens[i];
-      if (low.includes(t)) {
+      const re = qObj.tokenRes && qObj.tokenRes[i];
+      const wordMatch = re ? re.test(low) : new RegExp('\\b' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b').test(low);
+      if (wordMatch) {
         hits++;
-        const re = qObj.tokenRes && qObj.tokenRes[i];
-        if (re ? re.test(low) : new RegExp('\\b' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b').test(low)) score += weights.word;
-        else score += weights.sub;
+        score += weights.word;
+      } else if (low.includes(t)) {
+        hits++;
+        score += weights.sub;
       }
     }
     if (qObj.tokens.length > 1 && hits === qObj.tokens.length) score += weights.allMatch;
@@ -331,7 +620,7 @@
 
   function tokenMatchRatio(text, qObj) {
     if (!qObj.tokens.length) return 0;
-    const low = String(text || '').toLowerCase();
+    const low = normHay(text);
     let hits = 0;
     for (let i = 0; i < qObj.tokens.length; i++) {
       const re = qObj.tokenRes && qObj.tokenRes[i];
@@ -350,9 +639,12 @@
       let s = 0;
       s += scoreText(m.name || '', qObj, { phrase: 110, word: 28, sub: 0, allMatch: 60 });
       s += scoreText(m.desc || '', qObj, { phrase: 45, word: 8, sub: 0, allMatch: 20 });
+      const phraseNorm = phrase.replace(/-/g, ' ');
+      const rawNorm = qObj.raw.replace(/-/g, ' ');
       const exactAliasHits = aliases.filter(function (a) {
-        if (phrase.length >= 3 && phrase.includes(a)) return true;
-        if (a.includes(' ')) return qObj.raw.includes(a);
+        const aNorm = a.replace(/-/g, ' ');
+        if (phrase.length >= 3 && (phrase.includes(a) || phraseNorm.includes(aNorm))) return true;
+        if (a.includes(' ') || a.includes('-')) return qObj.raw.includes(a) || rawNorm.includes(aNorm);
         return qObj.tokens.includes(a);
       });
       if (exactAliasHits.length) {
@@ -399,7 +691,7 @@
           const ratio = tokenMatchRatio(allHay, qObj);
           const titleRatio = tokenMatchRatio(cm.name + ' ' + uTitle + ' ' + sec.title, qObj);
           if (qObj.tokens.length === 2 && ratio < 0.99 && titleRatio < 0.99) return;
-          if (qObj.tokens.length >= 3 && ratio < 0.67 && titleRatio < 0.67) return;
+          if (qObj.tokens.length >= 3 && ratio < 0.66 && titleRatio < 0.66) return;
 
           let s = 0;
           s += scoreText(sec.title, qObj, { phrase: 140, word: 38, sub: 8, allMatch: 80 });
@@ -443,6 +735,38 @@
           }
         });
       });
+    });
+    CURATED_TOPICS.forEach(function (ct) {
+      const sec = ct.sec;
+      const allHay = ct.code + ' ' + ct.courseName + ' ' + ct.unitTitle + ' ' + sec.title + ' ' + (sec.formula || '') + ' ' + (sec.body || '');
+      const ratio = tokenMatchRatio(allHay, qObj);
+      const titleRatio = tokenMatchRatio(sec.title + ' ' + ct.unitTitle, qObj);
+      if (qObj.tokens.length === 2 && ratio < 0.99 && titleRatio < 0.99) return;
+      if (qObj.tokens.length >= 3 && ratio < 0.66 && titleRatio < 0.66) return;
+      let s = 0;
+      s += scoreText(sec.title, qObj, { phrase: 160, word: 42, sub: 10, allMatch: 95 });
+      s += scoreText(ct.unitTitle, qObj, { phrase: 60, word: 16, sub: 4, allMatch: 25 });
+      s += scoreText(sec.formula || '', qObj, { phrase: 45, word: 12, sub: 3, allMatch: 12 });
+      s += scoreText(sec.body || '', qObj, { phrase: 38, word: 7, sub: 1, allMatch: 20 });
+      if (sec.svgRaw) s += 12;
+      if (titleRatio >= 0.99) s += 20;
+      if (s >= 28 && ratio > 0) {
+        topics.push({
+          kind: 'topic',
+          sid: ct.sid,
+          code: ct.code,
+          courseName: ct.courseName,
+          branch: ct.branch,
+          sem: ct.sem,
+          uk: ct.uk,
+          unitIdx: ct.unitIdx,
+          unitTitle: ct.unitTitle,
+          si: 0,
+          sec: sec,
+          ch: ct.ch,
+          score: s
+        });
+      }
     });
     topics.sort(function (a, b) { return b.score - a.score; });
 
@@ -1492,6 +1816,7 @@
   };
 
   W.topicStudioOpenBook = function (sid, unitIdx, si) {
+    if (/^ts_/.test(String(sid || ''))) return;
     recordEvent('open_book', { q: STATE.query, sid: sid + ':u' + ((Number(unitIdx) || 0) + 1) });
     W.topicStudioCloseModal();
     W.topicStudioToggleBook(true);
