@@ -3724,6 +3724,9 @@ body.ts-simple-mode #btnOpenTopicStudio,
 body.ts-simple-mode #t4CtxBar,
 body.ts-simple-mode #t4GlobalBanner,
 body.ts-simple-mode #aiFabBtn,
+body.ts-simple-mode #aiDrawer,
+body.ts-simple-mode #aiDrawerBackdrop,
+body.ts-simple-mode #v13MobNav,
 body.ts-simple-mode #bookLegacyWrap,
 body.ts-simple-mode .ts-subtle-foot {
   display: none !important;

@@ -26,6 +26,8 @@ test.describe('Topic Studio E2E Smoke Suite', () => {
       '#t4CtxBar',
       '#t4GlobalBanner',
       '#aiFabBtn',
+      '#aiDrawer',
+      '#v13MobNav',
       '#bookLegacyWrap',
       '#xpTopbarPill',
       '#miniTimerPill',
