@@ -607,7 +607,7 @@
         '<line x1="0" y1="' + mid + '" x2="' + Wd + '" y2="' + mid + '" stroke="#94a3b8" stroke-dasharray="4 4"/>' +
         '<path d="' + inPts + '" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4 3"/>' +
         '<path d="' + outPts + '" fill="none" stroke="#2563eb" stroke-width="2.6"/>' +
-        '<text x="10" y="16" font-size="11" fill="#475569">Dashed: AC Input · Blue: ' + (full ? 'Full-Wave' : 'Half-Wave') + (filt > 0 ? ' + Capacitor Filter' : ' Output') + '</text>' +
+        '<text x="10" y="16" font-size="11" fill="currentColor">Dashed: AC Input · Blue: ' + (full ? 'Full-Wave' : 'Half-Wave') + (filt > 0 ? ' + Capacitor Filter' : ' Output') + '</text>' +
       '</svg>';
       return;
     }
@@ -629,7 +629,7 @@
         '<line x1="' + tx.toFixed(1) + '" y1="132" x2="' + tx.toFixed(1) + '" y2="' + ty.toFixed(1) + '" stroke="#f59e0b" stroke-dasharray="3 3"/>' +
         '<circle cx="' + tx.toFixed(1) + '" cy="' + ty.toFixed(1) + '" r="4.5" fill="#f59e0b"/>' +
         '<path d="' + pts + '" fill="none" stroke="#2563eb" stroke-width="2.6"/>' +
-        '<text x="10" y="16" font-size="11" fill="#475569">V_c(t) = V_s (1 − e^(−t/τ)) · Dot marks 1τ (63.2%)</text>' +
+        '<text x="10" y="16" font-size="11" fill="currentColor">V_c(t) = V_s (1 − e^(−t/τ)) · Dot marks 1τ (63.2%)</text>' +
       '</svg>';
       return;
     }
@@ -651,7 +651,7 @@
         '<line x1="0" y1="' + mid + '" x2="' + Wd + '" y2="' + mid + '" stroke="#cbd5e1"/>' +
         '<path d="' + wave + '" fill="none" stroke="#2563eb" stroke-width="1.4"/>' +
         '<path d="' + envTop + '" fill="none" stroke="#ef4444" stroke-width="1.8" stroke-dasharray="4 3"/>' +
-        '<text x="10" y="16" font-size="11" fill="#475569">m = ' + m.toFixed(1) + esc(warn) + ' · Red: Envelope</text>' +
+        '<text x="10" y="16" font-size="11" fill="currentColor">m = ' + m.toFixed(1) + esc(warn) + ' · Red: Envelope</text>' +
       '</svg>';
       return;
     }
@@ -666,7 +666,7 @@
       '<line x1="260" y1="12" x2="260" y2="142" stroke="#cbd5e1" stroke-dasharray="3 3"/>' +
       '<circle cx="' + cx.toFixed(1) + '" cy="' + cy + '" r="' + rr.toFixed(1) + '" fill="rgba(37,99,235,0.08)" stroke="#2563eb" stroke-width="2.4"/>' +
       '<circle cx="' + cx.toFixed(1) + '" cy="' + cy + '" r="3.5" fill="#f59e0b"/>' +
-      '<text x="12" y="18" font-size="11" fill="#475569">σ₁ = ' + s1.toFixed(1) + ' MPa · σ₂ = ' + s2.toFixed(1) + ' MPa · τ_max = ' + rad.toFixed(1) + ' MPa</text>' +
+      '<text x="12" y="18" font-size="11" fill="currentColor">σ₁ = ' + s1.toFixed(1) + ' MPa · σ₂ = ' + s2.toFixed(1) + ' MPa · τ_max = ' + rad.toFixed(1) + ' MPa</text>' +
     '</svg>';
   };
 

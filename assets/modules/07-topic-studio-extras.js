@@ -645,7 +645,7 @@
     const html =
       '<p class="ts-p"><strong>Topic Studio</strong> is an offline-ready engineering and science search workspace with step-by-step explanations, live formula calculators, 2D SVG waveform labs, 30 interactive 3D models, flashcards, and quizzes.</p>' +
       '<div id="tsHealthBox" class="ts-health-box">Checking live status…</div>' +
-      '<div class="ts-subhd" style="margin-top:12px">Recent Client Error Log (' + errors.length + ')</div>' +
+      '<div class="ts-subhd ts-ex-subhd">Recent Client Error Log (' + errors.length + ')</div>' +
       (errors.length
         ? '<ul class="ts-ex-list">' + errors.slice(-5).reverse().map(function (e) { return '<li><code>' + esc(e.at) + '</code> ' + esc(e.msg) + '</li>'; }).join('') + '</ul>'
         : '<p class="ts-ex-note">No runtime errors recorded in this browser.</p>');
