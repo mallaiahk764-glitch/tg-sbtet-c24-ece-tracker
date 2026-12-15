@@ -102,6 +102,9 @@ test.describe('Topic Studio Hard E2E & Protection Suite', () => {
     const visibleText = await page.evaluate(() => document.body.innerText);
     expect(visibleText).not.toMatch(/\b(TG SBTET|SBTET|C-24|Telangana|Diploma|Circulars|CGPA|EC-406|EC-106)\b/i);
 
+    const crawlerText = await page.evaluate(() => document.getElementById('bookLegacyWrap').textContent);
+    expect(crawlerText).not.toMatch(/\b(EC-501|TG SBTET|C-24|Management Practices)\b/i);
+
     await page.keyboard.press('Control+k');
     await expect(page.locator('#tsHomeInput')).toBeFocused();
     await expect(page.locator('#v14SearchInput')).toBeHidden();

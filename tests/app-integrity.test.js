@@ -417,4 +417,15 @@ test('all extracted data scripts and app.js execute without errors and enforce f
   assert.ok(Array.isArray(lastFetchBody.messages));
   assert.equal(reply.text, 'Mocked proxy reply');
   assert.equal(reply.provider, 'gemini-server');
+
+  // Lazy-render guard: renderBook() does not populate legacy DOM while #bookLegacyWrap is hidden
+  const legacyWrap = sandbox.document.getElementById('bookLegacyWrap');
+  const paneEl = sandbox.document.getElementById('bookReaderPane');
+  paneEl.innerHTML = '';
+  legacyWrap.hidden = true;
+  sandbox.renderBook();
+  assert.equal(paneEl.innerHTML, '', 'renderBook must stay skipped while #bookLegacyWrap is hidden');
+  legacyWrap.hidden = false;
+  sandbox.renderBook();
+  assert.ok(paneEl.innerHTML.length > 0, 'renderBook must populate #bookReaderPane once unhidden');
 });
