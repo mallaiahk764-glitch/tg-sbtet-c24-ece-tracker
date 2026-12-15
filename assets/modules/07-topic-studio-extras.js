@@ -460,7 +460,8 @@
         const cur = reviews[k] || { q: card.q, title: card.q, box: 0, lastTs: Date.now(), nextDue: Date.now() };
         const days = [1, 3, 7, 21];
         if (rating > 0) {
-          cur.box = Math.min(days.length - 1, (Number(cur.box) || 0) + 1);
+          const prevBox = Math.floor(Number(cur.box) || 0);
+          cur.box = Math.max(0, Math.min(days.length - 1, Math.max(0, prevBox) + 1));
           cur.nextDue = Date.now() + days[cur.box] * 86400000;
         } else {
           cur.box = 0;
@@ -512,16 +513,48 @@
     const cleanPro = sanitizePlainObject(raw.pro);
     const cleanIntel = sanitizePlainObject(raw.intel);
     if (cleanPro) {
+      const safeBookmarks = Array.isArray(cleanPro.bookmarks)
+        ? cleanPro.bookmarks
+            .filter(function (b) { return b && typeof b === 'object' && typeof b.q === 'string' && b.q.trim(); })
+            .slice(0, 60)
+            .map(function (b) {
+              const q = b.q.trim().slice(0, 140);
+              const t = typeof b.title === 'string' && b.title.trim() ? b.title.trim().slice(0, 140) : q;
+              const ts = Number.isFinite(Number(b.ts)) ? Number(b.ts) : Date.now();
+              return { q: q, title: t, ts: ts };
+            })
+        : [];
+      const rawReviews = sanitizePlainObject(cleanPro.reviews);
+      const safeReviews = {};
+      if (rawReviews) {
+        Object.keys(rawReviews).slice(0, 100).forEach(function (rk) {
+          if (!isSafeKey(rk)) return;
+          const rv = rawReviews[rk];
+          if (!rv || typeof rv !== 'object') return;
+          const q = typeof rv.q === 'string' && rv.q.trim() ? rv.q.trim().slice(0, 140) : rk.slice(0, 140);
+          const box = Math.max(0, Math.min(3, Math.floor(Number(rv.box) || 0)));
+          safeReviews[rk] = {
+            q: q,
+            title: typeof rv.title === 'string' && rv.title.trim() ? rv.title.trim().slice(0, 140) : q,
+            box: box,
+            lastTs: Number.isFinite(Number(rv.lastTs)) ? Number(rv.lastTs) : Date.now(),
+            nextDue: Number.isFinite(Number(rv.nextDue)) ? Number(rv.nextDue) : Date.now()
+          };
+        });
+      }
       const safePro = {
         level: ['simple', 'standard', 'deep'].includes(cleanPro.level) ? cleanPro.level : 'standard',
         optInTelemetry: !!cleanPro.optInTelemetry,
-        bookmarks: Array.isArray(cleanPro.bookmarks) ? cleanPro.bookmarks.slice(0, 60) : [],
-        reviews: sanitizePlainObject(cleanPro.reviews) || {}
+        bookmarks: safeBookmarks,
+        reviews: safeReviews
       };
       try { W.localStorage.setItem(PRO_KEY, JSON.stringify(safePro)); } catch (_) {}
     }
     if (cleanIntel) {
-      try { W.localStorage.setItem(INTEL_KEY, JSON.stringify(cleanIntel)); } catch (_) {}
+      try {
+        const intelJson = JSON.stringify(cleanIntel);
+        if (intelJson.length <= 65536) W.localStorage.setItem(INTEL_KEY, intelJson);
+      } catch (_) {}
     }
     if (raw.extras && LANGS.includes(raw.extras.lang)) {
       const ex = readExtras();

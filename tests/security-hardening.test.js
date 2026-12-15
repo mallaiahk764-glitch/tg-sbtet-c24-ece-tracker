@@ -474,6 +474,20 @@ test('Topic Studio Pro features: fuzzy typeahead, vs compare, calculators, live 
   assert.equal(sandbox.__tsExApplySnapshot(poisoned), true);
   assert.equal(({}).polluted, undefined);
   assert.equal(sandbox.__tsExTranslate('searchBtn'), 'खोजें');
+  // Sync snapshot import sanitizes malformed bookmarks/reviews and clamps SM-2 box to [0, 3]
+  assert.equal(sandbox.__tsExApplySnapshot({
+    schema: 'topic-studio-sync-v1',
+    pro: {
+      bookmarks: [null, 42, { q: 'Diode', title: {} }, { q: 'x'.repeat(500), title: 'y'.repeat(500) }],
+      reviews: { diode: { q: 'Diode', box: -999, nextDue: 'NaN' } }
+    }
+  }), true);
+  const snapSan = sandbox.__tsExSnapshot();
+  assert.equal(snapSan.pro.bookmarks.length, 2);
+  assert.equal(snapSan.pro.bookmarks[0].title, 'Diode');
+  assert.equal(snapSan.pro.bookmarks[1].q.length, 140);
+  assert.equal(snapSan.pro.reviews.diode.box, 0);
+  assert.equal(Number.isFinite(snapSan.pro.reviews.diode.nextDue), true);
   assert.equal(fs.existsSync(path.join(ROOT, '404.html')), true);
   assert.equal(fs.existsSync(path.join(ROOT, 'favicon.ico')), true);
   const ogBuf = fs.readFileSync(path.join(ROOT, 'og-image.png'));
