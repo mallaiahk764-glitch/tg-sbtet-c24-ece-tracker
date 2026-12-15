@@ -2383,9 +2383,9 @@
       model_id:'m3d_scr', br:'EC', sid:'ec504', uid:'u1', ch:'ec504:ch1', tid:'ec504:u1:t0',
       name:'4-Layer P–N–P–N SCR Thyristor Structure (3D)', code:'EC-504', format:'Parametric WebGL/Canvas3D',
       license:'Built-in Open Educational Model (CC0)', source_url:'https://tg-sbtet-c24-ece-tracker.vercel.app/#3d-scr',
-      desc:'Explodable 4-layer, 3-junction (J₁, J₂, J₃) Silicon Controlled Rectifier! Toggle Gate Trigger pulse to latch SCR into forward conduction.',
+      desc:'Explodable 4-layer, 3-junction (J₁, J₂, J₃) Silicon Controlled Rectifier! Switch between Reverse Blocking, Forward Blocking, Forward Conduction (Gate Trigger), and Forward Breakover.',
       supportsExplode:true, supportsCutaway:true,
-      ctrl:{ label:'State (0=Blocking, 1=Latched ON)', min:0, max:1, step:1, val:1, unit:'' },
+      ctrl:{ label:'SCR Mode (0=Rev Block, 1=Fwd Block, 2=Gate ON, 3=Breakover)', min:0, max:3, step:1, val:2, unit:'' },
       parts:[
         { id:'anode', n:1, name:'Anode (P₁ Layer) & Junction J₁', pos:[0,1.0,0], fn:'Positive power terminal of thyristor.', wp:'Forward-biased whenever V_AK > 0.', rel:'Forms upper PNP transistor (P₁-N₁-P₂) of two-transistor analogy.' },
         { id:'j2', n:2, name:'Center Blocking Junction J₂ (N₁–P₂)', pos:[0,0,0], fn:'Blocks forward voltage until Gate pulse fires.', wp:'Collapses into regenerative latching once α₁ + α₂ → 1.', rel:'Requires natural commutation (I_A < I_H) to turn OFF.' },
@@ -2606,6 +2606,97 @@
     return { addBox, addCyl, addLine, addDot, flush };
   }
 
+  function wrapPos(v, len){
+    return ((v % len) + len) % len;
+  }
+
+  // Operating modes & complete case explanations for multi-mode semiconductor/power 3D devices
+  const MODEL_MODES = {
+    m3d_pn_junction: [
+      { id:'zero', label:'Zero Bias', ctrlVal:0, cond:'V_D = 0 V', junctions:'J: Equilibrium', state:'BLOCK',
+        path:'No net carrier flow (drift current = diffusion current)',
+        desc:'Built-in electric field creates a space-charge depletion barrier (~0.7 V Si, ~0.3 V Ge). Drift and diffusion balance, so net current I_D = 0.' },
+      { id:'fwd', label:'Forward Bias', ctrlVal:0.8, cond:'V_D ≥ 0.7 V (Si)', junctions:'J: Narrowed', state:'ON',
+        path:'Electrons (e⁻): N → P · Holes (h⁺): P → N (I_D: P → N)',
+        desc:'Anode (+) repels holes and Cathode (−) repels electrons toward the junction. The barrier shrinks and exponential current flows (Shockley equation).' },
+      { id:'rev', label:'Reverse Bias', ctrlVal:-2.5, cond:'−V_BR < V_D < 0 V', junctions:'J: Widened Barrier', state:'BLOCK',
+        path:'Majority carriers blocked; tiny minority leakage I_S only',
+        desc:'Supply pulls holes away from junction into P and electrons into N. Depletion layer widens (W ∝ √(V_bi + |V_D|)), blocking current.' },
+      { id:'brk', label:'Reverse Breakdown', ctrlVal:-4.8, cond:'V_D ≤ −V_BR', junctions:'J: Avalanche / Zener', state:'BRK',
+        path:'Avalanche e⁻–h⁺ flood: e⁻ sweeps N ← P, h⁺ sweeps P ← N',
+        desc:'High reverse E-field accelerates minority carriers enough to collide and generate avalanche electron–hole pairs. Use a series resistor to prevent burnout (or a Zener diode for regulation).' }
+    ],
+    m3d_scr: [
+      { id:'rev_blk', label:'Reverse Blocking', ctrlVal:0, cond:'V_AK < 0 V', junctions:'J₁ REV · J₂ FWD · J₃ REV', state:'BLOCK',
+        path:'No main current — wide depletion barriers at J₁ and J₃ block flow',
+        desc:'Cathode (+) is higher than Anode (−). Outer junctions J₁ and J₃ are reverse biased and withstand the full reverse voltage; only tiny reverse leakage flows.' },
+      { id:'fwd_blk', label:'Forward Blocking', ctrlVal:1, cond:'V_AK > 0 V, I_G = 0', junctions:'J₁ FWD · J₂ REV · J₃ FWD', state:'BLOCK',
+        path:'No main current — center junction J₂ holds off V_AK',
+        desc:'Anode (+) is positive relative to Cathode (−), but without gate trigger center junction J₂ stays reverse biased. SCR acts as an open switch (forward OFF state).' },
+      { id:'fwd_on', label:'Forward Conduction', ctrlVal:2, cond:'V_AK > 0 V, Gate Pulse → Latched', junctions:'J₁, J₂, J₃ ALL FWD', state:'ON',
+        path:'e⁻: Cathode (N₂) → Anode (P₁) · Holes/I_A: Anode (P₁) → Cathode (N₂)',
+        desc:'A brief gate pulse injects holes into P₂, saturating both internal transistors (α₁+α₂→1). All three junctions become forward biased and SCR latches ON until I_A drops below holding current I_H.' },
+      { id:'breakover', label:'Forward Breakover', ctrlVal:3, cond:'V_AK ≥ V_BO (I_G = 0)', junctions:'J₂ Avalanche → ALL FWD', state:'ON',
+        path:'Avalanche latches SCR ON without a gate pulse (e⁻: K → A)',
+        desc:'If forward voltage exceeds breakover voltage V_BO even with zero gate current, J₂ breaks down by avalanche and regeneratively latches the SCR into conduction. Avoid unintentional V_BO triggering in practice.' }
+    ],
+    m3d_bjt_npn: [
+      { id:'cutoff', label:'Cutoff', ctrlVal:0, cond:'V_BE < 0.7 V, V_BC < 0', junctions:'J_E REV · J_C REV', state:'BLOCK',
+        path:'No majority injection — switch OPEN (I_B ≈ 0, I_C ≈ 0)',
+        desc:'Both junctions are reverse biased, creating barriers on either side of the base. Only tiny leakage current flows; transistor acts as an open switch.' },
+      { id:'active', label:'Active (Amplifier)', ctrlVal:40, cond:'V_BE ≈ 0.7 V, V_CE > V_CE(sat)', junctions:'J_E FWD · J_C REV', state:'ON',
+        path:'e⁻: Emitter (N⁺) → Base (P) → Collector (N) (~98%) + small I_B out Base',
+        desc:'Forward-biased J_E injects electrons into the thin P-base; ~98% diffuse across and are swept into the Collector by reverse-biased J_C, yielding linear gain I_C = β·I_B.' },
+      { id:'sat', label:'Saturation (ON)', ctrlVal:95, cond:'V_BE ≈ 0.7 V, V_BC > 0', junctions:'J_E FWD · J_C FWD', state:'ON',
+        path:'Heavy e⁻ flood: Emitter → Base → Collector (V_CE(sat) ≈ 0.2 V)',
+        desc:'Both junctions are forward biased due to high base drive. Collector current is clamped by the external load (I_C < β·I_B); transistor acts as a closed switch.' },
+      { id:'rev_active', label:'Reverse-Active', ctrlVal:25, cond:'V_BE < 0, V_BC > 0.5 V', junctions:'J_E REV · J_C FWD', state:'WARN',
+        path:'Weak e⁻ flow: Collector (N) → Base (P) → Emitter (N⁺)',
+        desc:'Collector injects electrons back into Base while Emitter collects them. Because doping & geometry are asymmetric, reverse gain β_R is very low (~0.1–5).' }
+    ],
+    m3d_mosfet: [
+      { id:'cutoff', label:'Cutoff (OFF)', ctrlVal:0.4, cond:'V_GS < V_T (1.0 V)', junctions:'No Inversion Channel', state:'BLOCK',
+        path:'Blocked — insulated P-substrate prevents Source-to-Drain flow',
+        desc:'Insufficient gate electric field to attract electrons beneath SiO₂. Device is OFF (I_D = 0) with ultra-high gate impedance (>10¹² Ω).' },
+      { id:'linear', label:'Linear / Triode', ctrlVal:2.6, cond:'V_GS > V_T, V_DS < V_GS−V_T', junctions:'Uniform N-Channel', state:'ON',
+        path:'e⁻: Source (N⁺) → uniform channel → Drain (N⁺)',
+        desc:'Induced electron channel bridges Source and Drain completely. Behaves like a voltage-controlled resistor: I_D increases almost linearly with V_DS.' },
+      { id:'sat', label:'Saturation (Pinch-Off)', ctrlVal:4.6, cond:'V_GS > V_T, V_DS ≥ V_GS−V_T', junctions:'Tapered / Pinched at Drain', state:'ON',
+        path:'e⁻: Source → pinched channel → accelerated into Drain (+)',
+        desc:'Higher Drain voltage narrows the channel to pinch-off at the Drain end. Drain current saturates nearly constant: I_D ≈ k(V_GS − V_T)² (amplifier/constant-current region).' }
+    ],
+    m3d_jfet: [
+      { id:'open', label:'Ohmic (V_GS = 0)', ctrlVal:0, cond:'V_GS = 0 V', junctions:'Max Channel Width', state:'ON',
+        path:'e⁻: Source → wide N-channel → Drain (I_D = I_DSS)',
+        desc:'With zero gate reverse bias, depletion wedges are minimal and the N-channel conducts maximum saturation current I_DSS.' },
+      { id:'active', label:'Active Control', ctrlVal:-1.6, cond:'V_P < V_GS < 0 V', junctions:'Narrowed N-Channel', state:'ON',
+        path:'e⁻: Source → squeezed N-channel → Drain',
+        desc:'Reverse bias on the P⁺ gates widens depletion wedges symmetrically, throttling electron current per Shockley’s equation I_D = I_DSS(1 − V_GS/V_P)².' },
+      { id:'pinch', label:'Pinch-Off / Cutoff', ctrlVal:-4.0, cond:'V_GS ≤ V_P (−4 V)', junctions:'Depletion Wedges Touch', state:'BLOCK',
+        path:'Blocked — pinched channel halts Source-to-Drain electrons (I_D ≈ 0)',
+        desc:'At pinch-off voltage V_P, upper and lower depletion zones meet across the N-channel, shutting off drain current completely.' }
+    ],
+    m3d_cmos_inv: [
+      { id:'low', label:'Input LOW (0)', ctrlVal:0, cond:'V_in = 0 V', junctions:'PMOS ON · NMOS OFF', state:'ON',
+        path:'Holes (h⁺): V_DD → PMOS channel → V_out (HIGH = 1)',
+        desc:'Gate at 0 V turns the top PMOS pull-up ON (|V_GS| > |V_TP|) and keeps the bottom NMOS pull-down OFF, charging the output node cleanly to V_DD with zero static current.' },
+      { id:'high', label:'Input HIGH (1)', ctrlVal:1, cond:'V_in = V_DD', junctions:'PMOS OFF · NMOS ON', state:'ON',
+        path:'Electrons (e⁻): GND → NMOS channel → V_out (LOW = 0)',
+        desc:'Gate at V_DD turns the bottom NMOS pull-down ON (V_GS > V_TN) and shuts the top PMOS OFF, discharging the output node cleanly to 0 V with near-zero static power.' }
+    ],
+    m3d_si_lattice: [
+      { id:'intr', label:'Intrinsic (Pure)', ctrlVal:0, cond:'Pure Si crystal', junctions:'Balanced Covalent Bonds', state:'BLOCK',
+        path:'Zero net drift — equal electrons & holes oscillate thermally',
+        desc:'Each silicon atom shares 4 valence electrons with neighbours. No dopant atoms are present, so conductivity is low at room temperature.' },
+      { id:'ntype', label:'N-Type (Donor P)', ctrlVal:1, cond:'Phosphorus doped · +E left→right', junctions:'Extra Free e⁻', state:'ON',
+        path:'Electrons (e⁻): drift smoothly RIGHT → LEFT (opposite to E-field)',
+        desc:'Pentavalent Phosphorus donates a loosely bound 5th electron that moves straight against the applied electric field as a majority carrier.' },
+      { id:'ptype', label:'P-Type (Acceptor B)', ctrlVal:2, cond:'Boron doped · +E left→right', junctions:'Mobile Holes h⁺', state:'ON',
+        path:'Holes (h⁺): drift smoothly LEFT → RIGHT (along E-field)',
+        desc:'Trivalent Boron creates a vacancy (hole). Neighbouring valence electrons hop leftward to fill it, making the positive hole propagate straight along the E-field.' }
+    ]
+  };
+
   // Build exact 3D educational geometry per model_id
   function populateModel(sc, mid, st, t){
     const ex = st.explode; // 0..1
@@ -2654,10 +2745,10 @@
       }
       for(let k=-0.2;k<=0.21;k+=0.2){
         sc.addLine([-1.8, k, 0], [1.8, k, 0], '#22d3ee', 1.5, 'flux');
-        const px = -1.6 + ((t*1.2 + k*3)%3.2);
+        const px = -1.6 + wrapPos(t*1.2 + (k+0.2)*2.6, 3.2);
         sc.addDot([px, k, 0], 4, '#22d3ee', 'flux');
       }
-      return `Core inserted ${v}% · L ≈ ${(1 + (v/100)*8.5).toFixed(1)} mH`;
+      return `Core inserted ${v}% · L ≈ ${(1 + (v/100)*8.5).toFixed(1)} mH · Uniform axial flux (S → N)`;
     }
     if (mid === 'm3d_transformer') {
       // Laminated E-I core frame
@@ -2667,11 +2758,20 @@
       sc.addBox(1.15, 0, 0, 0.42, 1.6, 0.9, '#475569', 'core');
       sc.addBox(-1.15-ex*0.55, 0, 0, 0.78, 1.25, 1.18, '#dc2626', 'pri');
       sc.addBox(1.15+ex*0.55, 0, 0, 0.66, 0.85, 1.12, '#16a34a', 'sec');
-      // Animated AC flux bead along perimeter
-      const ph = (Math.sin(t*(v/25))*0.5+0.5)*4;
-      const fp = ph<1?[-1.15+ph*2.3,0.95,0.48]:ph<2?[1.15,0.95-(ph-1)*1.9,0.48]:ph<3?[1.15-(ph-2)*2.3,-0.95,0.48]:[-1.15,-0.95+(ph-3)*1.9,0.48];
-      sc.addDot(fp, 6, '#38bdf8', 'core');
-      return `AC Freq f = ${v} Hz · Step-Down (N₁ > N₂) · Flux Φ_m links both windings`;
+      // 4 evenly spaced AC magnetic flux beads oscillating smoothly along the closed laminated core loop
+      const osc = Math.sin(t * Math.max(0.8, v / 25)) * 1.1;
+      for (let i = 0; i < 4; i++) {
+        const ph = wrapPos(i + osc, 4);
+        const fp = ph < 1
+          ? [-1.15 + ph * 2.3, 0.95 + ex * 0.4, 0.48]
+          : ph < 2
+            ? [1.15, 0.95 - (ph - 1) * 1.9, 0.48]
+            : ph < 3
+              ? [1.15 - (ph - 2) * 2.3, -0.95 - ex * 0.4, 0.48]
+              : [-1.15, -0.95 + (ph - 3) * 1.9, 0.48];
+        sc.addDot(fp, 5.5, '#38bdf8', 'core');
+      }
+      return `AC Freq f = ${v} Hz · Step-Down (N₁ > N₂) · Alternating core flux Φ(t) links both windings`;
     }
     if (mid === 'm3d_toroid') {
       const segs = 24, R=1.05, r=0.34;
@@ -2714,59 +2814,168 @@
         if(iz<1) sc.addLine([ix*sp,iy*sp,iz*sp],[ix*sp,iy*sp,(iz+1)*sp],'rgba(148,163,184,0.45)',1.3,'si');
       }
       if(mode>0){
-        const ang=t*2.4;
-        sc.addDot([Math.cos(ang)*0.65, Math.sin(ang*1.3)*0.55, Math.sin(ang)*0.65], 6.5, mode===1?'#38bdf8':'#fbbf24', 'carrier');
+        // Deterministic drift along applied E-field (+E points Left → Right)
+        sc.addLine([-1.35, 1.18, 0], [1.35, 1.18, 0], 'rgba(251,191,36,0.85)', 2.0, 'si');
+        if (mode === 1) {
+          // N-Type: free electrons (e⁻, blue) drift RIGHT → LEFT (opposite to +E)
+          for (let i = 0; i < 4; i++) {
+            const x = 1.25 - wrapPos(t * 1.15 + i * 0.62, 2.5);
+            sc.addDot([x, (i % 2 === 0 ? 0.25 : -0.25), 0.36], 6.0, '#38bdf8', 'carrier');
+          }
+        } else {
+          // P-Type: mobile holes (h⁺, amber) drift LEFT → RIGHT (along +E)
+          for (let i = 0; i < 4; i++) {
+            const x = -1.25 + wrapPos(t * 0.95 + i * 0.62, 2.5);
+            sc.addDot([x, (i % 2 === 0 ? 0.25 : -0.25), 0.36], 6.0, '#fbbf24', 'carrier');
+          }
+        }
       }
-      return mode===0 ? 'Intrinsic Pure Silicon (4 valence e⁻ shared)' : mode===1 ? 'N-Type (Phosphorus Donor → Free e⁻)' : 'P-Type (Boron Acceptor → Mobile Hole h⁺)';
+      return mode===0 ? 'Intrinsic Pure Si — balanced covalent bonds (zero net drift)' : mode===1 ? 'N-Type (Donor P): blue e⁻ drift RIGHT → LEFT (against +E)' : 'P-Type (Acceptor B): amber h⁺ drift LEFT → RIGHT (along +E)';
     }
     if (mid === 'm3d_pn_junction') {
-      const depW = Math.max(0.14, 0.58 - v*0.14);
-      sc.addBox(-1.1-ex*0.45, 0, 0, 1.5, 1.15, 1.0, '#ef4444', 'p_reg', 0.9);
-      sc.addBox(0, 0, 0, depW, 1.16, 1.02, '#94a3b8', 'dep', 0.85);
-      sc.addBox(1.1+ex*0.45, 0, 0, 1.5, 1.15, 1.0, '#2563eb', 'n_reg', 0.9);
-      if (v >= 0.65) {
-        for(let i=0;i<6;i++){
-          const x = -1.6 + ((t*1.8 + i*0.55)%3.2);
-          sc.addDot([x, (i%3-1)*0.28, 0.54], 4.5, '#fbbf24', 'dep');
+      const mIdx = typeof st.modeIdx === 'number' ? st.modeIdx : (v >= 0.65 ? 1 : v <= -3.8 ? 3 : v < 0 ? 2 : 0);
+      const isBrk = v <= -3.8 || mIdx === 3;
+      const isFwd = v >= 0.65 || (mIdx === 1 && v >= 0.65);
+      const isZero = Math.abs(v) < 0.08 && mIdx === 0;
+      const depW = isBrk ? 0.66 : isFwd ? Math.max(0.14, 0.38 - v * 0.22) : Math.min(0.86, 0.44 + Math.abs(v) * 0.09);
+      sc.addBox(-1.1-ex*0.45, 0, 0, 1.5, 1.15, 1.0, '#ef4444', 'p_reg', 0.88);
+      sc.addBox(0, 0, 0, depW, 1.18, 1.04, isBrk ? '#f97316' : '#94a3b8', 'dep', 0.82);
+      sc.addBox(1.1+ex*0.45, 0, 0, 1.5, 1.15, 1.0, '#2563eb', 'n_reg', 0.88);
+      // Terminal leads
+      sc.addCyl(-2.05-ex*0.45, 0, 0, 0.07, 0.45, 'x', 8, '#fca5a5', 'p_reg');
+      sc.addCyl(2.05+ex*0.45, 0, 0, 0.07, 0.45, 'x', 8, '#93c5fd', 'n_reg');
+      if (isFwd) {
+        // Blue electrons (e⁻) strictly N → P (Right → Left)
+        for(let i=0;i<5;i++){
+          const x = 1.65 - wrapPos(t*1.65 + i*0.66, 3.3);
+          sc.addDot([x, -0.26 + (i%2)*0.18, 0.56], 4.8, '#38bdf8', 'n_reg');
         }
-        return `Forward Bias V_D = +${v.toFixed(1)} V ≥ 0.7 V → CONDUCTION (narrow barrier)`;
+        // Amber holes (h⁺) strictly P → N (Left → Right) — same as conventional current I_D
+        for(let i=0;i<5;i++){
+          const x = -1.65 + wrapPos(t*1.45 + i*0.66, 3.3);
+          sc.addDot([x, 0.22 - (i%2)*0.16, 0.56], 4.8, '#fbbf24', 'p_reg');
+        }
+        return `Forward Bias V_D = +${v.toFixed(1)} V ≥ 0.7 V → ON · e⁻: N→P (blue), h⁺/I_D: P→N (amber)`;
       }
-      return v >= 0 ? `Below Knee V_D = +${v.toFixed(1)} V (<0.7 V Si barrier)` : `Reverse Bias V_D = ${v.toFixed(1)} V → BLOCKING (wide depletion layer)`;
+      if (isBrk) {
+        // Avalanche / Zener reverse breakdown: carrier flood swept away from barrier
+        for(let i=0;i<6;i++){
+          const xe = -0.15 + wrapPos(t*2.4 + i*0.32, 1.85);
+          sc.addDot([xe, (i%3-1)*0.26, 0.56], 4.6, '#38bdf8', 'dep');
+          const xh = 0.15 - wrapPos(t*2.4 + i*0.32, 1.85);
+          sc.addDot([xh, (i%3-1)*0.22 + 0.08, 0.56], 4.6, '#fbbf24', 'dep');
+        }
+        return `Reverse Breakdown V_D = ${v.toFixed(1)} V ≤ −V_BR → Avalanche e⁻–h⁺ flood (needs R limit!)`;
+      }
+      if (isZero) {
+        // Equilibrium: carriers stay inside their own regions, barred from crossing
+        [-1.3,-0.9,-0.65].forEach((x,i)=>sc.addDot([x + Math.sin(t*2+i)*0.05, (i-1)*0.25, 0.56], 4.2, '#fbbf24', 'p_reg'));
+        [0.65,0.9,1.3].forEach((x,i)=>sc.addDot([x + Math.cos(t*2+i)*0.05, (i-1)*0.25, 0.56], 4.2, '#38bdf8', 'n_reg'));
+        return 'Zero Bias (V_D = 0 V) → Equilibrium barrier (drift = diffusion, I_D = 0)';
+      }
+      if (v > 0) {
+        // Below knee voltage (0 < V_D < 0.7 V)
+        [-1.25,-0.8].forEach((x,i)=>sc.addDot([x + Math.sin(t*2.2+i)*0.08, (i-0.5)*0.28, 0.56], 4.2, '#fbbf24', 'p_reg'));
+        [0.8,1.25].forEach((x,i)=>sc.addDot([x + Math.cos(t*2.2+i)*0.08, (i-0.5)*0.28, 0.56], 4.2, '#38bdf8', 'n_reg'));
+        return `Below Knee V_D = +${v.toFixed(1)} V (< 0.7 V Si barrier) → Almost zero current`;
+      }
+      // Reverse Bias: majority carriers pulled back; tiny minority leakage only
+      [-1.45,-1.1].forEach((x,i)=>sc.addDot([x, (i-0.5)*0.3, 0.56], 4.2, '#fbbf24', 'p_reg'));
+      [1.1,1.45].forEach((x,i)=>sc.addDot([x, (i-0.5)*0.3, 0.56], 4.2, '#38bdf8', 'n_reg'));
+      sc.addDot([-0.6 + wrapPos(t*0.35, 1.2), 0.12, 0.58], 3.2, '#7dd3fc', 'dep');
+      return `Reverse Bias V_D = ${v.toFixed(1)} V → BLOCKING (widened barrier, tiny minority leakage I_S)`;
     }
     if (mid === 'm3d_bjt_npn') {
+      const mIdx = typeof st.modeIdx === 'number' ? st.modeIdx : (v <= 2 ? 0 : v >= 85 ? 2 : 1);
       sc.addBox(-1.25-ex*0.5, 0, 0, 1.1, 1.2, 1.0, '#1d4ed8', 'em');
       sc.addBox(0, 0, 0, 0.34, 1.2, 1.0, '#ef4444', 'ba');
       sc.addBox(1.25+ex*0.5, 0, 0, 1.45, 1.25, 1.05, '#3b82f6', 'co');
+      // Junction barriers visually shown when reverse-biased
+      if (mIdx === 0 || mIdx === 3) sc.addBox(-0.46, 0, 0, 0.24, 1.22, 1.06, '#64748b', 'em', 0.85); // J_E REV
+      if (mIdx === 0 || mIdx === 1) sc.addBox(0.36, 0, 0, 0.2, 1.22, 1.06, '#94a3b8', 'co', 0.72);  // J_C REV
       sc.addCyl(-1.95-ex*0.5, 0, 0, 0.08, 0.5, 'x', 8, '#cbd5e1', 'em');
       sc.addCyl(0, 0.9+ex*0.3, 0, 0.08, 0.6, 'y', 8, '#fca5a5', 'ba');
       sc.addCyl(2.15+ex*0.5, 0, 0, 0.08, 0.5, 'x', 8, '#cbd5e1', 'co');
-      const cnt = Math.round(v/14);
-      for(let i=0;i<cnt;i++){
-        const x = -1.6 + ((t*(1+v/40) + i*0.45)%3.2);
-        sc.addDot([x, (i%3-1)*0.25, 0.56], 4.2, '#38bdf8', 'co');
+      if (mIdx === 0 || v <= 0) {
+        return 'CUTOFF Mode (J_E REV · J_C REV) → Both barriers block flow · I_C ≈ 0 (Open Switch)';
       }
-      const ic = (v*100/1000).toFixed(1);
-      return `I_B = ${v} µA · β = 100 ⇒ Collector I_C = ${ic} mA`;
+      if (mIdx === 3) {
+        // Reverse-Active: weak flow Collector → Base → Emitter
+        for (let i = 0; i < 3; i++) {
+          const x = 1.65 - wrapPos(t * 1.1 + i * 1.05, 3.2);
+          sc.addDot([x, (i - 1) * 0.22, 0.56], 4.0, '#7dd3fc', 'em');
+        }
+        return `REVERSE-ACTIVE (J_E REV · J_C FWD) → Weak e⁻: C → B → E (low β_R ≈ 1–5)`;
+      }
+      const sat = mIdx === 2;
+      const cnt = sat ? 8 : Math.max(2, Math.round(v / 14));
+      for (let i = 0; i < cnt; i++) {
+        // Majority electrons flow strictly Emitter (N⁺) → Base (P) → Collector (N)
+        const x = -1.6 + wrapPos(t * (sat ? 2.1 : 1 + v / 45) + i * (3.2 / cnt), 3.2);
+        sc.addDot([x, (i % 3 - 1) * 0.25, 0.56], 4.4, '#38bdf8', 'co');
+      }
+      // Small base recombination stream (amber I_B entering Base lead)
+      sc.addDot([0, 1.15 - wrapPos(t * 0.9, 0.65), 0.14], 4.0, '#fbbf24', 'ba');
+      const ic = sat ? (v * 100 / 1000).toFixed(1) : (v * 100 / 1000).toFixed(1);
+      return sat
+        ? `SATURATION (J_E FWD · J_C FWD) → Closed Switch · V_CE(sat) ≈ 0.2 V · Heavy e⁻ E→B→C`
+        : `ACTIVE Mode (J_E FWD · J_C REV) → I_B = ${v} µA · β = 100 ⇒ I_C = ${ic} mA · e⁻: E→B→C`;
     }
     if (mid === 'm3d_jfet') {
-      const pinch = Math.min(0.46, Math.abs(v)/4 * 0.45);
-      sc.addBox(0, 0, 0, 3.0, 1.1, 0.9, '#38bdf8', 'ch', 0.85);
+      const pinch = Math.min(0.46, Math.abs(v)/4 * 0.46);
+      const isOff = v <= -3.95;
+      sc.addBox(0, 0, 0, 3.0, 1.1, 0.9, '#38bdf8', 'ch', 0.72);
       sc.addBox(0, 0.58+ex*0.45, 0, 1.35, 0.28+pinch, 0.96, '#ef4444', 'gate');
       sc.addBox(0, -0.58-ex*0.45, 0, 1.35, 0.28+pinch, 0.96, '#ef4444', 'gate');
       sc.addBox(-1.62-ex*0.25, 0, 0, 0.24, 1.12, 0.92, '#94a3b8', 'sd');
       sc.addBox(1.62+ex*0.25, 0, 0, 0.24, 1.12, 0.92, '#94a3b8', 'sd');
-      const id = (10*Math.pow(Math.max(0, 1 + v/4), 2)).toFixed(2);
-      return `V_GS = ${v.toFixed(1)} V (V_P = −4 V) ⇒ I_D = ${id} mA`;
+      const idNum = 10 * Math.pow(Math.max(0, 1 + v / 4), 2);
+      if (!isOff) {
+        const spd = 0.65 + (idNum / 10) * 1.4;
+        for (let i = 0; i < 5; i++) {
+          const x = -1.45 + wrapPos(t * spd + i * 0.58, 2.9);
+          sc.addDot([x, (i % 2 - 0.5) * Math.max(0.08, 0.28 - pinch * 0.45), 0.52], 4.3, '#38bdf8', 'ch');
+        }
+      }
+      return isOff
+        ? `PINCH-OFF / CUTOFF: V_GS = ${v.toFixed(1)} V ≤ V_P (−4 V) ⇒ Channel closed, I_D = 0 mA`
+        : `V_GS = ${v.toFixed(1)} V ⇒ I_D = ${idNum.toFixed(2)} mA · e⁻: Source → Channel → Drain`;
     }
     if (mid === 'm3d_mosfet') {
-      const on = v > 1.0;
+      const mIdx = typeof st.modeIdx === 'number' ? st.modeIdx : (v <= 1.0 ? 0 : v >= 3.8 ? 2 : 1);
+      const on = v > 1.0 && mIdx !== 0;
+      const isSat = mIdx === 2 || (on && v >= 3.8);
       sc.addBox(0, -0.45, 0, 3.1, 0.9, 1.3, '#f87171', 'sub');
-      sc.addBox(-1.05, 0.02, 0, 0.72, 0.34, 1.18, '#2563eb', 'sd');
-      sc.addBox(1.05, 0.02, 0, 0.72, 0.34, 1.18, '#2563eb', 'sd');
-      if(on) sc.addBox(0, 0.02, 0, 1.38, Math.min(0.24, (v-1)*0.06), 1.16, '#22d3ee', 'sd');
+      sc.addBox(-1.05, 0.02, 0, 0.72, 0.34, 1.18, '#2563eb', 'sd'); // Source (N⁺)
+      sc.addBox(1.05, 0.02, 0, 0.72, 0.34, 1.18, '#2563eb', 'sd');  // Drain (N⁺)
+      if (on) {
+        const chH = Math.min(0.24, Math.max(0.09, (v - 1) * 0.06));
+        if (isSat) {
+          // Tapered channel pinched off near Drain end
+          for (let s = 0; s < 7; s++) {
+            const u = s / 6;
+            const segH = Math.max(0.04, chH * (1 - u * 0.85));
+            sc.addBox(-0.62 + u * 1.22, 0.06 - (chH - segH) * 0.35, 0, 0.22, segH, 1.14, '#22d3ee', 'sd');
+          }
+        } else {
+          // Uniform N-channel in Linear / Triode region
+          sc.addBox(0, 0.02, 0, 1.38, chH, 1.16, '#22d3ee', 'sd');
+        }
+        // Electrons strictly flow Source (−) → Channel → Drain (+)
+        const spd = isSat ? 2.1 : 1.2;
+        for (let i = 0; i < 6; i++) {
+          const u = wrapPos(t * spd * 0.45 + i / 6, 1);
+          const x = -1.15 + u * 2.3;
+          sc.addDot([x, 0.05, 0.64], 4.4, '#38bdf8', 'sd');
+        }
+      }
       sc.addBox(0, 0.32+ex*0.35, 0, 1.55, 0.16, 1.2, '#cbd5e1', 'ox', 0.88);
       sc.addBox(0, 0.58+ex*0.75, 0, 1.45, 0.22, 1.12, '#d97706', 'gate');
-      return on ? `V_GS = ${v.toFixed(1)} V > V_T (1.0 V) → N-Channel INDUCED (ON)` : `V_GS = ${v.toFixed(1)} V < V_T (1.0 V) → CUT-OFF (No channel)`;
+      return !on
+        ? `CUTOFF: V_GS = ${v.toFixed(1)} V < V_T (1.0 V) → No channel · I_D = 0`
+        : isSat
+          ? `SATURATION (Pinch-Off): V_GS = ${v.toFixed(1)} V · Channel tapered at Drain · e⁻: S → D`
+          : `LINEAR / TRIODE: V_GS = ${v.toFixed(1)} V · Uniform N-channel · e⁻: S → D`;
     }
     if (mid === 'm3d_heatsink') {
       sc.addBox(0, -0.45, -0.25, 2.8, 0.26, 1.2, '#94a3b8', 'fins');
@@ -2891,16 +3100,30 @@
       // PMOS P+
       sc.addBox(-1.25, -0.04, 0, 0.42, 0.18, 1.0, '#eab308', 'nwell');
       sc.addBox(-0.4, -0.04, 0, 0.42, 0.18, 1.0, '#eab308', 'nwell');
-      if(!hi) sc.addBox(-0.82, -0.02, 0, 0.48, 0.1, 0.96, '#4ade80', 'nwell');
+      if(!hi) {
+        sc.addBox(-0.82, -0.02, 0, 0.48, 0.1, 0.96, '#4ade80', 'nwell');
+        // Amber holes (h⁺) flow cleanly across PMOS pull-up channel (V_DD → OUT)
+        for (let i = 0; i < 4; i++) {
+          const x = -1.32 + wrapPos(t * 0.95 + i * 0.25, 1.0);
+          sc.addDot([x, 0.04, 0.56], 4.2, '#fbbf24', 'nwell');
+        }
+      }
       // NMOS N+
       sc.addBox(0.4, -0.04, 0, 0.42, 0.18, 1.0, '#16a34a', 'nmos');
       sc.addBox(1.25, -0.04, 0, 0.42, 0.18, 1.0, '#16a34a', 'nmos');
-      if(hi) sc.addBox(0.82, -0.02, 0, 0.48, 0.1, 0.96, '#22d3ee', 'nmos');
+      if(hi) {
+        sc.addBox(0.82, -0.02, 0, 0.48, 0.1, 0.96, '#22d3ee', 'nmos');
+        // Blue electrons (e⁻) flow cleanly across NMOS pull-down channel (GND → OUT)
+        for (let i = 0; i < 4; i++) {
+          const x = 1.32 - wrapPos(t * 1.15 + i * 0.25, 1.0);
+          sc.addDot([x, 0.04, 0.56], 4.2, '#38bdf8', 'nmos');
+        }
+      }
       // Gates
       sc.addBox(-0.82, 0.34+ex*0.55, 0, 0.48, 0.2, 1.06, '#dc2626', 'poly');
       sc.addBox(0.82, 0.34+ex*0.55, 0, 0.48, 0.2, 1.06, '#dc2626', 'poly');
       sc.addBox(0, 0.52+ex*0.55, 0, 1.8, 0.09, 0.22, '#dc2626', 'poly');
-      return hi ? 'V_in = 1 (HIGH) → NMOS ON, PMOS OFF ⇒ V_out = 0 (GND)' : 'V_in = 0 (LOW) → PMOS ON, NMOS OFF ⇒ V_out = 1 (V_DD)';
+      return hi ? 'V_in = 1 (HIGH) → NMOS ON (e⁻ GND→OUT), PMOS OFF ⇒ V_out = 0' : 'V_in = 0 (LOW) → PMOS ON (h⁺ V_DD→OUT), NMOS OFF ⇒ V_out = 1';
     }
     if (mid === 'm3d_satellite') {
       sc.addCyl(0,0,0, 0.65, 0.01, 'y', 16, '#2563eb', 'earth');
@@ -2958,20 +3181,44 @@
       return `Active CLB Utilization: ${v}% (${Math.round(16*v/100)}/16 LUT tiles configured)`;
     }
     if (mid === 'm3d_scr') {
-      const on = v>=0.5;
-      const g = ex*0.26;
-      sc.addBox(0, 0.9+g*3, 0, 1.9, 0.48, 1.3, '#ef4444', 'anode');
-      sc.addBox(0, 0.3+g, 0, 1.9, 0.48, 1.3, '#2563eb', 'j2');
-      sc.addBox(0, -0.3-g, 0, 1.9, 0.48, 1.3, '#dc2626', 'gate');
-      sc.addBox(0, -0.9-g*3, 0, 1.9, 0.48, 1.3, '#1d4ed8', 'gate');
-      sc.addCyl(1.2, -0.3-g, 0, 0.07, 0.7, 'x', 8, '#fbbf24', 'gate');
-      if(on){
-        for(let i=0;i<5;i++){
-          const y = 1.1 - ((t*2 + i*0.44)%2.2);
-          sc.addDot([(i-2)*0.25, y, 0.72], 5, '#4ade80', 'j2');
-        }
+      const mIdx = typeof st.modeIdx === 'number' ? st.modeIdx : Math.max(0, Math.min(3, Math.round(v)));
+      const g = ex * 0.26;
+      sc.addBox(0, 0.9+g*3, 0, 1.9, 0.46, 1.3, '#ef4444', 'anode');  // P1 (Anode)
+      sc.addBox(0, 0.3+g, 0, 1.9, 0.46, 1.3, '#2563eb', 'j2');       // N1
+      sc.addBox(0, -0.3-g, 0, 1.9, 0.46, 1.3, '#dc2626', 'gate');    // P2 (Gate)
+      sc.addBox(0, -0.9-g*3, 0, 1.9, 0.46, 1.3, '#1d4ed8', 'gate');  // N2 (Cathode)
+      sc.addCyl(1.22, -0.3-g, 0, 0.07, 0.65, 'x', 8, '#fbbf24', 'gate');
+      // Reverse-biased junction depletion barriers rendered explicitly
+      if (mIdx === 0) {
+        // Reverse Blocking: J1 (P1-N1) & J3 (P2-N2) wide reverse barriers
+        sc.addBox(0, 0.6+g*2, 0, 1.94, 0.14, 1.34, '#94a3b8', 'anode', 0.9);
+        sc.addBox(0, -0.6-g*2, 0, 1.94, 0.14, 1.34, '#94a3b8', 'gate', 0.9);
+        sc.addDot([-0.25, 0.6+g*2, 0.72], 3.2, '#7dd3fc', 'anode'); // tiny leakage
+        return 'REVERSE BLOCKING (V_AK < 0) → J₁ & J₃ REV, J₂ FWD · Wide barriers block current';
       }
-      return on ? 'GATE LATCHED → J₁, J₂, J₃ ALL Forward Biased (ON!)' : 'FORWARD BLOCKING → Center Junction J₂ Reverse Biased';
+      if (mIdx === 1) {
+        // Forward Blocking: center junction J2 (N1-P2) reverse-biased
+        sc.addBox(0, 0, 0, 1.94, 0.16, 1.34, '#f59e0b', 'j2', 0.88);
+        sc.addDot([0.22, 0, 0.72], 3.2, '#7dd3fc', 'j2'); // tiny forward leakage
+        return 'FORWARD BLOCKING (V_AK > 0, I_G = 0) → J₁ & J₃ FWD, J₂ REV · Open switch';
+      }
+      if (mIdx === 2) {
+        // Gate trigger pulse entering P2
+        const gx = 1.52 - wrapPos(t * 1.4, 0.78);
+        sc.addDot([gx, -0.3-g, 0.25], 4.8, '#fbbf24', 'gate');
+      }
+      // Forward Conduction (2) or Forward Breakover (3): J1, J2, J3 ALL forward biased!
+      for (let i = 0; i < 5; i++) {
+        // Blue electrons (e⁻) flow strictly UP: Cathode (N₂, y=-1.1) → Anode (P₁, y=+1.1)
+        const ye = -1.1 + wrapPos(t * (mIdx === 3 ? 2.3 : 1.7) + i * 0.44, 2.2);
+        sc.addDot([-0.38 + (i % 2) * 0.16, ye, 0.72], 4.6, '#38bdf8', 'j2');
+        // Amber holes / conventional current (I_A) flow strictly DOWN: Anode (P₁) → Cathode (N₂)
+        const yh = 1.1 - wrapPos(t * (mIdx === 3 ? 2.1 : 1.55) + i * 0.44, 2.2);
+        sc.addDot([0.38 - (i % 2) * 0.16, yh, 0.72], 4.6, '#fbbf24', 'anode');
+      }
+      return mIdx === 3
+        ? 'FORWARD BREAKOVER (V_AK ≥ V_BO) → Avalanche latches J₂ · e⁻: K→A (blue), I_A: A→K (amber)'
+        : 'FORWARD CONDUCTION (Latched ON) → J₁, J₂, J₃ ALL FWD · e⁻: K→A (blue), I_A: A→K (amber)';
     }
     if (mid === 'm3d_laplace') {
       const sig = v, w0 = 0.75;
@@ -3076,17 +3323,45 @@
       </div>
     </div>`;
 
+    const modes = MODEL_MODES[modelId] || null;
+    const defaultModeIdx = modes
+      ? (() => {
+          const defVal = m.ctrl ? m.ctrl.val : 0;
+          let best = 0, bestD = Infinity;
+          modes.forEach((md, idx) => { const d = Math.abs(md.ctrlVal - defVal); if (d < bestD) { bestD = d; best = idx; } });
+          return best;
+        })()
+      : null;
     const st = {
       containerId, modelId, model: m,
       yaw: 0.55, pitch: 0.36, zoom: 1.0, panX: 0, panY: 0,
       explode: 0, cutaway: false, wireframe: false, autoRot: true, labels: true, panMode: false,
-      selectedPart: null, ctrlVal: m.ctrl ? m.ctrl.val : 0,
+      selectedPart: null, ctrlVal: m.ctrl ? m.ctrl.val : 0, modeIdx: defaultModeIdx,
       raf: 0, disposed: false, t0: Date.now(), hotspots2d: [], listeners: [],
     };
     ACTIVE.set(containerId, st);
 
     const finishMount = () => {
       if (st.disposed) return;
+      const modesHtml = modes ? `
+          <div class="v13-3d-legend">
+            <span><i class="v13-dot-e"></i> Electrons (e⁻)</span>
+            <span><i class="v13-dot-h"></i> Holes (h⁺) / Conventional Current (I)</span>
+            <span><i class="v13-dot-b"></i> Reverse-Biased Barrier</span>
+          </div>
+          <div class="v13-3d-modes" id="${esc(containerId)}_modes">
+            <span class="v13-modes-lbl">Operating Modes (click to switch 3D state):</span>
+            ${modes.map((md, idx) => `<button type="button" class="v13-mode-btn${idx === st.modeIdx ? ' active' : ''}" data-midx="${idx}" data-on-click="EDU_3D_ENGINE.setMode('${esc(containerId)}',${idx})">${esc(md.label)}</button>`).join('')}
+          </div>
+          <div class="v13-cases-grid" id="${esc(containerId)}_cases">
+            ${modes.map((md, idx) => `
+              <button type="button" class="v13-case-card${idx === st.modeIdx ? ' active' : ''}" data-midx="${idx}" data-on-click="EDU_3D_ENGINE.setMode('${esc(containerId)}',${idx})">
+                <div class="v13-case-hd"><b>${esc(md.label)}</b><span class="v13-case-pill v13-st-${esc(md.state.toLowerCase())}">${esc(md.state === 'ON' ? 'Conducting' : md.state === 'BRK' ? 'Breakdown' : md.state === 'WARN' ? 'Low Gain' : 'Blocking')}</span></div>
+                <div class="v13-case-cond"><code>${esc(md.cond)}</code> · <span>${esc(md.junctions)}</span></div>
+                <div class="v13-case-path"><strong>Path:</strong> ${esc(md.path)}</div>
+                <p class="v13-case-desc">${esc(md.desc)}</p>
+              </button>`).join('')}
+          </div>` : '';
       host.innerHTML = `
         <div class="v13-3d-shell" id="${esc(containerId)}_shell" data-model-id="${esc(modelId)}">
           <div class="v13-3d-head">
@@ -3113,10 +3388,11 @@
           </div>
           <div class="v13-3d-ctrls">
             ${m.ctrl ? `<label class="v13-sl-lbl"><span>${esc(m.ctrl.label)}: <strong id="${esc(containerId)}_cvv">${m.ctrl.val}${esc(m.ctrl.unit||'')}</strong></span>
-              <input type="range" min="${m.ctrl.min}" max="${m.ctrl.max}" step="${m.ctrl.step}" value="${m.ctrl.val}" data-on-input="EDU_3D_ENGINE.setCtrl('${esc(containerId)}',this.value)"></label>` : ''}
+              <input id="${esc(containerId)}_sl" type="range" min="${m.ctrl.min}" max="${m.ctrl.max}" step="${m.ctrl.step}" value="${m.ctrl.val}" data-on-input="EDU_3D_ENGINE.setCtrl('${esc(containerId)}',this.value)"></label>` : ''}
             ${m.supportsExplode ? `<label class="v13-sl-lbl"><span>Exploded View: <strong id="${esc(containerId)}_exv">0%</strong></span>
               <input type="range" min="0" max="100" step="2" value="0" data-on-input="EDU_3D_ENGINE.setExplode('${esc(containerId)}',this.value)"></label>` : ''}
           </div>
+          ${modesHtml}
           <div class="v13-3d-parts">
             <span class="v13-parts-lbl">Components (click to highlight):</span>
             <button type="button" class="v13-part-chip active" data-pid="" data-on-click="EDU_3D_ENGINE.selectPart('${esc(containerId)}','')">All Parts</button>
@@ -3330,9 +3606,42 @@
     }
   }
 
+  function syncModeUI(containerId, st){
+    const modes = MODEL_MODES[st.modelId];
+    if (!modes) return;
+    const host = document.getElementById(containerId + '_shell');
+    if (!host) return;
+    host.querySelectorAll('.v13-mode-btn, .v13-case-card').forEach((el) => {
+      el.classList.toggle('active', Number(el.getAttribute('data-midx')) === st.modeIdx);
+    });
+  }
+
+  function setMode(containerId, idx){
+    const st = ACTIVE.get(containerId); if (!st) return;
+    const modes = MODEL_MODES[st.modelId]; if (!modes || !modes[idx]) return;
+    st.modeIdx = Number(idx);
+    st.ctrlVal = modes[st.modeIdx].ctrlVal;
+    const sl = document.getElementById(containerId + '_sl');
+    if (sl) sl.value = String(st.ctrlVal);
+    const el = document.getElementById(containerId + '_cvv');
+    if (el) el.textContent = st.ctrlVal + (st.model.ctrl && st.model.ctrl.unit ? st.model.ctrl.unit : '');
+    syncModeUI(containerId, st);
+  }
+
   function setCtrl(containerId, val){
     const st = ACTIVE.get(containerId); if (!st) return;
     st.ctrlVal = parseFloat(val);
+    const modes = MODEL_MODES[st.modelId];
+    if (modes) {
+      if (st.modelId === 'm3d_pn_junction') st.modeIdx = st.ctrlVal >= 0.65 ? 1 : st.ctrlVal <= -3.8 ? 3 : st.ctrlVal < 0 ? 2 : 0;
+      else if (st.modelId === 'm3d_scr') st.modeIdx = Math.max(0, Math.min(3, Math.round(st.ctrlVal)));
+      else if (st.modelId === 'm3d_bjt_npn') st.modeIdx = st.ctrlVal <= 2 ? 0 : st.ctrlVal >= 85 ? 2 : 1;
+      else if (st.modelId === 'm3d_mosfet') st.modeIdx = st.ctrlVal <= 1.0 ? 0 : st.ctrlVal >= 3.8 ? 2 : 1;
+      else if (st.modelId === 'm3d_jfet') st.modeIdx = st.ctrlVal <= -3.8 ? 2 : st.ctrlVal >= -0.1 ? 0 : 1;
+      else if (st.modelId === 'm3d_cmos_inv') st.modeIdx = st.ctrlVal >= 0.5 ? 1 : 0;
+      else if (st.modelId === 'm3d_si_lattice') st.modeIdx = Math.max(0, Math.min(2, Math.round(st.ctrlVal)));
+      syncModeUI(containerId, st);
+    }
     const el = document.getElementById(containerId + '_cvv');
     if (el) el.textContent = val + (st.model.ctrl && st.model.ctrl.unit ? st.model.ctrl.unit : '');
   }
@@ -3361,6 +3670,7 @@
 
   W.EDU_3D_ENGINE = {
     MODELS,
+    MODEL_MODES,
     BY_ID,
     get: id => BY_ID[id] || null,
     activeCount: () => ACTIVE.size,
@@ -3370,6 +3680,7 @@
     buildPreviewCardHtml,
     selectPart,
     act,
+    setMode,
     setCtrl,
     setExplode,
     dispose,

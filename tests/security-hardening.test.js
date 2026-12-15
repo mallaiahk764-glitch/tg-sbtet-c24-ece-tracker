@@ -583,4 +583,34 @@ test('Topic Studio Pro features: fuzzy typeahead, vs compare, calculators, live 
   assert.ok(insightsJs.includes('Auto-Feedback &amp; Future Update Queue'));
   assert.ok(insightsJs.includes('tsTelemetryOptIn'));
   assert.equal(fs.readFileSync(path.join(ROOT, 'robots.txt'), 'utf8').includes('Disallow: /insights.html'), true);
+
+  // 3D electron flow accuracy & multi-case operating mode explanations
+  const engineSrc = fs.readFileSync(path.join(ROOT, 'assets/modules/02-v13-circuits-3d.js'), 'utf8');
+  assert.equal(engineSrc.includes('Math.sin(ang*1.3)'), false);
+  assert.ok(engineSrc.includes('function wrapPos('));
+  const modeMap = sandbox.EDU_3D_ENGINE.MODEL_MODES;
+  let totalCases = 0;
+  for (const [mid, modes] of Object.entries(modeMap)) {
+    totalCases += modes.length;
+    const cid = 'stage_mode_' + mid;
+    sandbox.EDU_3D_ENGINE.mount(cid, mid);
+    const out = makeEl(cid).innerHTML;
+    assert.ok(out.includes('v13-3d-legend'), `Missing carrier legend for ${mid}`);
+    assert.ok(out.includes('v13-case-card'), `Missing case explanation cards for ${mid}`);
+    modes.forEach((_, idx) => sandbox.EDU_3D_ENGINE.setMode(cid, idx));
+  }
+  assert.equal(Object.keys(modeMap).length, 7);
+  assert.equal(totalCases, 23);
+  const scrHtml = makeEl('stage_mode_m3d_scr').innerHTML;
+  for (const label of ['Reverse Blocking', 'Forward Blocking', 'Forward Conduction', 'Forward Breakover']) {
+    assert.ok(scrHtml.includes(label), `Missing SCR mode: ${label}`);
+  }
+  const bjtHtml = makeEl('stage_mode_m3d_bjt_npn').innerHTML;
+  for (const label of ['Cutoff', 'Active (Amplifier)', 'Saturation (ON)', 'Reverse-Active']) {
+    assert.ok(bjtHtml.includes(label), `Missing BJT mode: ${label}`);
+  }
+  const mosHtml = makeEl('stage_mode_m3d_mosfet').innerHTML;
+  for (const label of ['Cutoff (OFF)', 'Linear / Triode', 'Saturation (Pinch-Off)']) {
+    assert.ok(mosHtml.includes(label), `Missing MOSFET mode: ${label}`);
+  }
 });
