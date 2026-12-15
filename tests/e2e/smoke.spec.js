@@ -43,6 +43,13 @@ test.describe('Topic Studio Hard E2E & Protection Suite', () => {
     expect(Array.isArray(newsJson.items)).toBe(true);
     expect(newsJson.items.length).toBeGreaterThan(0);
     expect(newsResp.headers()['x-content-type-options']).toBe('nosniff');
+
+    const fbGet = await request.get('/api/feedback');
+    expect(fbGet.status()).toBe(403);
+    const fbPost = await request.post('/api/feedback', {
+      data: { type: 'missing_topic', query: 'e2e test topic', hits: 0, tag: '', rating: 0 }
+    });
+    expect(fbPost.status()).toBe(202);
   });
 
   test('loads simple SBTET-free Topic Studio with all legacy chrome hidden', async ({ page }) => {
@@ -203,6 +210,57 @@ test.describe('Topic Studio Hard E2E & Protection Suite', () => {
     // 12. Click Reset Local Data and confirm counters return to 0
     await page.getByRole('button', { name: /Reset Local Data/i }).click();
     await expect(page.locator('#tsIntelHost .ts-stat-strip')).toContainText('0');
+
+    expect(errors).toEqual([]);
+    expect(await page.evaluate(() => window.__cspViolations)).toEqual([]);
+  });
+
+  test('Pro enhancements: fuzzy typeahead, vs compare, calculators, live SVG waveforms, depth levels, bookmarks & deep links', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', (err) => errors.push(err.message));
+    await page.addInitScript(() => {
+      window.__cspViolations = [];
+      document.addEventListener('securitypolicyviolation', (e) => {
+        window.__cspViolations.push(`${e.violatedDirective}: ${e.blockedURI}`);
+      });
+    });
+
+    // Deep link ?q=&level= loads topic & depth level automatically
+    await page.goto('/?q=Half-Wave+Rectifier&level=deep');
+    await expect(page.locator('#tsInlineResults .ts-result-shell')).toHaveClass(/ts-lvl-deep/);
+    await expect(page.locator('#tsInlineResults .ts-calc')).toBeVisible();
+    await expect(page.locator('#tsInlineResults .ts-wave-lab svg')).toBeVisible();
+
+    // Switch live waveform mode & explanation depth
+    await page.locator('#tswMode').selectOption('full');
+    await expect(page.locator('#tsWaveSvgHost')).toContainText('Full-Wave');
+    await page.locator('.ts-lvl-btn[data-lvl="simple"]').click();
+    await expect(page.locator('#tsInlineResults .ts-result-shell')).toHaveClass(/ts-lvl-simple/);
+
+    // Bookmark toggle & Share button
+    await page.locator('#tsBookmarkBtn').click();
+    await expect(page.locator('#tsBookmarkBtn')).toHaveText('★ Saved');
+    await expect(page.locator('#tsProStrip')).toContainText('Saved Topics:');
+    await page.getByRole('button', { name: /Share/i }).click();
+
+    // Telemetry opt-in checkbox starts unchecked (local-only default)
+    await expect(page.locator('#tsTelemetryOptIn')).not.toBeChecked();
+
+    // Fuzzy typo typeahead suggests Rectifier for "rectifer"
+    await page.locator('#tsHomeInput').fill('rectifer');
+    await expect(page.locator('#tsSuggestBox')).toBeVisible();
+    await expect(page.locator('#tsSuggestBox')).toContainText(/Rectifier/i);
+    await page.locator('#tsSuggestBox .ts-sugg-item').first().click();
+    await expect(page.locator('#tsInlineResults .ts-res-title')).toBeVisible();
+
+    // Comparison mode (X vs Y)
+    await page.locator('#tsHomeInput').fill('BJT vs MOSFET');
+    await page.locator('#tsHomeInput').press('Enter');
+    await expect(page.locator('#tsInlineResults .ts-compare-card')).toBeVisible();
+    await expect(page.locator('#tsInlineResults .ts-compare-table')).toContainText(/Side-by-Side|MOSFET|BJT/i);
+
+    // Topic of the day chip exists and is clickable
+    await expect(page.locator('#tsTotd')).toBeVisible();
 
     expect(errors).toEqual([]);
     expect(await page.evaluate(() => window.__cspViolations)).toEqual([]);

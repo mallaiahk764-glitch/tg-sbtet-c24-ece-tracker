@@ -3955,3 +3955,272 @@ body.ts-simple-mode .content {
   .ts-modal { padding: 8px; }
   .ts-modal-dialog { padding: 14px; max-height: calc(100vh - 16px); }
 }
+
+/* ---------------- Topic Studio Pro Enhancements ---------------- */
+.ts-search-bar-lg { position: relative; }
+.ts-suggest-box {
+  display: none;
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 60;
+  background: var(--surface, #fff);
+  border: 1px solid var(--border, rgba(148,163,184,.35));
+  border-radius: 14px;
+  box-shadow: 0 12px 32px rgba(15,23,42,.12);
+  padding: 6px;
+  text-align: left;
+}
+.ts-suggest-box.open { display: flex; flex-direction: column; gap: 2px; }
+.ts-sugg-item {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--text, #0f172a);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  cursor: pointer;
+  text-align: left;
+}
+.ts-sugg-item:hover,
+.ts-sugg-item.active {
+  background: var(--surface-2, rgba(37,99,235,.09));
+  color: var(--primary, #2563eb);
+}
+.ts-sugg-badge {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-2, #64748b);
+  white-space: nowrap;
+}
+
+.ts-totd {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--text-2, #64748b);
+  margin-top: 2px;
+}
+
+.ts-pro-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.ts-lvl-group {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--surface-2, rgba(148,163,184,.16));
+  border: 1px solid var(--border, rgba(148,163,184,.28));
+}
+.ts-lvl-btn {
+  border: 0;
+  background: transparent;
+  color: var(--text-2, #64748b);
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.ts-lvl-btn.active {
+  background: var(--primary, #2563eb);
+  color: #fff;
+}
+#tsBookmarkBtn.active {
+  border-color: var(--primary, #2563eb);
+  color: var(--primary, #2563eb);
+  font-weight: 700;
+}
+
+/* Explanation depth filtering */
+.ts-lvl-simple .ts-extras-grid,
+.ts-lvl-simple .ts-qa-list,
+.ts-lvl-simple .ts-slo-list,
+.ts-lvl-simple .ts-example,
+.ts-lvl-simple .ts-table-wrap,
+.ts-lvl-simple .ts-rel-grid { display: none !important; }
+.ts-lvl-deep .ts-step { border-color: rgba(37,99,235,.28); }
+
+/* Concept Path */
+.ts-path-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 12px;
+  font-size: 12px;
+}
+.ts-path-lbl { font-weight: 700; color: var(--text-2, #64748b); }
+.ts-path-sep { color: var(--text-2, #94a3b8); font-weight: 700; }
+.ts-path-chip {
+  border: 1px solid var(--border, rgba(148,163,184,.32));
+  background: var(--surface, #fff);
+  color: var(--text, #0f172a);
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 999px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+.ts-path-chip.active {
+  background: rgba(37,99,235,.12);
+  border-color: var(--primary, #2563eb);
+  color: var(--primary, #2563eb);
+}
+
+/* Side-by-side comparison */
+.ts-compare-table th:first-child { width: 120px; }
+.ts-compare-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+/* Interactive Calculators & Live SVG Waveforms */
+.ts-calc,
+.ts-wave-lab {
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border, rgba(148,163,184,.3));
+  background: var(--surface-2, rgba(248,250,252,.75));
+}
+.ts-calc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px 14px;
+  margin: 8px 0 12px;
+}
+.ts-calc-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--text-2, #475569);
+}
+.ts-calc-grid input[type="range"] { width: 100%; accent-color: var(--primary, #2563eb); }
+.ts-calc-grid select {
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border, rgba(148,163,184,.38));
+  background: var(--surface, #fff);
+  color: var(--text, #0f172a);
+}
+.ts-calc-out {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  font-size: 13px;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--surface, #fff);
+  border: 1px solid var(--border, rgba(148,163,184,.25));
+}
+.ts-r-bands {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: #fde68a;
+  border: 1px solid #d97706;
+}
+.ts-r-bands i {
+  display: inline-block;
+  width: 6px;
+  height: 18px;
+  border-radius: 1px;
+}
+.ts-wave-svg svg {
+  width: 100%;
+  max-width: 560px;
+  height: auto;
+  display: block;
+  border-radius: 10px;
+  background: var(--surface, #fff);
+  border: 1px solid var(--border, rgba(148,163,184,.25));
+}
+
+/* Pro Intel Strip: Due for review, Saved, Recent, Opt-in Telemetry */
+.ts-pro-strip {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border, rgba(148,163,184,.26));
+  background: var(--surface, #fff);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ts-mini-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+}
+.ts-optin-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-2, #64748b);
+  cursor: pointer;
+  padding-top: 6px;
+  border-top: 1px dashed var(--border, rgba(148,163,184,.3));
+}
+.ts-dym-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  font-size: 13px;
+}
+
+/* PWA Update Toast */
+.ts-sw-toast {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--surface, #0f172a);
+  color: var(--text, #fff);
+  border: 1px solid var(--primary, #2563eb);
+  box-shadow: 0 12px 28px rgba(15,23,42,.22);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Clean Print / PDF Study Sheet */
+@media print {
+  body.ts-simple-mode .topbar,
+  body.ts-simple-mode .ts-search-hero,
+  body.ts-simple-mode #tsIntelHost,
+  body.ts-simple-mode .ts-actions,
+  body.ts-simple-mode .ts-pill-row,
+  body.ts-simple-mode .ts-path-row,
+  body.ts-simple-mode .ts-pulse,
+  body.ts-simple-mode .ts-sw-toast,
+  body.ts-simple-mode .ts-calc-grid,
+  body.ts-simple-mode .ts-compare-actions {
+    display: none !important;
+  }
+  body.ts-simple-mode .content { max-width: 100%; padding: 0; }
+  .ts-step { break-inside: avoid; box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
+  .ts-wave-svg svg, .ts-fig svg { max-width: 100%; }
+}

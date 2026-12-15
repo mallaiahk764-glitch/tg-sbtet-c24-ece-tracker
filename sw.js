@@ -1,7 +1,7 @@
-/* TG SBTET Study Hub — Offline PWA Service Worker (v21.2) */
+/* Topic Studio — Offline PWA Service Worker (v22.0) */
 'use strict';
 
-const CACHE_NAME = 'sbtet-hub-v21.2';
+const CACHE_NAME = 'topic-studio-v22.0';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -14,6 +14,8 @@ const PRECACHE_URLS = [
   '/assets/modules/02-v13-circuits-3d.js',
   '/assets/modules/03-v13-v14-ui.js',
   '/assets/modules/04-v16-v21-engines.js',
+  '/assets/modules/05-topic-studio.js',
+  '/assets/modules/06-topic-studio-pro.js',
   '/assets/data/core-data.js',
   '/assets/data/v6-data.js',
   '/assets/data/v11-official-syllabus.js',
@@ -40,6 +42,12 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+self.addEventListener('message', (event) => {
+  if (event && event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
@@ -47,8 +55,8 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Never cache dynamic AI requests
-  if (url.pathname === '/api/ai') return;
+  // Never cache dynamic AI or feedback endpoints
+  if (url.pathname === '/api/ai' || url.pathname === '/api/feedback') return;
 
   // Network-first for bulletin updates and HTML navigations
   if (url.pathname === '/api/news' || req.mode === 'navigate' || url.pathname === '/' || url.pathname === '/index.html') {

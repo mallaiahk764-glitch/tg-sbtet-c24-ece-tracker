@@ -118,12 +118,12 @@ if (!/Sitemap:\s*https:\/\//i.test(robots)) {
 }
 
 // 6. Confirm serverless API routes export handler functions
-for (const route of ['api/ai.js', 'api/news.js']) {
+for (const route of ['api/ai.js', 'api/feedback.js', 'api/news.js']) {
   const mod = require(path.join(ROOT, route));
   if (typeof mod !== 'function') fail(`${route} must export a handler function`);
 }
 
 console.log(
   `CHECK PASSED: ${jsFiles.length} JS files, ${jsonFiles.length} JSON files, ` +
-  `${localRefs.length} HTML asset refs, 2 API routes.`
+  `${localRefs.length} HTML asset refs, 3 API routes.`
 );

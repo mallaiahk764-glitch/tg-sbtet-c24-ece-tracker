@@ -16,6 +16,7 @@ const HOST = process.env.HOST || '0.0.0.0';
 
 const apiRoutes = {
   '/api/ai': require(path.join(ROOT, 'api', 'ai.js')),
+  '/api/feedback': require(path.join(ROOT, 'api', 'feedback.js')),
   '/api/news': require(path.join(ROOT, 'api', 'news.js'))
 };
 

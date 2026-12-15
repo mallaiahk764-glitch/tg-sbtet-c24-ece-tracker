@@ -95,14 +95,14 @@ async function build() {
     ...assetMap.values()
   ];
   const swOut = swSrc
-    .replace(/const CACHE_NAME = '[^']+';/, `const CACHE_NAME = 'sbtet-hub-${buildVersion}';`)
+    .replace(/const CACHE_NAME = '[^']+';/, `const CACHE_NAME = 'topic-studio-${buildVersion}';`)
     .replace(/const PRECACHE_URLS = \[[\s\S]*?\];/, `const PRECACHE_URLS = ${JSON.stringify(precacheList, null, 2)};`);
   fs.writeFileSync(path.join(DIST, 'sw.js'), swOut, 'utf8');
 
   const savedPct = ((1 - minTotal / rawTotal) * 100).toFixed(1);
   console.log(
     `BUILD PASSED: ${assetMap.size} hashed assets -> dist/ | ` +
-    `${(rawTotal / 1024).toFixed(1)} KB -> ${(minTotal / 1024).toFixed(1)} KB (-${savedPct}%) | sw cache sbtet-hub-${buildVersion}`
+    `${(rawTotal / 1024).toFixed(1)} KB -> ${(minTotal / 1024).toFixed(1)} KB (-${savedPct}%) | sw cache topic-studio-${buildVersion}`
   );
 }
 

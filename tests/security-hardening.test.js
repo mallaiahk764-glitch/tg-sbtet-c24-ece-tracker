@@ -136,7 +136,8 @@ function bootTopicStudioSandbox(seedLocalStorage) {
     'assets/modules/02-v13-circuits-3d.js',
     'assets/modules/03-v13-v14-ui.js',
     'assets/modules/04-v16-v21-engines.js',
-    'assets/modules/05-topic-studio.js'
+    'assets/modules/05-topic-studio.js',
+    'assets/modules/06-topic-studio-pro.js'
   ];
   for (const f of files) {
     vm.runInNewContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), sandbox, { filename: f });
@@ -312,4 +313,88 @@ test('hard stress test: clicks every Topic Studio button action, fuzzes 25+ quer
   }
   assert.equal(sandbox.__topicStudioIntel().searches[0].q.length <= 200, true);
   assert.equal(({}).pwned, undefined);
+});
+
+test('api/ai caches repeated prompts with X-Cache MISS -> HIT', async () => {
+  aiHandler._internal.resetRateLimits();
+  const origFetch = global.fetch;
+  let calls = 0;
+  global.fetch = async () => {
+    calls++;
+    return {
+      ok: true,
+      headers: { get: () => 'application/json' },
+      json: async () => ({ choices: [{ message: { content: 'Cached explanation reply' } }] })
+    };
+  };
+  const saved = [process.env.GEMINI_API_KEY, process.env.GROQ_API_KEY, process.env.OPENAI_API_KEY];
+  delete process.env.GEMINI_API_KEY;
+  delete process.env.GROQ_API_KEY;
+  delete process.env.OPENAI_API_KEY;
+  try {
+    const r1 = createMockRes();
+    await aiHandler({ method: 'POST', headers: { 'x-real-ip': '10.7.0.1' }, body: { question: 'Explain diode' } }, r1);
+    assert.equal(r1.statusCode, 200);
+    assert.equal(r1.getHeader('x-cache'), 'MISS');
+    assert.equal(r1.body.cached, false);
+
+    const r2 = createMockRes();
+    await aiHandler({ method: 'POST', headers: { 'x-real-ip': '10.7.0.1' }, body: { question: 'Explain diode' } }, r2);
+    assert.equal(r2.statusCode, 200);
+    assert.equal(r2.getHeader('x-cache'), 'HIT');
+    assert.equal(r2.body.cached, true);
+    assert.equal(calls, 1);
+  } finally {
+    global.fetch = origFetch;
+    if (saved[0] !== undefined) process.env.GEMINI_API_KEY = saved[0];
+    if (saved[1] !== undefined) process.env.GROQ_API_KEY = saved[1];
+    if (saved[2] !== undefined) process.env.OPENAI_API_KEY = saved[2];
+  }
+});
+
+test('Topic Studio Pro features: fuzzy typeahead, vs compare, calculators, live SVG waves, bookmarks, depth levels, telemetry default OFF', () => {
+  const { sandbox, makeEl } = bootTopicStudioSandbox();
+  assert.equal(sandbox.__tsProPrefs().optInTelemetry, false);
+
+  // Fuzzy typo correction
+  const rectSugg = sandbox.__tsProSuggestions('rectifer', 5);
+  assert.ok(rectSugg.some((s) => /rectifier/i.test(s.t)), 'Expected typo "rectifer" to suggest rectifier');
+  const mosSugg = sandbox.__tsProSuggestions('mosft', 5);
+  assert.ok(mosSugg.some((s) => /mosfet/i.test(s.t)), 'Expected typo "mosft" to suggest MOSFET');
+
+  // Comparison parser
+  assert.deepEqual({ ...sandbox.__tsProParseComparison('BJT vs MOSFET') }, { left: 'BJT', right: 'MOSFET' });
+  assert.deepEqual({ ...sandbox.__tsProParseComparison('Compare AM versus FM') }, { left: 'AM', right: 'FM' });
+  assert.equal(sandbox.__tsProParseComparison('PN Junction Diode'), null);
+
+  // Calculator & Live SVG Wave detectors
+  assert.equal(sandbox.__tsProDetectCalculator('Half-Wave Rectifier'), 'rectifier');
+  assert.equal(sandbox.__tsProDetectCalculator('RC low pass filter'), 'rc');
+  assert.equal(sandbox.__tsProDetectCalculator('Op-Amp Inverting'), 'opamp');
+  assert.equal(sandbox.__tsProDetectCalculator('Carnot Cycle'), 'carnot');
+  assert.equal(sandbox.__tsProDetectCalculator('Voltage divider'), 'divider');
+  assert.equal(sandbox.__tsProDetectCalculator('4-band resistor color code'), 'resistor');
+  assert.equal(sandbox.__tsProDetectLiveWave('Half-Wave Rectifier'), 'rectifier');
+  assert.equal(sandbox.__tsProDetectLiveWave('Mohr Circle'), 'mohr');
+  assert.equal(sandbox.__tsProDetectLiveWave('AM Modulation'), 'am');
+
+  // All calculators & live SVG labs render cleanly without errors
+  for (const k of ['rectifier', 'rc', 'opamp', 'carnot', 'divider', 'resistor', 'ohm']) {
+    sandbox.tsCalcUpdate(k);
+    assert.ok(makeEl('tsCalcOut').innerHTML.length > 10, `Calculator ${k} returned empty output`);
+  }
+  for (const w of ['rectifier', 'rc', 'am', 'mohr']) {
+    sandbox.tsWaveUpdate(w);
+    assert.match(makeEl('tsWaveSvgHost').innerHTML, /<svg\b/i, `Live wave ${w} did not emit SVG`);
+  }
+
+  // Bookmarks, levels, shareable link, and spaced-repetition schedule
+  sandbox.tsProSetLevel('deep');
+  assert.equal(sandbox.__tsProPrefs().level, 'deep');
+  sandbox.tsProToggleBookmark('CMOS Fabrication', 'CMOS Fabrication');
+  assert.equal(sandbox.__tsProPrefs().bookmarks.length, 1);
+  assert.match(sandbox.tsProCopyLink('CMOS Fabrication'), /q=CMOS\+Fabrication|q=CMOS%20Fabrication/);
+  sandbox.topicStudioSearch('PN Junction Diode', 'tsInlineResults');
+  sandbox.topicStudioPulse(1, 'tsInlineResults');
+  assert.ok(Object.keys(sandbox.__tsProPrefs().reviews).length >= 1, 'Expected spaced-repetition review scheduled');
 });

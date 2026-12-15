@@ -3,6 +3,7 @@
 // Vercel environment variables; otherwise falls back to the public proxy.
 'use strict';
 
+const crypto = require('node:crypto');
 const { createRateLimiter } = require('./_rate-limit');
 
 const DEFAULT_SYSTEM_PROMPT = 'You are an expert engineering and science tutor.';
@@ -13,6 +14,35 @@ const MAX_SYSTEM_LEN = 8000;
 const MAX_MESSAGE_LEN = 2000;
 const MAX_MESSAGES = 8;
 const UPSTREAM_TIMEOUT_MS = 15000;
+const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
+const CACHE_MAX_ENTRIES = 100;
+const responseCache = new Map();
+
+function cacheKey(systemPrompt, question, model) {
+  return crypto.createHash('sha256')
+    .update(`${model || 'auto'}|${systemPrompt.toLowerCase().trim()}|${question.toLowerCase().trim()}`)
+    .digest('hex');
+}
+
+function getCachedReply(key) {
+  const hit = responseCache.get(key);
+  if (!hit) return null;
+  if (Date.now() - hit.ts > CACHE_TTL_MS) {
+    responseCache.delete(key);
+    return null;
+  }
+  responseCache.delete(key);
+  responseCache.set(key, hit);
+  return hit;
+}
+
+function setCachedReply(key, payload) {
+  if (responseCache.size >= CACHE_MAX_ENTRIES) {
+    const oldest = responseCache.keys().next().value;
+    if (oldest !== undefined) responseCache.delete(oldest);
+  }
+  responseCache.set(key, { text: payload.text, provider: payload.provider, ts: Date.now() });
+}
 
 const limiter = createRateLimiter({ namespace: 'ai', windowMs: 60 * 1000, max: 20, maxKeys: 2000 });
 
@@ -154,10 +184,20 @@ async function handler(req, res) {
     return res.status(400).json({ error: 'Invalid JSON request body' });
   }
 
-  const { question, systemPrompt, messages } = normalizeRequestPayload(body);
+  const { question, systemPrompt, messages, requestedModel } = normalizeRequestPayload(body);
   if (!question) {
     return res.status(400).json({ error: 'Empty question' });
   }
+
+  const cKey = cacheKey(systemPrompt, question, requestedModel);
+  if (!body.noCache) {
+    const cached = getCachedReply(cKey);
+    if (cached) {
+      res.setHeader('X-Cache', 'HIT');
+      return res.status(200).json({ text: cached.text, provider: cached.provider, cached: true });
+    }
+  }
+  res.setHeader('X-Cache', 'MISS');
 
   try {
     const geminiKey = process.env.GEMINI_API_KEY;
@@ -181,7 +221,10 @@ async function handler(req, res) {
         const text = (d && d.candidates && d.candidates[0] && d.candidates[0].content && Array.isArray(d.candidates[0].content.parts))
           ? d.candidates[0].content.parts.map(p => (p && typeof p.text === 'string' ? p.text : '')).join('\n').trim()
           : '';
-        if (text) return res.status(200).json({ text, provider: 'gemini-server' });
+        if (text) {
+          setCachedReply(cKey, { text, provider: 'gemini-server' });
+          return res.status(200).json({ text, provider: 'gemini-server', cached: false });
+        }
         console.warn('[api/ai] Gemini returned empty response; falling through to next provider');
       } else {
         console.warn('[api/ai] Gemini upstream HTTP', r.status, '; falling through to next provider');
@@ -215,10 +258,9 @@ async function handler(req, res) {
       : String(await r.text()).trim();
     if (!text) return res.status(502).json({ error: 'Empty upstream reply' });
 
-    return res.status(200).json({
-      text,
-      provider: groqKey ? 'groq-server' : openaiKey ? 'openai-server' : 'public-proxy'
-    });
+    const provider = groqKey ? 'groq-server' : openaiKey ? 'openai-server' : 'public-proxy';
+    setCachedReply(cKey, { text, provider });
+    return res.status(200).json({ text, provider, cached: false });
   } catch (err) {
     if (err && err.name === 'AbortError') {
       return res.status(504).json({ error: 'Upstream AI request timed out' });
@@ -233,8 +275,9 @@ handler._internal = {
   sanitizeMessages,
   parseBody,
   checkRateLimit: (ip, now) => limiter.checkMemory(ip, now),
-  resetRateLimits: () => limiter.reset(),
-  resolveAllowedOrigin
+  resetRateLimits: () => { limiter.reset(); responseCache.clear(); },
+  resolveAllowedOrigin,
+  clearCache: () => responseCache.clear()
 };
 
 module.exports = handler;

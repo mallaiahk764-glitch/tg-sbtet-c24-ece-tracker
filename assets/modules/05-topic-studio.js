@@ -1078,6 +1078,7 @@
           '<button type="button" class="btn" data-on-click="topicStudioClear(\'' + esc(targetId) + '\')">Clear Search</button>' +
         '</div>' +
       '</div>';
+      try { if (typeof W.__tsProAfterRender === 'function') W.__tsProAfterRender(res.query, targetId); } catch (_) {}
       return;
     }
 
@@ -1310,6 +1311,7 @@
     try { if (typeof W.v21FigBind === 'function') W.v21FigBind(box); } catch (_) {}
     try { if (typeof W.v21SimBoot === 'function') W.v21SimBoot(box); } catch (_) {}
     try { if (typeof W.v21Boot === 'function') W.v21Boot(); } catch (_) {}
+    try { if (typeof W.__tsProAfterRender === 'function') W.__tsProAfterRender(res.query, targetId); } catch (_) {}
 
     if (activeModel && W.EDU_3D_ENGINE && typeof W.EDU_3D_ENGINE.mount === 'function') {
       setTimeout(function () {
