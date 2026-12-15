@@ -1942,6 +1942,163 @@
       voltage_notes: 'Dirichlet conditions guarantee convergence except jump discontinuities (Gibbs phenomenon ~9% overshoot).',
       working_principle: 'Any periodic signal decomposes into orthogonal harmonically related sine & cosine components.',
       components: [{ id:'HARM', label:'Odd Harmonics (1ω, 3ω, 5ω…)', role:'Sharpen rising/falling edges as N → ∞', connection:'Superposed linearly', working:'Amplitude decays as 1/n.' }]
+    },
+    ckt_thyristor_family: {
+      title: 'Thyristor Family — DIAC, TRIAC, SUS, SBS, SCS & LASCR',
+      code: 'EC-504', cat: 'Power Electronics',
+      formula: 'DIAC/SBS: ±V_BO bidirectional · TRIAC: 4-quadrant · SCS: G_A + G_K · LASCR: hν',
+      svg: `<svg viewBox="0 0 660 286" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Thyristor Family Symbols: DIAC, TRIAC, SUS, SBS, SCS and LASCR">
+        <rect width="660" height="286" rx="10" fill="var(--bg2,#f8fafc)"/>
+        <g font-family="sans-serif" fill="var(--text,#0f172a)" stroke="var(--text,#0f172a)" stroke-width="1.8">
+          <text x="330" y="22" text-anchor="middle" fill="#2563eb" font-size="11.5" font-weight="800" stroke="none">THYRISTOR FAMILY — SYMBOLS, TERMINALS &amp; TRIGGER METHODS</text>
+
+          <!-- Card 1: DIAC -->
+          <rect x="14" y="34" width="204" height="114" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+          <text x="116" y="52" text-anchor="middle" font-size="11" font-weight="800" fill="#1d4ed8" stroke="none">DIAC (2-Terminal)</text>
+          <path d="M52 84 H92 M140 84 H180" fill="none" stroke="#0f172a"/>
+          <path d="M92 66 V102 M140 66 V102" fill="none" stroke="#0f172a"/>
+          <path d="M92 73 L140 73 L116 61 Z" fill="#dbeafe" stroke="#1d4ed8"/>
+          <path d="M140 95 L92 95 L116 107 Z" fill="#dbeafe" stroke="#1d4ed8"/>
+          <text x="50" y="79" font-size="8.5" font-weight="700" stroke="none" fill="#334155">MT1</text>
+          <text x="164" y="79" font-size="8.5" font-weight="700" stroke="none" fill="#334155">MT2</text>
+          <text x="116" y="123" text-anchor="middle" font-size="8.5" font-weight="700" fill="#047857" stroke="none">Bidirectional · No Gate</text>
+          <text x="116" y="137" text-anchor="middle" font-size="8" fill="#475569" stroke="none">Breaks over at ±V_BO (~28–36 V)</text>
+
+          <!-- Card 2: TRIAC -->
+          <rect x="228" y="34" width="204" height="114" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+          <text x="330" y="52" text-anchor="middle" font-size="11" font-weight="800" fill="#1d4ed8" stroke="none">TRIAC (3-Terminal)</text>
+          <path d="M266 84 H306 M354 84 H394" fill="none" stroke="#0f172a"/>
+          <path d="M306 66 V102 M354 66 V102" fill="none" stroke="#0f172a"/>
+          <path d="M306 74 L354 74 L330 61 Z" fill="#dcfce7" stroke="#15803d"/>
+          <path d="M354 94 L306 94 L330 107 Z" fill="#dcfce7" stroke="#15803d"/>
+          <path d="M306 102 L292 114 H270" fill="none" stroke="#d97706" stroke-width="2"/>
+          <text x="264" y="79" font-size="8.5" font-weight="700" stroke="none" fill="#334155">MT1</text>
+          <text x="378" y="79" font-size="8.5" font-weight="700" stroke="none" fill="#334155">MT2</text>
+          <text x="256" y="117" font-size="8.5" font-weight="800" stroke="none" fill="#b45309">G</text>
+          <text x="330" y="123" text-anchor="middle" font-size="8.5" font-weight="700" fill="#047857" stroke="none">Bidirectional · 4-Quadrant</text>
+          <text x="330" y="137" text-anchor="middle" font-size="8" fill="#475569" stroke="none">Anti-parallel SCR pair + 1 Gate</text>
+
+          <!-- Card 3: SUS -->
+          <rect x="442" y="34" width="204" height="114" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+          <text x="544" y="52" text-anchor="middle" font-size="11" font-weight="800" fill="#1d4ed8" stroke="none">SUS (3-Terminal)</text>
+          <path d="M482 84 H522 L552 67 V101 L522 84 M552 84 H600" fill="none" stroke="#0f172a"/>
+          <path d="M522 67 V101" fill="none" stroke="#0f172a"/>
+          <path d="M558 68 V100" fill="none" stroke="#7c3aed" stroke-width="2"/>
+          <path d="M540 94 L554 108 H580" fill="none" stroke="#d97706" stroke-width="1.8"/>
+          <text x="480" y="78" font-size="8.5" font-weight="700" stroke="none" fill="#334155">K</text>
+          <text x="598" y="78" font-size="8.5" font-weight="700" stroke="none" fill="#334155">A</text>
+          <text x="583" y="111" font-size="8.5" font-weight="800" stroke="none" fill="#b45309">G</text>
+          <text x="544" y="123" text-anchor="middle" font-size="8.5" font-weight="700" fill="#6d28d9" stroke="none">Unidirectional (~8 V Zener)</text>
+          <text x="544" y="137" text-anchor="middle" font-size="8" fill="#475569" stroke="none">Low-voltage SCR trigger</text>
+
+          <!-- Card 4: SBS -->
+          <rect x="14" y="158" width="204" height="114" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+          <text x="116" y="176" text-anchor="middle" font-size="11" font-weight="800" fill="#1d4ed8" stroke="none">SBS (3-Terminal)</text>
+          <path d="M52 208 H92 M140 208 H180" fill="none" stroke="#0f172a"/>
+          <path d="M92 190 V226 M140 190 V226" fill="none" stroke="#0f172a"/>
+          <path d="M92 198 L140 198 L116 186 Z" fill="#ede9fe" stroke="#6d28d9"/>
+          <path d="M140 218 L92 218 L116 230 Z" fill="#ede9fe" stroke="#6d28d9"/>
+          <path d="M116 230 V240 H150" fill="none" stroke="#d97706" stroke-width="1.8"/>
+          <text x="49" y="203" font-size="8.5" font-weight="700" stroke="none" fill="#334155">A1</text>
+          <text x="171" y="203" font-size="8.5" font-weight="700" stroke="none" fill="#334155">A2</text>
+          <text x="154" y="243" font-size="8.5" font-weight="800" stroke="none" fill="#b45309">G</text>
+          <text x="116" y="253" text-anchor="middle" font-size="8.5" font-weight="700" fill="#047857" stroke="none">Bidirectional (~±8 V)</text>
+          <text x="116" y="265" text-anchor="middle" font-size="8" fill="#475569" stroke="none">2 anti-parallel SUS · TRIAC trigger</text>
+
+          <!-- Card 5: SCS -->
+          <rect x="228" y="158" width="204" height="114" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+          <text x="330" y="176" text-anchor="middle" font-size="11" font-weight="800" fill="#1d4ed8" stroke="none">SCS (4-Terminal)</text>
+          <path d="M266 208 H308 L346 190 V226 L308 208 M346 208 H392" fill="none" stroke="#0f172a"/>
+          <path d="M308 190 V226" fill="none" stroke="#0f172a"/>
+          <path d="M332 196 L348 182 H380" fill="none" stroke="#dc2626" stroke-width="1.8"/>
+          <path d="M316 214 L300 232 H268" fill="none" stroke="#d97706" stroke-width="1.8"/>
+          <text x="266" y="203" font-size="8.5" font-weight="700" stroke="none" fill="#334155">K</text>
+          <text x="390" y="203" font-size="8.5" font-weight="700" stroke="none" fill="#334155">A</text>
+          <text x="383" y="185" font-size="8" font-weight="800" stroke="none" fill="#b91c1c">G_A</text>
+          <text x="250" y="235" font-size="8" font-weight="800" stroke="none" fill="#b45309">G_K</text>
+          <text x="330" y="253" text-anchor="middle" font-size="8.5" font-weight="700" fill="#6d28d9" stroke="none">Unidirectional · Dual Gate</text>
+          <text x="330" y="265" text-anchor="middle" font-size="8" fill="#475569" stroke="none">Turn ON &amp; OFF via G_A / G_K</text>
+
+          <!-- Card 6: LASCR -->
+          <rect x="442" y="158" width="204" height="114" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+          <text x="544" y="176" text-anchor="middle" font-size="11" font-weight="800" fill="#1d4ed8" stroke="none">LASCR (Optical)</text>
+          <path d="M482 208 H522 L560 190 V226 L522 208 M560 208 H600" fill="none" stroke="#0f172a"/>
+          <path d="M522 190 V226" fill="none" stroke="#0f172a"/>
+          <path d="M500 183 L520 196 M508 176 L528 189" fill="none" stroke="#f59e0b" stroke-width="2"/>
+          <text x="480" y="203" font-size="8.5" font-weight="700" stroke="none" fill="#334155">K</text>
+          <text x="598" y="203" font-size="8.5" font-weight="700" stroke="none" fill="#334155">A</text>
+          <text x="502" y="174" font-size="8" font-weight="800" stroke="none" fill="#d97706">hν</text>
+          <text x="544" y="253" text-anchor="middle" font-size="8.5" font-weight="700" fill="#6d28d9" stroke="none">Unidirectional · Light Gate</text>
+          <text x="544" y="265" text-anchor="middle" font-size="8" fill="#475569" stroke="none">Optically isolated HV switching</text>
+        </g>
+      </svg>`,
+      notes: 'DIAC/TRIAC/SBS conduct bidirectionally on AC; SUS/SCS/LASCR conduct unidirectionally (A → K).',
+      current_flow: 'Unidirectional (SUS, SCS, LASCR): I_A from A→K, e⁻ from K→A. Bidirectional (DIAC, TRIAC, SBS): alternates every AC half-cycle.',
+      voltage_notes: 'DIAC ±28–36 V breakover; SUS/SBS ~±8 V integrated Zener breakover.',
+      working_principle: 'All 6 devices share regenerative PNPN latching; they differ in directionality (1-way vs 2-way) and gate/light triggering.',
+      components: [
+        { id:'DIAC', label:'DIAC / SBS', role:'Bidirectional trigger diodes for AC TRIAC gates', connection:'In series with TRIAC Gate', working:'Avalanche breakover fires sharp trigger pulse.' },
+        { id:'TRIAC', label:'TRIAC', role:'Full-wave AC power switch (fan dimmer/lamp)', connection:'MT1–MT2 in series with AC load', working:'Conducts both +ve and −ve half-cycles.' }
+      ]
+    },
+    ckt_mosfet_enh: {
+      title: 'N-Channel Enhancement MOSFET — Symbol, Structure & Operating Modes',
+      code: 'EC-406', cat: 'Devices',
+      formula: 'Triode: I_D = k[(V_GS−V_T)V_DS − ½V_DS²] · Sat: I_D = ½k(V_GS−V_T)²',
+      svg: `<svg viewBox="0 0 650 220" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="N-Channel Enhancement MOSFET Symbol and Cross-Section">
+        <rect width="650" height="220" rx="10" fill="var(--bg2,#f8fafc)"/>
+        <g font-family="sans-serif" fill="var(--text,#0f172a)" stroke="var(--text,#0f172a)" stroke-width="1.8">
+          <text x="325" y="22" text-anchor="middle" fill="#2563eb" font-size="11.5" font-weight="800" stroke="none">N-CHANNEL ENHANCEMENT MOSFET — SYMBOL, CROSS-SECTION &amp; MODES</text>
+
+          <!-- Left panel: IEEE Symbol -->
+          <rect x="16" y="34" width="186" height="170" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+          <text x="109" y="52" text-anchor="middle" font-size="10.5" font-weight="800" fill="#1d4ed8" stroke="none">IEEE Symbol (Broken Channel)</text>
+          <path d="M44 120 H84 M84 82 V158" fill="none" stroke="#0f172a" stroke-width="2"/>
+          <path d="M96 78 V96 M96 111 V129 M96 144 V162" fill="none" stroke="#0f172a" stroke-width="2.4"/>
+          <path d="M96 87 H144 V66 M96 120 H144 V153 M96 153 H144 V178" fill="none" stroke="#0f172a" stroke-width="1.8"/>
+          <path d="M114 120 L103 114 V126 Z" fill="#0f172a" stroke="none"/>
+          <text x="30" y="124" font-size="10" font-weight="800" stroke="none" fill="#b45309">G</text>
+          <text x="150" y="74" font-size="10" font-weight="800" stroke="none" fill="#1d4ed8">D (+)</text>
+          <text x="150" y="180" font-size="10" font-weight="800" stroke="none" fill="#047857">S / B</text>
+          <text x="109" y="196" text-anchor="middle" font-size="8.2" fill="#475569" stroke="none">Insulated Gate (I_G ≈ 0, R_in &gt; 10¹² Ω)</text>
+
+          <!-- Right panel: Cross-Section & Pinch-Off -->
+          <rect x="218" y="34" width="416" height="170" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+          <text x="426" y="52" text-anchor="middle" font-size="10.5" font-weight="800" fill="#1d4ed8" stroke="none">Cross-Section — Electron Flow (e⁻: Source → Drain)</text>
+          <!-- P-substrate -->
+          <rect x="248" y="102" width="356" height="72" rx="4" fill="#fee2e2" stroke="#dc2626" stroke-width="1.4"/>
+          <text x="426" y="160" text-anchor="middle" font-size="10" font-weight="700" fill="#b91c1c" stroke="none">P-Type Substrate (Body)</text>
+          <!-- N+ Source & Drain -->
+          <rect x="266" y="102" width="84" height="30" fill="#2563eb" stroke="#1e40af" stroke-width="1.2"/>
+          <rect x="502" y="102" width="84" height="30" fill="#2563eb" stroke="#1e40af" stroke-width="1.2"/>
+          <text x="308" y="121" text-anchor="middle" font-size="9.5" font-weight="800" fill="#ffffff" stroke="none">N⁺ Source</text>
+          <text x="544" y="121" text-anchor="middle" font-size="9.5" font-weight="800" fill="#ffffff" stroke="none">N⁺ Drain</text>
+          <!-- Tapered induced N-channel (saturation pinch-off preview) -->
+          <polygon points="350,102 502,102 502,106 350,120" fill="#22d3ee" stroke="#0284c7" stroke-width="1"/>
+          <path d="M362 110 H484" stroke="#0369a1" stroke-width="1.8" stroke-dasharray="4 3"/>
+          <path d="M484 106 L494 110 L484 114 Z" fill="#0369a1" stroke="none"/>
+          <text x="426" y="135" text-anchor="middle" font-size="8.2" font-weight="700" fill="#0369a1" stroke="none">e⁻ flow: Source → Channel → Drain (I_D: D → S)</text>
+          <!-- SiO2 & Gate -->
+          <rect x="334" y="88" width="184" height="14" fill="#cbd5e1" stroke="#64748b" stroke-width="1"/>
+          <text x="426" y="98" text-anchor="middle" font-size="7.5" font-weight="700" fill="#334155" stroke="none">SiO₂ Gate Oxide</text>
+          <rect x="344" y="68" width="164" height="20" fill="#f59e0b" stroke="#b45309" stroke-width="1.2"/>
+          <text x="426" y="81" text-anchor="middle" font-size="9" font-weight="800" fill="#ffffff" stroke="none">Metal / Poly Gate (+V_GS)</text>
+          <!-- Terminals -->
+          <path d="M308 102 V68 M544 102 V68" stroke="#0f172a" stroke-width="1.8"/>
+          <text x="292" y="66" font-size="8.5" font-weight="800" fill="#047857" stroke="none">S (−)</text>
+          <text x="530" y="66" font-size="8.5" font-weight="800" fill="#1d4ed8" stroke="none">D (+)</text>
+          <!-- Modes strip -->
+          <text x="426" y="191" text-anchor="middle" font-size="8.2" font-weight="700" fill="#334155" stroke="none">Cutoff: V_GS &lt; V_T (OFF)  ·  Linear/Triode: V_DS &lt; V_GS−V_T (Uniform)  ·  Sat: V_DS ≥ V_GS−V_T (Pinched)</text>
+        </g>
+      </svg>`,
+      notes: 'Voltage-controlled unipolar device: insulated gate draws zero DC current; majority electrons flow Source → Drain.',
+      current_flow: 'Electrons (e⁻) move Source (N⁺) → inversion channel → Drain (N⁺); conventional I_D enters Drain and exits Source.',
+      voltage_notes: 'Enhancement nMOS is normally OFF until V_GS exceeds threshold V_T.',
+      working_principle: 'Positive gate E-field attracts electrons beneath SiO₂ forming an N-channel; higher V_DS pinches the drain end into Saturation.',
+      components: [
+        { id:'GATE', label:'Poly Gate + SiO₂ Oxide', role:'Electrostatic control with ~zero gate current', connection:'Over channel between S & D', working:'Induces N-inversion layer when V_GS > V_T.' },
+        { id:'CH', label:'Induced N-Channel', role:'Carries majority electrons S → D', connection:'Links N⁺ Source to N⁺ Drain', working:'Uniform in Triode; tapers to pinch-off in Saturation.' }
+      ]
     }
   };
 
