@@ -163,18 +163,19 @@ const server = http.createServer(async (req, res) => {
       const notFoundHtml = path.join(SERVE_DIR, '404.html');
       if (req.method === 'GET' && fs.existsSync(notFoundHtml) && !pathname.startsWith('/api/')) {
         applySecurityHeaders(res, '.html');
-        res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' });
+        res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
         return fs.createReadStream(notFoundHtml).pipe(res);
       }
       applySecurityHeaders(res, '');
-      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
       return res.end('Not Found');
     }
     const ext = path.extname(safePath).toLowerCase();
+    const isRevalidated = ext === '.html' || pathname === '/sw.js';
     applySecurityHeaders(res, ext);
     res.writeHead(200, {
       'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
-      'Cache-Control': ext === '.html' ? 'public, max-age=0, must-revalidate' : 'public, max-age=3600'
+      'Cache-Control': isRevalidated ? 'public, max-age=0, must-revalidate' : 'public, max-age=3600'
     });
     if (req.method === 'HEAD') return res.end();
     fs.createReadStream(safePath).pipe(res);

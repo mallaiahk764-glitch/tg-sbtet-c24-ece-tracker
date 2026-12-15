@@ -363,6 +363,13 @@ test('Topic Studio Pro features: fuzzy typeahead, vs compare, calculators, live 
   const ohmTypo = sandbox.__tsProSuggestions('ohms lw', 5);
   assert.ok(ohmTypo.length > 0 && /ohm/i.test(ohmTypo[0].t), `Expected Ohm's Law for "ohms lw", got: ${JSON.stringify(ohmTypo)}`);
   assert.equal(ohmTypo.some((s) => /always|railway|spillway/i.test(s.t)), false, 'Short token matched mid-word substring');
+  // Compound-word queries match cleanly instead of false fuzzy hits (e.g. lowpass -> Compass)
+  for (const [q, re] of [['ohmslaw', /ohm/i], ['opamp', /op-?amp/i], ['lowpass', /low.?pass/i], ['halfwave', /half.?wave/i], ['fullwave', /full.?wave/i], ['zenerdiode', /zener/i], ['mohrcircle', /mohr/i], ['carnotcycle', /carnot/i]]) {
+    const res = sandbox.__tsProSuggestions(q, 3);
+    assert.ok(res.length > 0 && re.test(res[0].t), `Expected ${re} for "${q}", got: ${JSON.stringify(res)}`);
+  }
+  const mod6Src = fs.readFileSync(path.join(ROOT, 'assets/modules/06-topic-studio-pro.js'), 'utf8');
+  assert.equal((mod6Src.match(/id="tsCalcOut" class="ts-calc-out" role="status" aria-live="polite"/g) || []).length, 7);
   // No leftover "diploma" wording in rendered Arduino topic
   sandbox.topicStudioSearch('Embedded Systems Overview & Arduino Platform', 'tsInlineResults');
   assert.equal(/\bdiploma\b/i.test(makeEl('tsInlineResults').innerHTML.replace(/<[^>]+>/g, ' ')), false, 'Rendered topic leaked "diploma"');

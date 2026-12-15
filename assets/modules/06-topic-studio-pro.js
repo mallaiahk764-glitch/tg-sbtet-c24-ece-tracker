@@ -90,7 +90,8 @@
       const k = t.toLowerCase();
       if (seen.has(k)) return;
       seen.add(k);
-      items.push({ t: t, k: k, tokens: k.replace(/['’]/g, '').split(/[^a-z0-9]+/).filter(Boolean), kind: kind, badge: badge || '' });
+      const tokens = k.replace(/['’]/g, '').split(/[^a-z0-9]+/).filter(Boolean);
+      items.push({ t: t, k: k, tokens: tokens, joined: tokens.join(''), kind: kind, badge: badge || '' });
     };
 
     // High-priority curated concepts first
@@ -179,6 +180,7 @@
     const nowCount = Object.keys(bdNow || {}).length;
     const idx = (!INDEX || nowCount !== INDEX_COURSE_COUNT) ? buildIndex() : INDEX;
     const qTokens = q.replace(/['’]/g, '').split(/[^a-z0-9]+/).filter(Boolean);
+    const qJoined = qTokens.join('');
     const maxN = limit || 6;
     const scored = [];
 
@@ -188,6 +190,9 @@
       if (it.k === q) s = 200;
       else if (it.k.startsWith(q)) s = 140;
       else if (it.k.includes(q)) s = 95;
+      else if (qJoined.length >= 5 && it.joined === qJoined) s = 185;
+      else if (qJoined.length >= 5 && it.joined.startsWith(qJoined)) s = 125;
+      else if (qJoined.length >= 5 && it.joined.includes(qJoined)) s = 92;
       else if (qTokens.length) {
         let hit = 0;
         let fuzzy = 0;
@@ -387,7 +392,7 @@
           '<label>Load R<sub>L</sub> (Ω)<input id="tscRl" type="range" min="50" max="2000" step="50" value="500" data-on-input="tsCalcUpdate(\'rectifier\')"></label>' +
           '<label>Type<select id="tscRectType" data-on-change="tsCalcUpdate(\'rectifier\')"><option value="half">Half-Wave</option><option value="full">Full-Wave / Bridge</option></select></label>' +
         '</div>' +
-        '<div id="tsCalcOut" class="ts-calc-out"></div>' +
+        '<div id="tsCalcOut" class="ts-calc-out" role="status" aria-live="polite"></div>' +
       '</div>';
     }
     if (kind === 'rc') {
@@ -397,7 +402,7 @@
           '<label>Resistance R (kΩ)<input id="tscR" type="range" min="1" max="100" step="1" value="10" data-on-input="tsCalcUpdate(\'rc\')"></label>' +
           '<label>Capacitance C (μF)<input id="tscC" type="range" min="1" max="100" step="1" value="10" data-on-input="tsCalcUpdate(\'rc\')"></label>' +
         '</div>' +
-        '<div id="tsCalcOut" class="ts-calc-out"></div>' +
+        '<div id="tsCalcOut" class="ts-calc-out" role="status" aria-live="polite"></div>' +
       '</div>';
     }
     if (kind === 'opamp') {
@@ -408,7 +413,7 @@
           '<label>R<sub>in</sub> (kΩ)<input id="tscRin" type="range" min="1" max="50" step="1" value="10" data-on-input="tsCalcUpdate(\'opamp\')"></label>' +
           '<label>V<sub>in</sub> (V)<input id="tscVin" type="range" min="0.1" max="5" step="0.1" value="1" data-on-input="tsCalcUpdate(\'opamp\')"></label>' +
         '</div>' +
-        '<div id="tsCalcOut" class="ts-calc-out"></div>' +
+        '<div id="tsCalcOut" class="ts-calc-out" role="status" aria-live="polite"></div>' +
       '</div>';
     }
     if (kind === 'carnot') {
@@ -418,7 +423,7 @@
           '<label>Hot Source T<sub>H</sub> (K)<input id="tscTh" type="range" min="350" max="1500" step="10" value="800" data-on-input="tsCalcUpdate(\'carnot\')"></label>' +
           '<label>Cold Sink T<sub>C</sub> (K)<input id="tscTc" type="range" min="200" max="700" step="10" value="300" data-on-input="tsCalcUpdate(\'carnot\')"></label>' +
         '</div>' +
-        '<div id="tsCalcOut" class="ts-calc-out"></div>' +
+        '<div id="tsCalcOut" class="ts-calc-out" role="status" aria-live="polite"></div>' +
       '</div>';
     }
     if (kind === 'divider') {
@@ -429,7 +434,7 @@
           '<label>R<sub>1</sub> (kΩ)<input id="tscDr1" type="range" min="1" max="100" step="1" value="10" data-on-input="tsCalcUpdate(\'divider\')"></label>' +
           '<label>R<sub>2</sub> (kΩ)<input id="tscDr2" type="range" min="1" max="100" step="1" value="10" data-on-input="tsCalcUpdate(\'divider\')"></label>' +
         '</div>' +
-        '<div id="tsCalcOut" class="ts-calc-out"></div>' +
+        '<div id="tsCalcOut" class="ts-calc-out" role="status" aria-live="polite"></div>' +
       '</div>';
     }
     if (kind === 'resistor') {
@@ -441,7 +446,7 @@
           '<label>Band 2<select id="tscB2" data-on-change="tsCalcUpdate(\'resistor\')">' + opts + '</select></label>' +
           '<label>Multiplier<select id="tscBm" data-on-change="tsCalcUpdate(\'resistor\')">' + opts.replace('value="2"', 'value="2" selected') + '</select></label>' +
         '</div>' +
-        '<div id="tsCalcOut" class="ts-calc-out"></div>' +
+        '<div id="tsCalcOut" class="ts-calc-out" role="status" aria-live="polite"></div>' +
       '</div>';
     }
     return '<div class="ts-calc" id="tsCalcHost">' +
@@ -450,7 +455,7 @@
         '<label>Voltage V (V)<input id="tscV" type="range" min="1" max="48" step="1" value="12" data-on-input="tsCalcUpdate(\'ohm\')"></label>' +
         '<label>Resistance R (Ω)<input id="tscOhmR" type="range" min="10" max="2000" step="10" value="100" data-on-input="tsCalcUpdate(\'ohm\')"></label>' +
       '</div>' +
-      '<div id="tsCalcOut" class="ts-calc-out"></div>' +
+      '<div id="tsCalcOut" class="ts-calc-out" role="status" aria-live="polite"></div>' +
     '</div>';
   }
 
