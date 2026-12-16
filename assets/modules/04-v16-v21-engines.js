@@ -2793,113 +2793,134 @@ window.v18Coverage = function(rows){
     return g;
   }
 
+  function isExcludedTopology(tLow, bk) {
+    if (bk === 'ec' || bk === 'ee' || bk === 'auto' || bk === 'phy') {
+      if (/\b(?:sigma[- ]?delta|delta[- ]?sigma|\badc\b|\bdac\b|r[- ]?2r|sar\s+adc|flash\s+adc|dual[- ]?slope|\bpll\b|phase[- ]?locked|\bpid\b|\buart\b|\bspi\b|\bi2c\b|can\s+bus|rs[- ]?232|modbus|buck|boost|flyback|chopper|smps|7805|7812|lm317|voltage\s+regulator|linear\s+regulator|current\s+mirror)\b/.test(tLow)) return true;
+      if (/\b(?:colpitts|hartley|w[ie]{2}n\s+bridge|crystal\s+oscillat\w*|phase[- ]?shift\s+oscillat\w*|signal\s+generat\w*|function\s+generat\w*|sweep\s+generat\w*|sallen[- ]?key|butterworth|chebyshev|active\s+filter|schmitt|comparator|logarithmic|log\s+amp\w*|antilog\w*|differential\s+amp\w*|difference\s+amp\w*|instrumentation\s+amp\w*|subtractor|summing\s+amp\w*|summing\s+.*(?:integrat|differentiat)|integrator|differentiator|precision\s+rectif\w*|peak\s+detector|sample\s+and\s+hold|cascode|darlington|class[- ]?[abc]\b|class[- ]?ab\b|push[- ]?pull|common[- ]?base|common[- ]?collector|emitter\s+follower)\b/.test(tLow)) return true;
+      if (/\b(?:wheatstone|kelvin\s+bridge|maxwell\b|hay\s+bridge|schering\s+bridge|h[- ]?bridge|l293d|l298n)\b/.test(tLow)) return true;
+      if (/\b(?:scr|thyristor|triac|diac|ujt|gto|lascr|mosfet|jfet|cmos|igbt|finfet|nmos|pmos)\b/.test(tLow)) return true;
+      if (/\b(?:fm|am|ask|fsk|bpsk|qpsk|qam|pcm|pwm|modulat\w*|demodulat\w*|antenna|waveguide|radar|optical\s+fib\w*|fiber\s+optic\w*|superhet\w*|mixer|discriminator|fdm|tdm|wdm|fdma|tdma|cdma)\b/.test(tLow)) return true;
+    }
+    return false;
+  }
+
   function pickSchem(ctx) {
     const SC = window.V20_SCHEM || {};
     const K = ctx.know || {};
-    const bk = branchKey(ctx.sid);
+    const bk = /^ts_auto_/i.test(String(ctx.sid || '')) ? 'auto' : branchKey(ctx.sid);
     let kind = K.schem || null;
     if (kind && SC[kind]) return { svg: SC[kind]({}).svg, kind };
 
+    const tRaw = String(ctx.title || '').toLowerCase();
     const n = ' ' + norm(ctx.title) + ' ';
     const has = function (re) { return re.test(n); };
 
-    /* ---- branch-scoped rules: a CS topic never gets a rectifier ---- */
-    const tLow = ' ' + norm(ctx.title) + ' ';
-    if (bk === 'ec' || bk === 'ee') {
-      if (/\b(?:sigma[- ]?delta|delta[- ]?sigma|adc|dac|pll|phase[- ]?locked|pid|uart|spi|i2c|can bus|rs[- ]?232|modbus|buck|boost|flyback|chopper|colpitts|hartley|wien|phase[- ]?shift oscillator|sallen[- ]?key|schmitt|comparator|logarithmic|log amp|antilog|differential amp|instrumentation amp)\b/.test(tLow)) return null;
-      if (/\b(?:scr|thyristor|triac|diac|ujt|gto|lascr|mosfet|jfet|cmos|igbt|finfet)\b/.test(tLow)) return null;
-      if (/\b(?:fm|am|ask|fsk|bpsk|qpsk|qam|pcm|pwm|modulation|demodulation|antenna|waveguide|radar|optical fib|fiber optic|superhet|mixer|discriminator)\b/.test(tLow)) return null;
+    if (isExcludedTopology(n, bk)) return null;
+
+    // Op-Amp non-inverting / voltage follower MUST beat generic op-amp and MUST NOT be captured by digital "adder"
+    if ((bk === 'ec' || bk === 'ee' || bk === 'auto') && /\b(?:non[- ]?invert\w*|voltage\s+follower)\b/.test(n) && /\b(?:op[- ]?amp|operational|amplifier|follower|741)\b/.test(n)) {
+      if (SC.opampNon) return { svg: SC.opampNon({}).svg, kind: 'opampNon' };
     }
+    // Op-Amp inverting strictly requires inverting (not non-inverting) or generic IC 741 pinout/block
+    if ((bk === 'ec' || bk === 'ee' || bk === 'auto') && (/\bop[- ]?amp\b|\bic\s*741\b|\blm741\b|\boperational\s+amp\w*\b/.test(n))) {
+      const noNon = n.replace(/non[- ]?invert\w*/g, '');
+      if (/\binverting\b|\b741\b|\bblock\s+diagram\b|\bpin\s+diagram\b|\bsymbol\b/.test(noNon) && !/\badder\b/.test(n)) {
+        if (SC.opampInv) return { svg: SC.opampInv({}).svg, kind: 'opampInv' };
+      }
+      return null;
+    }
+
     const RULES = {
       ee: [
-        [/non invert|voltage follower/, 'opampNon'],
-        [/op ?amp|operational amp|inverting|integrator|differentiator|summing/, 'opampInv'],
-        [/half wave|half-wave/, 'rectifierHW'],
-        [/full[- ]?wave|bridge\s+rectif|\brectifier\b/, 'rectifierFW'],
-        [/astable|monostable|555|timer/, 'timer555'],
-        [/common emitter|common base|common collector|\bbjt\b|voltage divider bias|ce amp|q.?point|load line/, 'bjtCE'],
-        [/zener|pn junction|diode/, 'diodeCurve'],
-        [/\bthree[- ]?phase\b|\bstar[- ]?(?:to[- ]?)?delta\b|\bwye[- ]?delta\b|\by[- ]?delta\b|\b3[- ]?phase\b/, 'threePhase'],
-        [/transformer|winding|turns ratio|emf equation/, 'xformer'],
-        [/induction motor|slip|rotor speed|torque slip/, 'inductionMotor'],
-        [/dc motor|dc machine|dc generator|armature|back emf|commutation/, 'dcMotor'],
-        [/resonance|resonant|\brlc\b|q factor|bandwidth|selectivity|tuning/, 'rlc'],
-        [/parallel/, 'parallel'],
-        [/series r l|\br l\b|reactance/, 'series'],
-        [/divider|potentiometer|potential divider/, 'divider'],
-        [/transient|time constant|\brc\b|charging|discharging/, 'rc'],
-        [/power factor|power triangle|apparent power|reactive power/, 'threePhase']
+        [/\bhalf[- ]?wave\b.*\brectif\w*|\brectif\w*.*\bhalf[- ]?wave\b/, 'rectifierHW'],
+        [/\bfull[- ]?wave\b.*\brectif\w*|\bbridge\s+rectif\w*|\bsingle[- ]?phase\s+bridge\s+converter\b|\brectif\w*\s+.*full\s+wave|\bcontrolled\s+rectif\w*.*\bfull\b/, 'rectifierFW'],
+        [/\b555\b|\bic\s*555\b|\bastable\b|\bmonostable\b/, 'timer555'],
+        [/\bcommon[- ]?emitter\b|\bce\s+amp\w*|\bq[- ]?point\b|\bload\s+line\b|\bbjt\b.*\b(?:construction|bias|symbol|type|working)\b/, 'bjtCE'],
+        [/\bzener\b|\bpn\s+junction\b|\bideal\s+diode\b|\bdiode\s+(?:v[- ]?i|charact|specif)|(?:\bclipp\w*|\bclamp\w*)\b/, 'diodeCurve'],
+        [/\binduction\s+motor\b|\btorque[- ]?slip\b|\bblocked\s+rotor\b|\bsquirrel\s+cage\b/, 'inductionMotor'],
+        [/\bdc\s+motor\b|\bdc\s+generator\b|\bdc\s+machine\b|\bback\s+emf\b/, 'dcMotor'],
+        [/\bthree[- ]?phase\s+(?:system|power|load|measurement)\b|\bstar[- ]?(?:to[- ]?)?delta\b|\bwye[- ]?delta\b|\by[- ]?delta\b|\bpower\s+triangle\b|\bpower\s+factor\b|\bactive\b.*\breactive\b.*\bapparent\b/, 'threePhase'],
+        [/\btransformers?\b|\bturns\s+ratio\b/, 'xformer'],
+        [/\bseries\s+resonance\b|\bparallel\s+resonance\b|\bresonance\s+curve\b|\bselectivity\s+of\s+resonant\b|\bq[- ]?factor\b.*\bbandwidth\b|\brlc\b.*(?:series|parallel|resonan|transient)/, 'rlc'],
+        [/\bseries\b.*\bparallel\b.*\bresistan|\bparallel\s+resistan|\bparallel\s+circuit\b|\bparallel\s+r[- ]?l\b/, 'parallel'],
+        [/\bvoltage\s+divider\b|\bpotential\s+divider\b|\bpotentiometer\b/, 'divider'],
+        [/\b(?:rc|r[- ]?c)\b.*(?:transient|charging|discharging|time\s+constant|step)|\bcharging\s*&\s*discharging\s+of\s+capacitor\b|\btime\s+constant\b/, 'rc'],
+        [/\b(?:rl|r[- ]?l)\b.*transient|\bself\s*&\s*mutual\s+inductance\b|\benergy\s+stored\s+in\s+inductor\b/, 'rl'],
+        [/\bohm'?s?\s+law\b|\bkirchhoff|\bkcl\b|\bkvl\b|\bmesh\s+(?:current\s+)?analysis\b|\bnodal\s+analysis\b|\bnode\s+voltage\s+analysis\b|\bsuperposition\b|\bthevenin\b|\bnorton\b|\bvoltage\s*&\s*current\s+division\b|\bseries\s+r[- ]?l\b|\br[- ]?l[- ]?c\s+series\b|\bpure\s+resistance\b|\bcolor\s+code\b|\bcolour\s+code\b|\belectric\s+charge\b.*\bvoltage\b/, 'series']
       ],
       me: [
-        [/four stroke|otto|diesel|\bic engine|combustion|cycle/, 'fourStroke'],
-        [/refriger|vapour compression|\bcop\b|rac/, 'vcCycle'],
-        [/beam|\bsfd\b|\bbmd\b|shear force|bending moment|deflection/, 'beam'],
-        [/truss|joint|framework/, 'truss'],
-        [/stress|strain|hooke|tension|compression|elastic/, 'truss'],
-        [/gear|train|velocity ratio/, 'gear'],
-        [/projectile|trajectory|motion/, 'projectile'],
-        [/centroid|moment of inertia|centre of gravity/, 'beam'],
-        [/friction|inclined|ladder|wedge/, 'truss'],
-        [/weld|forg|cast|machin|lathe|milling|drill|cnc|cad/, 'flow'],
-        [/boiler|turbine|steam|rankine|nozzle/, 'vcCycle']
+        [/four stroke|otto|diesel|\bic engine|combustion/, 'fourStroke'],
+        [/refriger|vapour compression|\bcop\b|\brankine\s+cycle\b|\bboiler\b|\bsteam\s+turbine/, 'vcCycle'],
+        [/\b(?:sfd|bmd|shear force|bending moment|deflection|centroid|moment of inertia)\b|\b(?:types of |cantilever |simply supported |overhanging |design of |shear stress in )beams?\b/, 'beam'],
+        [/\bplane\s+truss|\btrusses?\b|\bmethod\s+of\s+(?:joints|sections)\b|\b(?:stress|strain)\b|\bhooke|\bfriction\b|\binclined\s+plane|\bladder\s+friction|\bwedge\b/, 'truss'],
+        [/\bgear\b|\bgearbox\b|\bgear\s+train|\bvelocity ratio/, 'gear'],
+        [/projectile|trajectory/, 'projectile'],
+        [/\bweld|\bforg|\bcast|\bmachining\b|\bmachine\s+tool|\blathe|\bmilling|\bdrilling|\bcnc\b|\bcad\b/, 'flow']
       ],
       ce: [
-        [/soil|void ratio|porosity|compaction|consolidation|permeability|bearing capacity|atterberg/, 'soilPhase'],
-        [/survey|bearing|traverse|levelling|theodolite|total station|contour|tacheometry/, 'survey'],
+        [/\bsoil\b|\bvoid ratio\b|\bporosity\b|\bproctor\b|\bconsolidation\b|\bpermeability\b|\bbearing capacity\b|\batterberg\b/, 'soilPhase'],
+        [/\bsurvey\w*|\bcompass\b|\btraverse\b|\b(?:fly|differential|trigonometric|combined)\s+levelling\b|\blevelling\s*—|\berrors\s+in\s+levelling\b|\btheodolite\b|\btotal station\b|\bcontour\w*|\btacheometry\b|\bbearings?\s*&\s*meridians\b/, 'survey'],
         [/beam|truss|shear|bending|deflection|column|slenderness|buckling/, 'beam'],
-        [/rcc|reinforced|concrete design|\bsingly\b|\bdoubly\b/, 'rccSection'],
-        [/concrete|cement|aggregate|slump|workability|curing|mortar/, 'rccSection'],
-        [/irrigation|canal|weir|dam|spillway|hydrograph|catchment|flood|water supply|sewage|sewer/, 'flow'],
-        [/pavement|bitumen|road|traffic|highway|railway/, 'flow'],
-        [/project|planning|scheduling|tender|contract|estimate|valuation|depreciation/, 'flow']
+        [/rcc|reinforced|concrete|\bsingly\b|\bdoubly\b|cement|aggregate|slump|workability|curing|mortar/, 'rccSection'],
+        [/irrigation|canal|weir|dam|spillway|hydrograph|catchment|flood|water supply|sewage|sewer|pavement|bitumen|road|traffic|highway|railway|project|planning|scheduling|tender|contract|estimate|valuation|depreciation/, 'flow']
       ],
       cs: [
-        [/\ber\b|entity relationship|normalis|normaliz|database|\bsql\b|relation|\bkeys?\b|\bbcnf\b|denormalization/, 'erSchema'],
-        [/process|schedul|deadlock|semaphore|paging|segment|memory|\bos\b|operating system|thrash|concurren/, 'processStates'],
-        [/osi|\btcp\b|\budp\b|\bip\b|protocol|layer|routing|subnet|network/, 'osi'],
-        [/linked list|stack|queue|pointer|node|traversal|\bheap\b/, 'linkedList'],
-        [/tree|\bgraph\b|\bbfs\b|\bdfs\b|sort|search|complexity|algorithm/, 'linkedList'],
-        [/neural|perceptron|gradient|backprop|deep|activation|cnn|rnn|lstm/, 'neuralNet'],
-        [/requirement|\bsdlc\b|agile|scrum|\buml\b|testing|estimate|\bcocomo\b|risk|design pattern/, 'flow'],
-        [/html|css|javascript|\bdom\b|responsive|web|client|server/, 'osi'],
-        [/cloud|container|\bapi\b|microservice/, 'osi']
+        [/\ber\b\s+diagram|entity relationship|normalis|normaliz|database|\bsql\b|\brdbms\b|\bbcnf\b|mysql/, 'erSchema'],
+        [/\bprocess\b.*schedul|cpu\s+schedul|deadlock|semaphore|paging|segment|operating system|thrash|concurren|multilevel\s+queue/, 'processStates'],
+        [/\bosi\b|\btcp\b|\budp\b|ipv4|ipv6|network\s+layer|computer\s+network|routing|subnet|firewall|web\s+server/, 'osi'],
+        [/\blinked\s+lists?\b|\bstacks?\b|\bqueues?\b|\bdeque\b|\bbinary\s+tree|\bgraph\s+traversal|\bbfs\b|\bdfs\b|\bsorting\b|\bsearching\b|\bheap\b/, 'linkedList'],
+        [/\bperceptron\b|\bneural\b|gradient descent|backprop|deep learning|activation function|\bcnn\b|\brnn\b|\blstm\b/, 'neuralNet'],
+        [/requirement|\bsdlc\b|agile|scrum|\buml\b|\bcocomo\b|design pattern|flowchart/, 'flow']
       ],
       ai: [
-        [/perceptron|neural|gradient|backprop|deep|activation|cnn|rnn|lstm|transformer|attention|embedding/, 'neuralNet'],
-        [/classif|regress|cluster|train|overfit|regular|metric|precision|recall|\broc\b|\bauc\b|cross valid/, 'neuralNet'],
-        [/hadoop|mapreduce|spark|nosql|big data|stream|cloud/, 'osi'],
-        [/\bnlp\b|token|text|language/, 'neuralNet']
+        [/\bperceptron\b|\bneural\b|gradient descent|backprop|deep learning|activation function|\bcnn\b|\brnn\b|\blstm\b|transformer|attention|embedding/, 'neuralNet'],
+        [/hadoop|mapreduce|spark|nosql|big data|\bosi\b/, 'osi']
       ],
       ec: [
-        [/half wave|half-wave/, 'rectifierHW'],
-        [/full[- ]?wave|bridge\s+rectif|\brectifier\b/, 'rectifierFW'],
-        [/\binduction motor\b/, 'inductionMotor'],
-        [/\bdc motor\b|\bdc machine\b|\bdc generator\b/, 'dcMotor'],
-        [/kirchhoff|\bkcl\b|\bkvl\b|mesh|nodal|network/, 'series'],
-        [/thevenin|norton|superposition|reciprocity/, 'series'],
-        [/number system|binary|octal|hex|boolean|k map|logic gate|flip flop|adder|register|counter/, 'gates'],
-        [/8085|8086|8051|microprocessor|microcontroller|architecture|instruction|addressing/, 'computerBlock'],
-        [/semiconductor|intrinsic|extrinsic|\bpn\b|junction|zener|diode/, 'diodeCurve'],
-        [/common emitter|common base|common collector|\bbjt\b|voltage divider bias|ce amp|q.?point|load line/, 'bjtCE'],
-        [/op ?amp|operational|\bopamp\b/, 'opampInv'],
-        [/sensor|transducer|thermistor|thermocouple|strain gauge/, 'divider'],
-        [/logic|gate|flip flop|counter|register|adder|multiplex|encoder/, 'gates'],
-        [/\brlc\b|resonance|resonant|tuned circuit/, 'rlc']
+        [/\bhalf[- ]?wave\b.*\brectif\w*|\brectif\w*.*\bhalf[- ]?wave\b/, 'rectifierHW'],
+        [/\bfull[- ]?wave\b.*\brectif\w*|\bbridge\s+rectif\w*|\bcontrolled\s+rectif\w*.*\bfull\b|\brectif\w*\s+comparison\b/, 'rectifierFW'],
+        [/\b555\b|\bic\s*555\b|\bastable\b|\bmonostable\b/, 'timer555'],
+        [/\binduction\s+motor\b|\btorque[- ]?slip\b|\bsquirrel\s+cage\b/, 'inductionMotor'],
+        [/\bdc\s+motor\b|\bdc\s+generator\b|\bdc\s+machine\b|\bback\s+emf\b/, 'dcMotor'],
+        [/\bthree[- ]?phase\s+(?:system|power|load|measurement)\b|\bstar[- ]?(?:to[- ]?)?delta\b|\bwye[- ]?delta\b|\by[- ]?delta\b|\bpower\s+triangle\b/, 'threePhase'],
+        [/^(?!.*(?:coupling|small[- ]?signal|h[- ]?param)).*(?:\btransformers?\b|\bturns\s+ratio\b)/, 'xformer'],
+        [/\bseries\s+resonance\b|\bparallel\s+resonance\b|\brlc\b.*(?:series|parallel|resonan)/, 'rlc'],
+        [/\b(?:rc|r[- ]?c)\b.*(?:transient|charging|discharging|time\s+constant|step)|\btime\s+constant\b/, 'rc'],
+        [/\bvoltage\s+divider\b|\bpotential\s+divider\b|\bpotentiometer\b/, 'divider'],
+        [/\bkirchhoff|\bkcl\b|\bkvl\b|\bmesh\s+(?:current\s+)?analysis\b|\bnodal\s+analysis\b|\bnode\s+voltage\s+analysis\b|\bthevenin\b|\bnorton\b|\bsuperposition\b|\breciprocity\b|\bohm'?s?\s+law\b/, 'series'],
+        [/\b8085\b|\b8086\b|\b8051\b|\bmicroprocessor\b|\bmicrocontroller\b/, 'computerBlock'],
+        [/\bnumber\s+system|\bbinary\s+arithmetic|\bbinary\s+codes|\bboolean\s+algebra|\blogic\s+gates?\b|\buniversal\s+gates?\b|\bk[- ]?map\b|\bhalf\s+adder\b|\bfull\s+adder\b|\bflip[- ]?flops?\b|\blatches\b|\bshift\s+registers?\b|\bripple\s+counter\b|\bsynchronous\s+counter\b|\bmultiplexers?\b|\bdemultiplexers?\b|\bencoders?\b|\bdecoders?\b/, 'gates'],
+        [/\bcommon[- ]?emitter\b|\bce\s+amp\w*|\bq[- ]?point\b|\bload\s+line\b|\bbjt\b.*\b(?:construction|bias|symbol|type|working)\b/, 'bjtCE'],
+        [/\bzener\b|\bpn\s+junction\b|\bdiode\s+(?:charact|v[- ]?i|specif)|\bclipp\w*|\bclamp\w*|\benergy\s+band\s+diagrams?\b|\b(?:intrinsic|extrinsic)\s+semiconductor/, 'diodeCurve']
       ],
       phy: [
-        [/projectile|motion|velocity|acceleration|kinematic/, 'projectile'],
-        [/wave|oscillat|resonance|frequency|standing/, 'rlc'],
-        [/electric|magnetic|charge|field|flux|induction/, 'series'],
-        [/circuit|current|resistance|ohm|kirchhoff/, 'series'],
-        [/semiconductor|diode|junction|transistor/, 'diodeCurve'],
-        [/thermodynamic|heat|entropy|engine/, 'vcCycle']
+        [/projectile|trajectory|equations\s+of\s+motion|inclined\s+surface/, 'projectile'],
+        [/\b(?:series|parallel)\s+resonance\b|\brlc\b/, 'rlc'],
+        [/\bohm'?s?\s+law\b|\bkirchhoff/, 'series'],
+        [/\bpn\s+junction\b|\bzener\b|\bdiode\s+characteristic\b/, 'diodeCurve'],
+        [/\blaws?\s+of\s+thermodynamics\b|\bcarnot\b|\brefrigerat/, 'vcCycle']
       ],
       chem: [],
       maths: [],
       hum: []
     };
+    // Guard branch-specific false positives even if keywords overlap
+    if (bk === 'ec' && /\b(?:semiconductor\s+memor\w*|sram|dram|ep?rom|eeprom|laser\s+diode|gunn\s+diode|impatt|fdm|tdm|wdm|ale\b|ad0|74ls|assembly\s+program|boolean\s*\(bit\)|branching\s+instruction|pass\s+transistor|nmos\s+inverter|q[- ]?meter|spectrum\s+analyzer|gsm|cellular|pld|pla|fpga|arduino)\b/.test(n)) {
+      if (!/\b(?:8085|8086|8051|logic\s+gate|full\s+adder|half\s+adder|flip[- ]?flop|k[- ]?map)\b/.test(n)) return null;
+      if (/\b(?:ale\b|ad0|74ls|assembly\s+program|boolean\s*\(bit\)|branching\s+instruction)\b/.test(n)) return null;
+    }
+    if (bk === 'ee' && /\b(?:ev\s+charg\w*|fast\s+charg\w*|battery\s+charg\w*|armature\s+winding|lap\s*&\s*wave|damper\s+winding|winding\s+factor|commutation\s+technique|alternator|parallel\s+operation\s+of\s+(?:generators|alternators)|capacitors\s+in\s+series|filters\s*[—-]\s*capacitor|timers\s*&\s*counters)\b/.test(n)) return null;
+    if (bk === 'ee' && /\bvoltage[- ]?divider\s+bias\b/.test(n)) {
+      return SC.bjtCE ? { svg: SC.bjtCE({}).svg, kind: 'bjtCE' } : null;
+    }
+    if ((bk === 'cs' || bk === 'ai') && /\b(?:key\s+management|digital\s+signature)\b/.test(n)) return null;
+    if (bk === 'ec' && /\b(?:key\s+management|digital\s+signature)\b/.test(n)) return null;
+    if (bk === 'cs' && /\b(?:mlp|backprop|cnn|rnn|lstm)\b/.test(n)) {
+      return SC.neuralNet ? { svg: SC.neuralNet({}).svg, kind: 'neuralNet' } : null;
+    }
+    if (/\b(?:simple\s+harmonic|\bshm\b|solar\s+heater|wind\s+mill|bimetallic|photoelectric|megger|earth\s+resistance|cro\s+measurement|transmission\s+voltage|overcurrent|fault\s+current|induction\s+heating|current\s+collection|ac\s+voltage\s+controller|half[- ]?wave\s+dipole)\b/.test(tRaw)) return null;
 
-    const rules = RULES[bk] || RULES.ee;
+    const rules = bk === 'auto' ? RULES.ec.concat(RULES.ee) : (RULES[bk] || RULES.ee);
     for (let i = 0; i < rules.length; i++) {
       if (has(rules[i][0]) && SC[rules[i][1]]) return { svg: SC[rules[i][1]]({}).svg, kind: rules[i][1] };
     }
@@ -2907,6 +2928,7 @@ window.v18Coverage = function(rows){
   }
 
   window.V20_pickSchem = pickSchem;
+  window.V20_isExcludedTopology = isExcludedTopology;
   window.V20_branchKey = function (sid) {
     if (/^ts_auto_/i.test(String(sid || ''))) return 'auto';
     try { return branchKey(sid); } catch (_) { return 'ee'; }
@@ -4283,21 +4305,16 @@ window.V20_KNOW_COUNT=function(){var n=0;for(var s in window.V20_KNOW)n+=Object.
 
   function pickKind(ctx) {
     if (isNon3dContext(ctx)) return null;
-    /* targeted corrections that must beat the general matcher */
+    /* Single source of truth: delegate directly to V20_pickSchem so V20 schematics
+       and V21 interactive simulation boards can never disagree or fall through to a
+       looser duplicate keyword table (e.g. instrumentation amp -> opampInv, Kelvin
+       bridge -> rectifierFW, op-amp analog adder -> gates, EV charging -> rc). */
     const t0 = ' ' + String(ctx.title || '').toLowerCase().replace(/[^a-z0-9 \-]+/g, ' ') + ' ';
+    let bk = 'ee';
+    try { if (window.V20_branchKey) bk = window.V20_branchKey(ctx.sid); } catch (_) {}
+    if (typeof window.V20_isExcludedTopology === 'function' && window.V20_isExcludedTopology(t0, bk)) return null;
     if (/\b(?:rc\s+)?(?:low[- ]?pass|high[- ]?pass|band[- ]?pass|band[- ]?stop|notch)\s+filter\b/.test(t0)) return null;
-    if (/\b(?:wheatstone|maxwell\s+bridge|hay\s+bridge|schering|wien\s+bridge)\b/.test(t0)) return null;
-    if (/\b(?:waveguides?|optical\s+fib(?:er|re)s?|why\s+modulation|am\s+modulation|fm\s+modulation|pm\s+modulation|amplitude\s+modulation|frequency\s+modulation|digital\s+modulation|ask|fsk|bpsk|qpsk|fourier|laplace)\b/.test(t0)) return null;
-    if (/\b(?:sigma[- ]?delta|delta[- ]?sigma|\badc\b|\bdac\b|\bpll\b|phase[- ]?locked|\bpid\b|\buart\b|\bspi\b|\bi2c\b|can\s+bus|rs[- ]?232|modbus|buck|boost|flyback|chopper|colpitts|hartley|wien|phase[- ]?shift\s+oscillator|sallen[- ]?key|schmitt|comparator|logarithmic|log\s+amp|antilog|differential\s+amp|instrumentation\s+amp)\b/.test(t0)) return null;
-    if (/\b(?:scr|thyristor|triac|diac|ujt|gto|lascr|mosfet|jfet|cmos|igbt|finfet)\b/.test(t0)) return null;
-    if (/\b(?:three[- ]?phase|3[- ]?phase)\b/.test(t0) && !/rectif|bridge\s+rectif/.test(t0)) return { kind: 'threePhase', sch: null };
-    if (/\b(?:three[- ]?phase|3[- ]?phase)\b/.test(t0) && /rectif|bridge\s+rectif/.test(t0)) return { kind: 'rectifierFW', sch: null };
-    if (/half wave|half-wave/.test(t0) && /rectif/.test(t0)) return { kind: 'rectifierHW', sch: null };
-    if (/zener|avalanche|pn junction|depletion|barrier potential|knee voltage|diode characteristic|ideal diode|clipping|clamping/.test(t0) &&
-        !/rectif|bridge\s+rectif|converter/.test(t0)) return { kind: 'diodeCurve', sch: null };
-    if (/bias|biasing|operating point|load line/.test(t0) && /transistor|bjt/.test(t0) && !/rectif/.test(t0)) return { kind: 'bjtCE', sch: null };
-    if (/resonan|tuned|bandwidth|q factor|selectivity/.test(t0) && !/filter order/.test(t0)) return { kind: 'rlc', sch: null };
-
+    if (/\b(?:waveguides?|optical\s+fib(?:er|re)s?|why\s+modulation|fourier|laplace)\b/.test(t0)) return null;
     try {
       if (typeof window.V20_pickSchem === 'function') {
         const k = window.V20_pickSchem(ctx);
@@ -4305,63 +4322,6 @@ window.V20_KNOW_COUNT=function(){var n=0;for(var s in window.V20_KNOW)n+=Object.
         if (k && k.kind && V[k.kind]) return { kind: k.kind, sch: null };
       }
     } catch (_) {}
-
-    /* Fallback, branch-scoped so a CS topic never gets a rectifier:
-       match the title against the boards that branch actually uses. */
-    const n = ' ' + String(ctx.title || '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ') + ' ';
-    const has = function (re) { return re.test(n); };
-    let bk = 'ee';
-    try { if (window.V20_branchKey) bk = window.V20_branchKey(ctx.sid); } catch (_) {}
-    const R = {
-      ee: [[/non invert|follower/, 'opampNon'], [/op ?amp|operational|inverting|integrator|differentiator|comparator|summing/, 'opampInv'],
-           [/half wave/, 'rectifierHW'], [/rectifier|bridge/, 'rectifierFW'],
-           [/astable|monostable|555|timer/, 'timer555'], [/common emitter|common base|common collector|\bbjt\b|voltage divider bias|ce amp/, 'bjtCE'],
-           [/zener|pn junction|diode/, 'diodeCurve'], [/\bthree[- ]?phase\b|\bstar[- ]?(?:to[- ]?)?delta\b|\bwye[- ]?delta\b|\by[- ]?delta\b|\b3[- ]?phase\b/, 'threePhase'],
-           [/transformer|winding|turns ratio|emf equation/, 'xformer'], [/induction motor|slip|rotor/, 'inductionMotor'],
-           [/dc motor|dc machine|dc generator|armature|back emf/, 'dcMotor'], [/resonance|resonant|rlc|q factor|bandwidth|selectivity|tuning/, 'rlc'],
-           [/divider|potentiometer/, 'divider'], [/parallel/, 'parallel'], [/transient|time constant|charging|discharging/, 'rc'],
-           [/inductor|self induct|mutual induct/, 'rl'], [/series|resistance|ohm|current|voltage/, 'series']],
-      ec: [[/three phase/, 'threePhase'],
-           [/half wave/, 'rectifierHW'],
-           [/astable|monostable|555|timer/, 'timer555'],
-           [/transformer|winding|turns ratio|emf equation/, 'xformer'],
-           [/non invert|voltage follower/, 'opampNon'],
-           [/resonance|resonant|rlc|q factor|bandwidth|selectivity|tuning/, 'rlc'],
-           [/rc charging|rc discharging|time constant|rc transient/, 'rc'],
-           [/rectifier|diode|semiconductor|junction|zener/, 'diodeCurve'],
-           [/number system|binary|boolean|logic gate|flip flop|adder|register|counter|k map/, 'gates'],
-           [/8085|8086|8051|microprocessor|microcontroller|architecture|instruction/, 'computerBlock'],
-           [/oscillator|tuned amplifier/, 'rlc'],
-           [/dc motor|dc machine|dc generator|armature|back emf/, 'dcMotor'],
-           [/induction motor|slip|rotor/, 'inductionMotor'],
-           [/common emitter|common base|common collector|\bbjt\b|voltage divider bias|ce amp/, 'bjtCE'],
-           [/op ?amp|operational|instrumentation/, 'opampInv'],
-           [/sensor|transducer|thermistor|thermocouple|strain gauge/, 'divider'],
-           [/kirchhoff|kcl|kvl|mesh|nodal|network/, 'series']],
-      me: [[/four stroke|otto|diesel|ic engine|combustion/, 'fourStroke'], [/refriger|vapour compression|cop|rac/, 'vcCycle'],
-           [/beam|sfd|bmd|shear force|bending moment|deflection/, 'beam'], [/truss|joint|framework|stress|strain|hooke/, 'truss'],
-           [/gear|train|velocity ratio/, 'gear'], [/projectile|trajectory/, 'projectile'],
-           [/centroid|moment of inertia/, 'beam'], [/friction|inclined|ladder|wedge/, 'truss'],
-           [/weld|forg|cast|machin|lathe|milling|drill|cnc|cad/, 'flow'], [/boiler|turbine|steam|rankine|nozzle/, 'vcCycle']],
-      ce: [[/soil|void ratio|porosity|compaction|consolidation|permeability|bearing capacity|atterberg/, 'soilPhase'],
-           [/survey|bearing|traverse|levelling|theodolite|total station|contour|tacheometry/, 'survey'],
-           [/beam|truss|shear|bending|deflection|column|slenderness|buckling/, 'beam'],
-           [/rcc|reinforced|concrete|cement|aggregate|slump|workability|curing|mortar/, 'rccSection'],
-           [/irrigation|canal|weir|dam|spillway|hydrograph|catchment|flood|water supply|sewage|sewer|pavement|bitumen|road|traffic|highway|railway|project|planning|scheduling|tender|contract|estimate|valuation|depreciation/, 'flow']],
-      cs: [[/\ber\b|entity relationship|e-r diagram|normalis|normaliz|database|sql|rdbms|bcnf/, 'erSchema'],
-           [/\bprocess\b|cpu schedul|deadlock|semaphore|paging|segment|operating system|thrash|concurren/, 'processStates'],
-           [/\bosi\b|\btcp\b|\budp\b|\bip\b|ipv4|ipv6|protocol|routing|subnet|computer network/, 'osi'],
-           [/linked list|stack|queue|pointer|binary tree|graph traversal|bfs|dfs|sorting|searching|algorithm|inheritance|polymorph|encapsul/, 'linkedList'],
-           [/neural|perceptron|gradient descent|backprop|deep learning|activation function|\bcnn\b|\brnn\b|\blstm\b/, 'neuralNet'],
-           [/requirement|sdlc|agile|scrum|uml|cocomo|design pattern|flowchart/, 'flow']],
-      ai: [[/perceptron|neural|gradient descent|backprop|deep learning|activation function|\bcnn\b|\brnn\b|\blstm\b|transformer|attention|embedding/, 'neuralNet'],
-           [/hadoop|mapreduce|spark|nosql|big data|\bosi\b/, 'osi']],
-      ec2: [], phy: [], chem: [], maths: [], hum: []
-    };
-    const rules = R[bk] || R.ee;
-    for (let i = 0; i < rules.length; i++) {
-      if (has(rules[i][0]) && V[rules[i][1]]) return { kind: rules[i][1], sch: null };
-    }
     return null;
   }
 

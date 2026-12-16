@@ -230,8 +230,7 @@
     position: sticky;
     top: 0;
     z-index: 30;
-    background: color-mix(in srgb, var(--surface) 88%, transparent);
-    backdrop-filter: blur(10px);
+    background: var(--surface);
     border-bottom: 1px solid var(--border);
     padding: 12px 24px;
     display: flex;
@@ -1750,7 +1749,7 @@
 
 
 /* ===== TURN 4 UPGRADE: ALL-YEARS, ALL-BRANCHES, CIRCULARS, PAPERS, VISUAL MATH, DUAL AI ===== */
-.t4-ctx-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 16px;background:linear-gradient(90deg,var(--card) 0%,var(--bg-soft,rgba(99,102,241,.06)) 100%);border-bottom:1px solid var(--border);font-size:.8rem;position:sticky;top:0;z-index:35}
+.t4-ctx-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 16px;background:linear-gradient(90deg,var(--card) 0%,var(--bg-soft,rgba(99,102,241,.06)) 100%);border-bottom:1px solid var(--border);font-size:.8rem;position:relative;z-index:20}
 .t4-ctx-group{display:flex;align-items:center;gap:5px}
 .t4-ctx-label{font-weight:700;font-size:.7rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
 .t4-select{background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:4px 8px;font-size:.78rem;font-weight:600;cursor:pointer;max-width:210px}
@@ -3853,6 +3852,8 @@ body.ts-simple-mode #miniTimerPill,
 body.ts-simple-mode #btnExportProgress,
 body.ts-simple-mode #btnBackup,
 body.ts-simple-mode #btnOpenTopicStudio,
+body.ts-simple-mode #v13AiPill,
+body.ts-simple-mode #v13SimplePill,
 body.ts-simple-mode #t4CtxBar,
 body.ts-simple-mode #t4GlobalBanner,
 body.ts-simple-mode #aiFabBtn,
@@ -4601,4 +4602,83 @@ body.ts-simple-mode .content {
 .ts-learned-del:hover {
   background: rgba(248, 113, 113, 0.15);
 }
+
+/* Sticky topbar clearance & responsive horizontal-strip protection */
+html { scroll-padding-top: 76px; }
+.ts-step, .ts-res-head, .tab-panel { scroll-margin-top: 76px; }
+body.ts-simple-mode .topbar {
+  flex-wrap: nowrap;
+  overflow-x: clip;
+  gap: 10px;
+}
+body.ts-simple-mode .topbar-left,
+body.ts-simple-mode .topbar-actions {
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+@media (max-width: 768px) {
+  body.ts-simple-mode { padding-bottom: 0 !important; }
+  body.ts-simple-mode .topbar { padding: 10px 14px; }
+}
+
+/* Honest Topic Classification & Diagram Validation Notices */
+.ts-class-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, #f59e0b 45%, var(--border, rgba(148,163,184,.3)));
+  background: color-mix(in srgb, #f59e0b 10%, var(--surface, #fff));
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text, #0f172a);
+}
+.ts-class-bar.is-family {
+  border-color: color-mix(in srgb, #3b82f6 42%, var(--border, rgba(148,163,184,.3)));
+  background: color-mix(in srgb, #3b82f6 9%, var(--surface, #fff));
+}
+.ts-class-bar.is-concept {
+  border-color: color-mix(in srgb, #8b5cf6 42%, var(--border, rgba(148,163,184,.3)));
+  background: color-mix(in srgb, #8b5cf6 9%, var(--surface, #fff));
+}
+.ts-class-hd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+}
+.ts-class-tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  background: rgba(245, 158, 11, 0.2);
+  color: #b45309;
+}
+[data-theme="dark"] .ts-class-tag { color: #fcd34d; }
+.ts-class-bar.is-family .ts-class-tag { background: rgba(59, 130, 246, 0.18); color: #1d4ed8; }
+[data-theme="dark"] .ts-class-bar.is-family .ts-class-tag { color: #93c5fd; }
+.ts-class-bar.is-concept .ts-class-tag { background: rgba(139, 92, 246, 0.18); color: #6d28d9; }
+[data-theme="dark"] .ts-class-bar.is-concept .ts-class-tag { color: #c4b5fd; }
+.ts-fig-badge.is-concept {
+  background: #475569;
+  color: #f8fafc;
+}
+.ts-fig-note {
+  margin-top: 6px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--text-2, #475569);
+  font-style: italic;
+}
+.ts-3d-scope-note.concept {
+  border-color: color-mix(in srgb, #8b5cf6 40%, var(--border, rgba(148,163,184,.3)));
+  background: color-mix(in srgb, #8b5cf6 8%, var(--surface, #fff));
+}
+
 

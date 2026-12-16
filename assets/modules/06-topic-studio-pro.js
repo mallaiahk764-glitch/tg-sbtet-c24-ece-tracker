@@ -404,12 +404,17 @@
 
   function detectCalculator(q) {
     const s = String(q || '').toLowerCase();
-    if (/\b(?:sigma[- ]?delta|delta[- ]?sigma|three[- ]?phase|3[- ]?phase|star[- ]?delta|wye[- ]?delta|pll|pid|uart|spi|i2c|radar|antenna|waveguide|optical fib|fiber optic|modulation)\b/.test(s)) return '';
+    if (/\b(?:sigma[- ]?delta|delta[- ]?sigma|three[- ]?phase|3[- ]?phase|star[- ]?delta|wye[- ]?delta|pll|pid|uart|spi|i2c|radar|antenna|waveguide|optical\s+fib\w*|fiber\s+optic\w*|modulat\w*|precision\s+rectif\w*)\b/.test(s)) return '';
     if (/\b(?:scr|silicon controlled rectifier|thyristor|triac|diac|ujt|gto|lascr)\b/.test(s) && !/\b(?:half[- ]?wave rectifier|full[- ]?wave rectifier|bridge rectifier)\b/.test(s)) return '';
-    if (/\b(?:half[- ]?wave|full[- ]?wave|bridge)\s+rectif|\brectifier\b/.test(s)) return 'rectifier';
-    if (/\b(?:rc\s+(?:low|high|band)[- ]?pass|rc\s+filter|rc\s+time\s+constant|rc\s+transient|time\s+constant|cutoff\s+frequency|low[- ]?pass\s+filter|high[- ]?pass\s+filter)\b/.test(s)) return 'rc';
-    if (/\b(?:schmitt|comparator|log(?:arithmic)?\s*amp|antilog(?:arithmic)?\s*amp|differential\s*amp|instrumentation\s*amp)\b/.test(s)) return '';
-    if (/\b(?:op[- ]?amp|inverting\s+amp|non[- ]?inverting\s+amp|ic\s*741|lm741)\b/.test(s)) return 'opamp';
+    if (/\b(?:half[- ]?wave|full[- ]?wave|bridge)\s+rectif\w*|\brectifier\b/.test(s)) return 'rectifier';
+    if (/\b(?:sallen[- ]?key|butterworth|chebyshev|active\s+filter|2nd[- ]?order|second[- ]?order|band[- ]?pass|band[- ]?stop|notch)\b/.test(s)) return '';
+    if (/\b(?:rc\s+(?:low|high)[- ]?pass|rc\s+filter|rc\s+time\s+constant|rc\s+transient|time\s+constant|cutoff\s+frequency|low[- ]?pass\s+filter|high[- ]?pass\s+filter)\b/.test(s)) return 'rc';
+    if (/\b(?:schmitt|comparator|log(?:arithmic)?\s*amp\w*|antilog(?:arithmic)?\s*amp\w*|differential\s*amp\w*|difference\s*amp\w*|instrumentation\s*amp\w*|subtractor|summing|adder|integrator|differentiator|voltage\s+follower|buffer|peak\s+detector|sample\s+and\s+hold|w[ie]{2}n|phase[- ]?shift|oscillat\w*)\b/.test(s)) return '';
+    if (/\b(?:inverting\s+amp\w*|non[- ]?inverting\s+amp\w*|ic\s*741|lm741)\b/.test(s) || (/\bop[- ]?amp\b/.test(s) && !/\b(?:filter|oscillat\w*|multivibrat\w*)\b/.test(s))) {
+      // Bare "Op-Amp" or "Op-Amp Inverting/Non-Inverting/IC 741" only
+      if (/\b(?:inverting|non[- ]?inverting|ic\s*741|lm741)\b/.test(s) || /^\s*op[- ]?amp\s*(?:gain|amplifier)?\s*$/.test(s)) return 'opamp';
+      return '';
+    }
     if (/\bcarnot|heat engine\b/.test(s)) return 'carnot';
     if (/\bvoltage divider|potential divider\b/.test(s)) return 'divider';
     if (/\b(?:color code|colour code|4[- ]?band|resistor colou?r)\b/.test(s)) return 'resistor';
@@ -579,10 +584,11 @@
   /* ---------------- 5. Interactive 2D Live SVG Waveforms & Mohr's Circle ---------------- */
   function detectLiveWave(q) {
     const s = String(q || '').toLowerCase();
-    if (/\b(?:fm\s+modulat\w*|frequency\s+modulat\w*|pm\s+modulat\w*|phase\s+modulat\w*|ask|fsk|bpsk|qpsk|qam|pcm|pwm|sigma[- ]?delta|delta[- ]?sigma)\b/.test(s)) return '';
+    if (/\b(?:fm\s+modulat\w*|frequency\s+modulat\w*|pm\s+modulat\w*|phase\s+modulat\w*|ask|fsk|bpsk|qpsk|qam|pcm|pwm|sigma[- ]?delta|delta[- ]?sigma|precision\s+rectif\w*)\b/.test(s)) return '';
     if (/\b(?:scr|silicon controlled rectifier|thyristor|triac|diac|ujt|gto|lascr)\b/.test(s) && !/\b(?:half[- ]?wave rectifier|full[- ]?wave rectifier|bridge rectifier)\b/.test(s)) return '';
-    if (/\b(?:half[- ]?wave|full[- ]?wave|bridge)\s+rectif|\brectifier\b/.test(s)) return 'rectifier';
-    if (/\b(?:rc\s+(?:low|high|band)[- ]?pass|rc\s+filter|rc\s+time\s+constant|rc\s+transient|time\s+constant|rc\s+step|rc\s+charg)\b/.test(s)) return 'rc';
+    if (/\b(?:half[- ]?wave|full[- ]?wave|bridge)\s+rectif\w*|\brectifier\b/.test(s)) return 'rectifier';
+    if (/\b(?:sallen[- ]?key|butterworth|chebyshev|active\s+filter|2nd[- ]?order|second[- ]?order|band[- ]?pass|band[- ]?stop|notch)\b/.test(s)) return '';
+    if (/\b(?:rc\s+(?:low|high)[- ]?pass|rc\s+filter|rc\s+time\s+constant|rc\s+transient|time\s+constant|rc\s+step|rc\s+charg\w*)\b/.test(s)) return 'rc';
     if (/\b(?:am\s+modulat\w*|amplitude\s+modulat\w*|am\s+envelope|am\s+wave\w*|am\s+detector|dsb[- ]?sc|ssb)\b/.test(s)) return 'am';
     if (/\bmohr\b/.test(s)) return 'mohr';
     return '';
@@ -927,9 +933,9 @@
       if (head && head.nextSibling) shell.insertBefore(tmp.firstChild, head.nextSibling);
     }
 
-    // Interactive parameter calculator inside Step 2 (strictly matched to user query!)
+    // Interactive parameter calculator inside Step 2 (strictly matched to user query — never blindly inherited from a mismatched fallback title)
     const steps = shell.querySelectorAll('.ts-step');
-    const calcKind = detectCalculator(query) || (cmp ? '' : detectCalculator(resTitle));
+    const calcKind = detectCalculator(query);
     if (steps[1] && calcKind && !steps[1].querySelector('.ts-calc')) {
       const tmp = document.createElement('div');
       tmp.innerHTML = buildCalculatorHtml(calcKind);
@@ -937,8 +943,8 @@
       W.tsCalcUpdate(calcKind);
     }
 
-    // Interactive 2D live SVG waveform inside Step 3 (strictly matched to user query!)
-    const waveKind = detectLiveWave(query) || (cmp ? '' : detectLiveWave(resTitle));
+    // Interactive 2D live SVG waveform inside Step 3 (strictly matched to user query)
+    const waveKind = detectLiveWave(query);
     if (steps[2] && waveKind && !steps[2].querySelector('.ts-wave-lab')) {
       const tmp = document.createElement('div');
       tmp.innerHTML = buildLiveWaveHtml(waveKind);
