@@ -8017,21 +8017,21 @@ ${sec.formula}`
       trick: '2×2 Inverse shortcut: SWAP main diagonal (a↔d), NEGATE off-diagonal (−b, −c), divide by (ad−bc). NEVER forget transpose for 3×3 adjoint!'
     },
     {
-      rx: /\btrig|allied|compound\s*angle|multiple\s*angle|sine\s*rule|cosine\s*rule/i,
+      rx: /\btrigonometr(?:y|ic)\b|\ballied\s*angle|\bcompound\s*angle|\bmultiple\s*angle|\bsine\s*rule|\bcosine\s*rule/i,
       analogy: 'Think of a Ferris wheel spinning around a circle of radius 1. As your seat rotates through angle θ, your height above the center is sin θ and your horizontal distance from the center is cos θ. Every wave in AC electricity, radio, and sound is literally the shadow of that steady rotation!',
       ascii: '         Q2 (90°–180°)  │  Q1 (0°–90°)\n           S: sin +     │    A: All +\n       ─────────────────┼─────────────────\n           T: tan +     │    C: cos +\n         Q3 (180°–270°) │  Q4 (270°–360°)',
       parts: ['Horizontal axis (180°, 360°): Function name stays unchanged (sin → sin).', 'Vertical axis (90°, 270°): Function flips to its co-function (sin ↔ cos, tan ↔ cot).', 'Quadrant Sign: Always taken from the ORIGINAL trig function before converting.'],
       trick: 'ASTC = "All Silver Tea Cups" (Q1→Q2→Q3→Q4). Triple angles: sin 3A = 34 (3sin−4sin³), cos 3A = 43 (4cos³−3cos)!'
     },
     {
-      rx: /\blimit|derivative|differentiat|maxima|minima|tangent/i,
+      rx: /\blimit(?:s)?\b|\bderivative(?:s)?\b|\bdifferentiat(?:ion|ing|e)\b|\bmaxima\b|\bminima\b|\btangent\b/i,
       analogy: 'Your bike trip average speed (total km ÷ total hours) is a secant slope. Your speedometer needle at one exact instant is the derivative dy/dx — the limit as the time window shrinks to zero! At the exact crest of a hill (maximum) or bottom of a valley (minimum), the road is momentarily flat (dy/dx = 0).',
       ascii: '  Hilltop (MAX):  f′(c) = 0,  f″(c) < 0  (curve bends DOWN  ∩)\n  Valley  (MIN):  f′(c) = 0,  f″(c) > 0  (curve bends UP    ∪)',
       parts: ['f′(x) = dy/dx: Instantaneous slope of the tangent line at point x.', 'Stationary Point (f′=0): Flat point where slope stops rising or falling.', 'Second Derivative f″(x): Measures curvature (concavity) distinguishing peaks from valleys.'],
       trick: 'Quotient rule song: "Low d-High minus High d-Low, square the bottom and away we go!" Every "co-" derivative (cos, cot, csc) gets a MINUS sign.'
     },
     {
-      rx: /\bintegrat|simpson|trapezoidal|definite\s*integral|bernoulli|wallis/i,
+      rx: /\bintegrat(?:ion|ing|e|es)\b|\bsimpson\b|\btrapezoidal\b|\bdefinite\s*integral|\bbernoulli\b|\bwallis\b/i,
       analogy: 'If differentiation zooms in to inspect the slope at a point, integration zooms out to add up millions of paper-thin vertical slices to recover the total accumulated area, distance, charge, or energy under a curve.',
       ascii: '  y│    ╭───╮\n   │   ╱┃┃┃┃┃╲   Sum of thin slices (width dx, height y) = ∫ y dx\n   └──┴─┴─┴─┴─┴──► x   (a = lower limit, b = upper limit)',
       parts: ['Integrand f(x): Height of each thin slice at position x.', 'Differential dx: Infinitesimal horizontal slice width and integration variable.', 'Constant +C (indefinite): Accounts for any vertical shift whose derivative is zero.'],
@@ -8150,7 +8150,7 @@ ${sec.formula}`
       trick: 'NPN arrow = "Not Pointing iN". Remember: β = α/(1−α), α = β/(1+β). Active = EB fwd + CB rev (Amp!); Both rev = Cutoff (OFF); Both fwd = Sat (ON).'
     },
     {
-      rx: /\bfeedback|oscillator|barkhausen|wien|hartley|colpitts|power\s*amp|class\s*[ab]/i,
+      rx: /\b(?:feedback|oscillator|barkhausen|hartley|colpitts|power\s*amp|class\s*[ab])\b|\bwien\s*bridge\s*osc/i,
       analogy: 'Negative feedback is like cruise control in a car — if going uphill slows you down, it adds gas automatically to hold speed rock-steady (stabilizing gain & slashing distortion!). Positive feedback is like holding a microphone right up to its own speaker — a tiny whisper loops around, grows louder, and turns into a continuous ringing tone (an oscillator!).',
       ascii: '  In (+) ──►(Σ)──► [ Amp A ] ──┬──► Out      Negative: A_f = A / (1 + Aβ)\n             ▲                 │             Oscillator (Barkhausen):\n             └───[ Beta β ]◄───┘             |A·β| = 1  AND  Phase = 0°/360°',
       parts: ['Forward Amplifier (A): Provides open-loop signal gain.', 'Feedback Network (β): Samples output voltage or current and returns fraction β to input.', 'Summing Node (Σ): Subtracts in negative feedback (stable amp) or adds in positive feedback (oscillator).'],
@@ -8185,7 +8185,14 @@ ${sec.formula}`
       trick: 'Nyquist: f_s ≥ 2 f_m (or aliasing happens!). Carson FM BW = 2(Δf + f_m). Standard IF: AM = 455 kHz, FM = 10.7 MHz!'
     },
     {
-      rx: /\b8085|8051|microprocessor|microcontroller|arduino|embedded|uart|lcd|stepper/i,
+      rx: /\b(?:dc\s*motor|induction\s*motor|ac\s*motor|h.?bridge|l293d|servo(?:\s*motor)?|stepper(?:\s*motor)?|bldc|squirrel\s*cage|shunt\s*motor|commutator)\b/i,
+      analogy: 'A DC motor works like a revolving door driven by magnets: electric current flowing through copper coils feels a sideways Lorentz push (F = B·I·L) that spins the shaft. An H-bridge (like L293D) acts like four flip-switches reversing battery polarity on command — spinning the motor forward, backward, or braking instantly!',
+      ascii: '  +V ──┬──[S1]──┐     ┌──[S3]──┬── +V\n       │        ├──(M)──┤        │    S1+S4 ON ⇒ Forward ↻\n  GND ─┴──[S2]──┘     └──[S4]──┴── GND  S3+S2 ON ⇒ Reverse ↺',
+      parts: ['Stator / Field Magnet: Supplies steady (or rotating 3-Φ) magnetic flux crossing the air gap.', 'Rotor / Armature Coils: Carry torque current producing continuous mechanical rotation (τ ∝ Φ·I_a).', 'H-Bridge / Driver (L293D / ULN2003): Isolates delicate MCU pins from high inductive motor currents.'],
+      trick: 'Back EMF: E_b = V − I_a·R_a. 3-Φ sync speed: N_s = 120f/P, slip s = (N_s − N_r)/N_s. Servo PWM: 1 ms = 0°, 1.5 ms = 90°, 2 ms = 180°!'
+    },
+    {
+      rx: /\b(?:8085|8051|microprocessor|microcontroller|arduino|embedded|uart|lcd)\b/i,
       analogy: 'A microprocessor (like 8085) is like a brilliant chef sitting in an empty kitchen who must bring in external fridge (RAM), recipe book (ROM), and stove (I/O ports). A microcontroller (like 8051) is a complete all-in-one smart food truck — CPU, memory, timers, serial radio, and I/O ports built inside one single chip!',
       ascii: '  ┌────────────── 8051 Single-Chip MCU ──────────────┐\n  │  8-bit CPU ◄──► 4 KB ROM (Code) + 128 B RAM      │\n  │  Timer 0/1 · Full-Duplex UART · 5 Interrupts     │\n  └──────┬──────────┬──────────┬──────────┬──────────┘\n        P0*        P1         P2         P3   (*P0 needs 10kΩ pull-ups!)',
       parts: ['4 KB On-Chip ROM & 128 B RAM: Harvard architecture separates program code from working data.', 'Timers T0/T1 & UART: Hardware counters for exact delays & 9600-baud serial communication.', '4 I/O Ports (P0–P3): 32 programmable digital pins connecting LEDs, LCDs, keypads & motor drivers.'],

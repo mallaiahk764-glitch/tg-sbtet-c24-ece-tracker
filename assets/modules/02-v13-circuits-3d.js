@@ -2559,6 +2559,94 @@
       components: [
         { id:'GND', label:'L2 Solid GND Plane', role:'Low-impedance return path', connection:'0.18 mm under L1 traces', working:'Cancels magnetic loop area & EMI radiation.' }
       ]
+    },
+
+    ckt_wien_osc: {
+      title: 'Wien Bridge Oscillator (Audio Sine-Wave Generator)',
+      svg: `<svg viewBox="0 0 640 218" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,sans-serif">
+        <rect width="640" height="218" rx="8" fill="#f8fafc"/>
+        <text x="320" y="20" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">Wien Bridge Sine-Wave Oscillator  (f₀ = 1 / 2πRC  ·  Closed-Loop Gain Aᵥ ≥ 3)</text>
+        <g stroke="#0f172a" stroke-width="2" fill="none">
+          <polygon points="315,62 315,134 388,98" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2.2"/>
+          <line x1="315" y1="80" x2="262" y2="80"/><line x1="262" y1="80" x2="262" y2="38"/><line x1="262" y1="38" x2="310" y2="38"/>
+          <rect x="310" y="30" width="52" height="16" fill="#fef3c7" stroke="#d97706"/><line x1="362" y1="38" x2="418" y2="38"/><line x1="418" y1="38" x2="418" y2="98"/>
+          <line x1="262" y1="80" x2="232" y2="80"/><rect x="190" y="72" width="42" height="16" fill="#e0f2fe" stroke="#0284c7"/>
+          <line x1="190" y1="80" x2="174" y2="80"/><line x1="174" y1="80" x2="174" y2="108"/><line x1="164" y1="108" x2="184" y2="108"/>
+          <line x1="388" y1="98" x2="482" y2="98"/>
+          <line x1="315" y1="116" x2="210" y2="116"/><line x1="210" y1="116" x2="210" y2="152"/>
+          <line x1="210" y1="152" x2="112" y2="152"/><line x1="112" y1="152" x2="112" y2="168"/>
+          <rect x="104" y="168" width="16" height="26" fill="#e0f2fe" stroke="#0284c7"/><line x1="112" y1="194" x2="112" y2="204"/>
+          <line x1="156" y1="152" x2="156" y2="174"/><line x1="146" y1="174" x2="166" y2="174"/><line x1="146" y1="181" x2="166" y2="181"/><line x1="156" y1="181" x2="156" y2="204"/>
+          <line x1="100" y1="204" x2="168" y2="204"/>
+          <line x1="210" y1="152" x2="288" y2="152"/><rect x="288" y="144" width="44" height="16" fill="#dcfce7" stroke="#16a34a"/>
+          <line x1="332" y1="152" x2="366" y2="152"/><line x1="366" y1="142" x2="366" y2="162" stroke="#16a34a" stroke-width="2.6"/><line x1="373" y1="142" x2="373" y2="162" stroke="#16a34a" stroke-width="2.6"/>
+          <line x1="373" y1="152" x2="418" y2="152"/><line x1="418" y1="152" x2="418" y2="98"/>
+        </g>
+        <g font-size="9.5" font-weight="700" fill="#0f172a">
+          <text x="322" y="84">−</text><text x="322" y="120">+</text>
+          <text x="336" y="42" text-anchor="middle" fill="#b45309">R_f = 2R₁</text>
+          <text x="211" y="66" text-anchor="middle" fill="#0369a1">R₁</text>
+          <text x="310" y="139" text-anchor="middle" fill="#15803d">R</text><text x="370" y="136" text-anchor="middle" fill="#15803d">C</text>
+          <text x="90" y="185" fill="#0369a1">R</text><text x="172" y="182" fill="#0369a1">C</text>
+          <text x="488" y="102" fill="#7c3aed">V_out (Sine)</text>
+        </g>
+        <path d="M475,152 Q488,128 501,152 T527,152 T553,152 T579,152" fill="none" stroke="#7c3aed" stroke-width="2.4"/>
+        <text x="528" y="176" text-anchor="middle" font-size="8.6" font-weight="700" fill="#475569">β = ⅓ ∠0° at f₀ ⇒ Need Aᵥ = 1 + R_f/R₁ ≥ 3</text>
+        <text x="528" y="191" text-anchor="middle" font-size="8.2" fill="#64748b">Low-distortion audio (10 Hz – 1 MHz)</text>
+      </svg>`,
+      notes: 'Lead-lag RC bridge oscillator giving very pure low-distortion sine waves across the audio band without bulky inductors.',
+      current_flow: 'At f₀, series R–C and parallel R–C form a 0°-phase divider returning exactly ⅓ of V_out to the non-inverting (+) pin.',
+      voltage_notes: 'Sustained oscillation requires Barkhausen condition |Aβ| = 1 ⇒ R_f / R₁ ≥ 2 (so Aᵥ = 1 + R_f/R₁ ≥ 3).',
+      working_principle: 'Equal-R, equal-C bridge maximizes feedback at f₀ = 1/(2πRC) where capacitive lag cancels lead phase identically.',
+      components: [
+        { id:'RC', label:'Lead-Lag Bridge (R,C)', role:'Frequency-selective 0° network', connection:'Output → (+) pin', working:'β = ⅓ at f₀ = 1/(2πRC).' },
+        { id:'AMP', label:'Non-Inverting Op-Amp', role:'Compensates ⅓ attenuation', connection:'R_f = 2R₁', working:'Gain ≥ 3 starts oscillation cleanly.' }
+      ]
+    },
+
+    ckt_sallen_key: {
+      title: 'Sallen-Key 2nd-Order Active Low-Pass Filter (−40 dB/dec)',
+      svg: `<svg viewBox="0 0 640 218" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,sans-serif">
+        <rect width="640" height="218" rx="8" fill="#f8fafc"/>
+        <text x="320" y="20" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">Sallen-Key 2nd-Order Active Low-Pass Filter (Butterworth Q = 0.707)</text>
+        <g stroke="#0f172a" stroke-width="2" fill="none">
+          <line x1="36" y1="108" x2="76" y2="108"/>
+          <rect x="76" y="100" width="44" height="16" fill="#e0f2fe" stroke="#0284c7"/>
+          <line x1="120" y1="108" x2="176" y2="108"/>
+          <rect x="176" y="100" width="44" height="16" fill="#e0f2fe" stroke="#0284c7"/>
+          <line x1="220" y1="108" x2="270" y2="108"/>
+          <polygon points="270,84 270,152 336,118" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2.2"/>
+          <line x1="336" y1="118" x2="394" y2="118"/>
+          <line x1="270" y1="132" x2="250" y2="132"/><line x1="250" y1="132" x2="250" y2="168"/><line x1="250" y1="168" x2="366" y2="168"/><line x1="366" y1="168" x2="366" y2="118"/>
+          <line x1="148" y1="108" x2="148" y2="54"/><line x1="148" y1="54" x2="248" y2="54"/>
+          <line x1="248" y1="44" x2="248" y2="64" stroke="#16a34a" stroke-width="2.6"/><line x1="255" y1="44" x2="255" y2="64" stroke="#16a34a" stroke-width="2.6"/>
+          <line x1="255" y1="54" x2="366" y2="54"/><line x1="366" y1="54" x2="366" y2="118"/>
+          <line x1="240" y1="108" x2="240" y2="148"/><line x1="230" y1="148" x2="250" y2="148" stroke="#dc2626" stroke-width="2.4"/><line x1="230" y1="155" x2="250" y2="155" stroke="#dc2626" stroke-width="2.4"/><line x1="240" y1="155" x2="240" y2="184"/><line x1="228" y1="184" x2="252" y2="184"/>
+        </g>
+        <g font-size="9.2" font-weight="700" fill="#0f172a">
+          <text x="20" y="112" fill="#0284c7">V_in</text><text x="98" y="94" text-anchor="middle" fill="#0369a1">R₁</text>
+          <text x="198" y="94" text-anchor="middle" fill="#0369a1">R₂</text>
+          <text x="252" y="38" text-anchor="middle" fill="#15803d">C₁ (2C)</text>
+          <text x="218" y="156" text-anchor="end" fill="#dc2626">C₂ (C)</text>
+          <text x="277" y="112">+</text><text x="277" y="136">−</text>
+          <text x="398" y="122" fill="#7c3aed">V_out</text>
+        </g>
+        <g>
+          <line x1="454" y1="168" x2="612" y2="168" stroke="#334155" stroke-width="1.3"/>
+          <line x1="454" y1="54" x2="454" y2="168" stroke="#334155" stroke-width="1.3"/>
+          <path d="M454,72 L512,72 Q534,72 544,96 L598,162" fill="none" stroke="#1d4ed8" stroke-width="2.5"/>
+          <path d="M454,72 L512,72 Q536,74 556,102 L608,136" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4 3"/>
+          <text x="530" y="184" text-anchor="middle" font-size="8.2" font-weight="700" fill="#1d4ed8">2nd-Order: −40 dB/decade</text>
+          <text x="530" y="198" text-anchor="middle" font-size="7.8" fill="#64748b">dashed = 1st-Order (−20 dB/dec)</text>
+        </g>
+      </svg>`,
+      notes: 'Most popular unity-gain 2nd-order active low-pass filter using one op-amp, two resistors, and two capacitors.',
+      current_flow: 'Bootstrap capacitor C₁ injects positive feedback near f_c to sharpen the −3 dB corner and achieve Butterworth flatness.',
+      voltage_notes: 'Cutoff f_c = 1 / (2π√(R₁R₂C₁C₂)); equal-R Butterworth (Q = 0.707) uses C₁ = 2·C₂.',
+      working_principle: 'Unity-gain voltage follower buffers output cleanly with near-zero output impedance and −40 dB/decade attenuation.',
+      components: [
+        { id:'C1', label:'Feedback Cap C₁', role:'Controls Q-factor / damping', connection:'Mid-node → V_out', working:'For Butterworth Q=0.707, set C₁ = 2·C₂ (equal R).' }
+      ]
     }
   };
 

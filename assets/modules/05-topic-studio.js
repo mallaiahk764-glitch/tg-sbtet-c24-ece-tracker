@@ -774,8 +774,189 @@
           { m: 2, q: 'How does A* differ from Greedy Best-First Search and Dijkstra?', a: 'Dijkstra minimizes `g(n)` only (optimal, slower); Greedy minimizes `h(n)` only (fast, not guaranteed optimal); A* balances both via `g(n) + h(n)`.' }
         ]
       }
+    },
+    {
+      sid: 'ts_wien_osc',
+      code: 'ANALOG',
+      courseName: 'Analog Circuits & Oscillators',
+      branch: 'EC',
+      sem: 0,
+      uk: 'u5',
+      unitIdx: 4,
+      unitTitle: 'Sinusoidal Oscillators (Barkhausen Criterion)',
+      sec: {
+        title: 'Wien Bridge Oscillator',
+        why: 'Audio generators, distortion analyzers, and laboratory sine-wave sources need pure, low-distortion waveforms across 10 Hz – 1 MHz without bulky inductors — the Wien Bridge Oscillator delivers this with just two resistors, two capacitors, and one op-amp.',
+        body: 'The **Wien Bridge Oscillator** combines a frequency-selective **lead-lag RC bridge** (series `R–C` in series with parallel `R–C`) with a **non-inverting op-amp** (`Aᵥ = 1 + R_f / R₁`). At the resonant frequency `f₀`, capacitive lead and lag cancel to produce exactly **0° phase shift** and a feedback factor `β = 1/3`.\n\nTo satisfy the **Barkhausen criterion** (`Aᵥ·β ≥ 1`), the op-amp must supply voltage gain **`Aᵥ ≥ 3`** (meaning **`R_f ≥ 2R₁`**). Practical designs use anti-parallel diodes, a tungsten lamp, or a JFET across `R_f` to gently reduce gain to `3.0` as amplitude grows — preventing clipping distortion.',
+        steps: [
+          'Connect a series `R–C` branch from `V_out` to the non-inverting `(+)` input and a parallel `R–C` branch from `(+)` to GND.',
+          'At `f₀ = 1/(2πRC)`, compute divider ratio: `β = Z_p / (Z_s + Z_p) = 1/3 ∠ 0°`.',
+          'Set the non-inverting amplifier gain `Aᵥ = 1 + R_f/R₁ ≥ 3` (start slightly above `3`, e.g., `R_f = 2.05 R₁`).',
+          'Add amplitude stabilization (e.g., lamp/diode soft limiter) so steady-state loop gain settles to `|Aᵥβ| = 1.0` for a clean sine wave.'
+        ],
+        formula: 'f₀ = 1 / (2πRC)   |   β(f₀) = ⅓ ∠0°   |   Aᵥ = 1 + R_f / R₁ ≥ 3  (R_f ≥ 2R₁)',
+        example: 'Design a **1 kHz** Wien Bridge Oscillator using `C = 10 nF` and `R₁ = 10 kΩ`.\n\n1. `R = 1 / (2π × 1000 × 10×10⁻⁹) ≈ 15.9 kΩ` (use standard `16 kΩ` ±1%).\n2. Gain condition: `R_f = 2 × R₁ = 20 kΩ` (use `22 kΩ` pot tuned just above `20 kΩ` for clean startup).',
+        table: {
+          headers: ['Feature', 'Wien Bridge', 'RC Phase-Shift', 'Hartley / Colpitts'],
+          rows: [
+            ['Frequency Range', '10 Hz – 1 MHz (Audio)', '1 Hz – 100 kHz', '100 kHz – 100 MHz (RF)'],
+            ['Feedback Network', 'Lead-Lag RC bridge (0°)', '3-stage RC ladder (180°)', 'Tapped LC tank'],
+            ['Min Gain |Aᵥ|', '≥ 3 (non-inverting)', '≥ 29 (inverting)', 'Depends on tap ratio'],
+            ['Harmonic Distortion', 'Very low (pure sine)', 'Moderate', 'Low (high-Q tank)']
+          ]
+        },
+        tip: 'Use a dual-gang potentiometer for both `R` resistors to sweep frequency over a full 10:1 decade with a single knob.',
+        check: [
+          ['Why must non-inverting gain be at least 3 in a Wien Bridge Oscillator?', 'Because the equal-R, equal-C lead-lag bridge attenuates V_out by β = 1/3 at f₀, so Aᵥ ≥ 3 is required to achieve |Aᵥβ| ≥ 1.'],
+          ['What happens if R_f is much greater than 2R₁ without stabilization?', 'Output grows until it hits the op-amp supply rails, clipping the sine wave into a distorted square wave.']
+        ]
+      },
+      ch: {
+        title: 'Sinusoidal Oscillators (Barkhausen Criterion)',
+        qa: [
+          { m: 3, q: 'State the Barkhausen condition for a Wien Bridge Oscillator and calculate f₀ for R = 10 kΩ, C = 15.9 nF.', a: 'Total loop gain `|Aβ| ≥ 1` and loop phase `0°` (or `360°`). With `β = 1/3`, `Aᵥ = 1 + R_f/R₁ ≥ 3`. `f₀ = 1/(2π×10⁴×15.9×10⁻⁹) ≈ 1 kHz`.' }
+        ]
+      }
+    },
+    {
+      sid: 'ts_sallen_key',
+      code: 'FILTERS',
+      courseName: 'Active Filters & Op-Amp Circuits',
+      branch: 'EC',
+      sem: 0,
+      uk: 'u4',
+      unitIdx: 3,
+      unitTitle: 'Second-Order Active Filters',
+      sec: {
+        title: 'Sallen-Key 2nd-Order Active Low-Pass Filter',
+        why: 'Every audio crossover, sensor anti-aliasing front-end, and biomedical ECG amplifier needs sharp −40 dB/decade noise rejection without heavy inductors — the single-op-amp Sallen-Key topology is the industry workhorse.',
+        body: 'The **Sallen-Key Filter** is a unity-gain (or low-gain) **voltage-controlled voltage-source (VCVS)** second-order active filter using just **one op-amp, two resistors (`R₁, R₂`), and two capacitors (`C₁, C₂`)**. Bootstrap feedback through `C₁` shapes the corner damping (`Q`) to yield Butterworth (maximally flat), Bessel (linear phase), or Chebyshev (steepest roll-off) responses.\n\nAbove its cutoff frequency `f_c`, the gain falls at **−40 dB/decade** (−12 dB/octave) — twice as steep as a first-order RC filter.',
+        steps: [
+          'Write the 2nd-order transfer function: `H(s) = ω₀² / (s² + (ω₀/Q)s + ω₀²)` where `ω₀ = 1 / √(R₁R₂C₁C₂)`.',
+          'For equal-resistor unity-gain design (`R₁ = R₂ = R`), damping is controlled purely by `Q = ½ √(C₁ / C₂)`.',
+          'Select **Butterworth** (maximally flat passband, `Q = 0.7071`): set **`C₁ = 2·C₂`**.',
+          'Compute `R = 1 / (2π f_c √(C₁C₂))` and verify op-amp bandwidth `GBW ≥ 50 × f_c`.'
+        ],
+        formula: 'f_c = 1 / (2π √(R₁R₂C₁C₂))   |   Q = ½ √(C₁/C₂)  (equal R, unity gain)   |   Butterworth: C₁ = 2C₂',
+        example: 'Design a **1 kHz Butterworth** Sallen-Key Low-Pass Filter (`Q = 0.707`) with `C₂ = 10 nF`.\n\n1. `C₁ = 2 × C₂ = 20 nF`.\n2. `R₁ = R₂ = 1 / (2π × 1000 × √(20×10⁻⁹ × 10×10⁻⁹)) ≈ 11.25 kΩ` (use `11.3 kΩ` 1%).\n3. At `10 kHz` (1 decade above `f_c`), output drops by **`−40 dB`** (1/100th amplitude!).',
+        table: {
+          headers: ['Response Type', 'Q Factor', 'C₁/C₂ (equal R)', 'Key Trait'],
+          rows: [
+            ['Bessel', '0.577', '1.33', 'Linear phase, zero overshoot'],
+            ['Butterworth', '0.707', '2.00', 'Maximally flat passband (−3 dB at f_c)'],
+            ['Chebyshev (1 dB)', '0.957', '3.66', 'Steepest transition, small ripple']
+          ]
+        },
+        tip: 'Swap `R` and `C` positions (`R` to ground/feedback, `C` in series) to convert the Sallen-Key Low-Pass into a 2nd-order High-Pass Filter with the exact same `f_c` formula!',
+        check: [
+          ['What roll-off slope does a 2nd-order Sallen-Key filter achieve?', '−40 dB/decade (−12 dB/octave), twice the slope of a 1st-order RC filter.'],
+          ['What capacitor ratio yields a Butterworth response with equal resistors?', 'C₁ = 2·C₂ (giving Q = ½√2 = 0.7071).']
+        ]
+      },
+      ch: {
+        title: 'Second-Order Active Filters',
+        qa: [
+          { m: 3, q: 'Why does Sallen-Key outperform two cascaded passive RC stages?', a: 'Bootstrap feedback lets you pick exact Q (e.g., Butterworth 0.707 flat corner instead of overdamped Q = 0.5) while the op-amp buffers the output at near-zero impedance.' }
+        ]
+      }
+    },
+    {
+      sid: 'ts_hartley_osc',
+      code: 'ANALOG',
+      courseName: 'Analog Circuits & Oscillators',
+      branch: 'EC',
+      sem: 0,
+      uk: 'u5',
+      unitIdx: 4,
+      unitTitle: 'RF LC Oscillators',
+      sec: {
+        title: 'Hartley LC Oscillator',
+        why: 'Radio receivers, local oscillators, and induction heaters rely on high-Q LC tanks to generate clean MHz sine waves — Hartley uses a **tapped inductor (`L₁, L₂`)** with a single capacitor `C`.',
+        body: 'The **Hartley Oscillator** uses a parallel resonant tank formed by two series inductors (`L₁`, `L₂`, or one tapped coil) and a capacitor `C`, feeding back across `L₁` into the amplifier to achieve `180°` tank inversion plus `180°` CE/inverting amplifier inversion (`360°` loop total).',
+        formula: 'f₀ = 1 / (2π √(L_eq · C)),   L_eq = L₁ + L₂ + 2M   |   h_fe ≥ L₁ / L₂',
+        example: 'With `L₁ = 1 mH`, `L₂ = 0.5 mH`, `M = 0`, and `C = 100 pF`: `L_eq = 1.5 mH` → `f₀ = 1/(2π√(1.5×10⁻³ × 10⁻¹⁰)) ≈ 411 kHz`.'
+      },
+      ch: { title: 'RF LC Oscillators', qa: [{ m: 2, q: 'Memory trick to tell Hartley vs Colpitts apart?', a: '**H**artley = **H**enry (tapped inductor `L₁, L₂` + one `C`); **C**olpitts = **C**apacitor (split `C₁, C₂` + one `L`).' }] }
+    },
+    {
+      sid: 'ts_colpitts_osc',
+      code: 'ANALOG',
+      courseName: 'Analog Circuits & Oscillators',
+      branch: 'EC',
+      sem: 0,
+      uk: 'u5',
+      unitIdx: 4,
+      unitTitle: 'RF LC Oscillators',
+      sec: {
+        title: 'Colpitts LC Oscillator',
+        why: 'High-frequency VHF/RF oscillators and crystal clock drivers favor Colpitts because two small capacitors (`C₁, C₂`) are cheaper, cleaner, and have far better frequency stability than tapped coils.',
+        body: 'The **Colpitts Oscillator** pairs one inductor `L` with a **capacitive voltage divider (`C₁` in series with `C₂`)**. The tap between `C₁` and `C₂` provides the exact `180°` inverted feedback required for sustained oscillation with a CE transistor or FET amplifier.',
+        formula: 'f₀ = 1 / (2π √(L · C_eq)),   C_eq = C₁C₂ / (C₁ + C₂)   |   h_fe ≥ C₁ / C₂',
+        example: 'For `L = 10 µH`, `C₁ = 100 pF`, `C₂ = 1 nF`: `C_eq ≈ 90.9 pF` → `f₀ ≈ 5.28 MHz`.'
+      },
+      ch: { title: 'RF LC Oscillators', qa: [{ m: 2, q: 'Why does Colpitts give better RF stability than Hartley?', a: 'Capacitors avoid mutual-inductance drift and stray coupling, yielding purer VHF spectra and easier tuning.' }] }
+    },
+    {
+      sid: 'ts_buck_conv',
+      code: 'POWER',
+      courseName: 'Power Electronics & DC–DC Converters',
+      branch: 'EE',
+      sem: 0,
+      uk: 'u3',
+      unitIdx: 2,
+      unitTitle: 'Switch-Mode DC–DC Converters',
+      sec: {
+        title: 'Buck Converter (Step-Down DC–DC)',
+        why: 'Linear regulators like 7805 burn `(12V − 5V)×I` straight into heat (~42% efficiency) — a switching Buck Converter steps `12 V → 5 V` at **88–95% efficiency** inside every phone charger, laptop, and EV.',
+        body: 'A **Buck Converter** rapidly switches an input DC voltage through an **inductor `L`**, freewheeling **diode `D`**, and output **filter capacitor `C`** at duty cycle `D = T_on / T_s`. Because the inductor averages the chopped rectangular pulse, `V_out = D · V_in` (always ≤ `V_in`).',
+        formula: 'V_out = D · V_in   |   D = T_on / T_s   |   ΔI_L = V_out (1 − D) / (L · f_s)',
+        example: 'Step `24 V` down to `5 V` at `f_s = 100 kHz`: required duty cycle `D = 5 / 24 = 20.8%`. With `L = 47 µH`, inductor ripple `ΔI_L = 5 × 0.792 / (47×10⁻⁶ × 10⁵) ≈ 0.84 A`.'
+      },
+      ch: { title: 'Switch-Mode DC–DC Converters', qa: [{ m: 2, q: 'Why is a Buck Converter far more efficient than a 7805 linear regulator?', a: 'The MOSFET operates either fully ON (tiny R_ds·on drop) or fully OFF (zero current), avoiding continuous resistive power dissipation.' }] }
+    },
+    {
+      sid: 'ts_boost_conv',
+      code: 'POWER',
+      courseName: 'Power Electronics & DC–DC Converters',
+      branch: 'EE',
+      sem: 0,
+      uk: 'u3',
+      unitIdx: 2,
+      unitTitle: 'Switch-Mode DC–DC Converters',
+      sec: {
+        title: 'Boost Converter (Step-Up DC–DC)',
+        why: 'Battery-powered gadgets (3.7 V Li-ion → 5 V USB, LED drivers, solar MPPT strings) must step DC voltage UP — a Boost Converter stores magnetic energy in `L` and adds its inductive flyback kick straight onto `V_in`.',
+        body: 'When the switch closes, inductor `L` charges directly from `V_in`. When it opens, `L` reverses polarity to keep current flowing, pushing energy through diode `D` into `C` at **`V_out = V_in / (1 − D)`** (always ≥ `V_in` in continuous conduction mode).',
+        formula: 'V_out = V_in / (1 − D)   |   I_in = I_out / (1 − D)   |   ΔI_L = V_in · D / (L · f_s)',
+        example: 'Boost `3.7 V` Li-ion cell to `5.0 V`: `1 − D = 3.7 / 5.0 = 0.74` ⇒ duty cycle **`D = 26%`**.'
+      },
+      ch: { title: 'Switch-Mode DC–DC Converters', qa: [{ m: 2, q: 'Why should a Boost Converter never run at D → 100%?', a: 'Parasitic inductor/switch resistances collapse real voltage gain sharply at D > 85%, causing extreme peak current and overheating.' }] }
+    },
+    {
+      sid: 'ts_current_mirror',
+      code: 'ANALOG',
+      courseName: 'Analog IC Design & Biasing',
+      branch: 'EC',
+      sem: 0,
+      uk: 'u2',
+      unitIdx: 1,
+      unitTitle: 'IC Biasing & Active Loads',
+      sec: {
+        title: 'Current Mirror (BJT & MOSFET)',
+        why: 'Integrated circuits avoid bulky resistors — a two-transistor Current Mirror copies one precision reference current `I_REF` to dozens of op-amp and differential stages identically across temperature.',
+        body: 'In a matched **BJT Current Mirror**, `Q₁` is diode-connected (`V_CB = 0`) so its base-emitter voltage `V_BE` biases `Q₂` identically. Because matched transistors on the same silicon die share identical `I_S` and temperature, `I_out ≈ I_REF` (with small finite-`β` error `1 / (1 + 2/β)`). In **MOSFET mirrors**, scaling `(W/L)₂ / (W/L)₁` multiplies or divides current precisely.',
+        formula: 'I_out / I_REF = 1 / (1 + 2/β)  [BJT]   |   I_out = I_REF · (W/L)₂ / (W/L)₁  [MOSFET]',
+        example: 'For `I_REF = 1 mA` and matched BJTs with `β = 100`: `I_out = 1 / (1 + 2/100) ≈ 0.980 mA` (~2% base-current error, eliminated using a Wilson or Widlar mirror).'
+      },
+      ch: { title: 'IC Biasing & Active Loads', qa: [{ m: 2, q: 'How do IC designers reduce the 2/β error in a BJT current mirror?', a: 'Add a third transistor (Wilson or base-current-compensated mirror) so base currents come from `Q₃`, slashing error from `2/β` down to `2/β²`.' }] }
     }
   ];
+
+  function isStubSection(sec) {
+    if (!sec) return false;
+    const blob = String(sec.body || '') + ' ' + String(sec.formula || '') + ' ' + String(sec.example || '') + ' ' + String(sec.why || '') + ' ' + String(sec.tip || '');
+    return /See the prescribed chapter|Work through the solved example printed|Unit \d+\.\d+ in the syllabus maps directly|Cite Ch\.\d+/i.test(blob);
+  }
 
   /* ---------------- Multi-source search across ENTIRE corpus ---------------- */
   function scoreText(hay, qObj, weights) {
@@ -1002,6 +1183,7 @@
           if (sec.v11) s += 10;
           if (W.TEXTBOOK_CHAPTERS && W.TEXTBOOK_CHAPTERS[cid] && W.TEXTBOOK_CHAPTERS[cid][uk]) s += 20;
           if (/^complete summary\b/i.test(cleanTopicTitle(sec.title))) s -= 35;
+          if (isStubSection(sec)) s -= 180;
           const ownTitleLow = normHay(cleanTopicTitle(sec.title));
           if (effObj.phrase.length >= 4 && ownTitleLow.includes(effObj.phrase)) s += 110;
           else if (effObj.tokens.length >= 2 && tokenMatchRatio(ownTitleLow, effObj) >= 0.85) s += 85;
@@ -1550,6 +1732,8 @@
     [/\b(?:8085|8085 architecture|8085 pinout|ale latch|ad0[- ]?ad7|flag register 8085)\b/i, 'v13', 'ckt_8085_arch', '8085 Microprocessor Internal Architecture Block Diagram'],
     [/\b(?:bode plot|nyquist plot|gain margin|phase margin|stability margin|frequency response plot)\b/i, 'v13', 'ckt_bode_nyquist', 'Bode Magnitude/Phase Plot (GM & PM) & Nyquist Contour'],
     [/\b(?:pcb stackup|pcb layout|fr-4|gerber|soldermask|microstrip|via drill)\b/i, 'v13', 'ckt_pcb_stackup', '4-Layer PCB Stackup, Traces, Pads & Plated Through-Via'],
+    [/\bwien\s*bridge\s*osc|\bwien\s*oscillator/i, 'v13', 'ckt_wien_osc', 'Wien Bridge Sine-Wave Oscillator (Lead-Lag RC)'],
+    [/\bsallen[- ]?key/i, 'v13', 'ckt_sallen_key', 'Sallen-Key 2nd-Order Active Low-Pass Filter'],
     [/\b(?:constant[- ]?k|passive filter)\b/i, 'v13', 'ckt_passive_filters', 'Passive Constant-k Low-Pass, High-Pass & Band-Pass Filters'],
     [/\b(?:rc charging|rc discharging|time constant|rc transient)\b/i, 'v13', 'ckt_rc_charging', 'RC Charging & Discharging Circuit'],
     [/\b(?:step[- ]?down transformer|transformer)\b/i, 'v13', 'ckt_transformer_ideal', 'Single-Phase Two-Winding Step-Down Transformer'],
@@ -2041,7 +2225,10 @@
     }
 
     const primary = res.topics[STATE.activeTopicIdx] || res.topics[0] || null;
-    const know = typeof W._aiFindKnowledge === 'function' ? W._aiFindKnowledge(primary ? primary.sec.title : res.query) : null;
+    const primaryIsStub = !!(primary && isStubSection(primary.sec));
+    const know = typeof W._aiFindKnowledge === 'function'
+      ? (W._aiFindKnowledge(res.query) || (primary ? W._aiFindKnowledge(primary.sec.title) : null))
+      : null;
     const circuit = buildCircuitHtml(res.query, primary);
     const has3dModels = res.models.length > 0;
     const activeModel = has3dModels
@@ -2049,9 +2236,16 @@
       : null;
     const enrich = primary ? findEnrichment(primary.sec) : null;
     if (primary && enrich) primary.enrich = enrich;
-    const effFormula = primary ? (primary.sec.formula || (enrich && enrich.formula) || '') : '';
-    const effTable = primary ? (primary.sec.table || (enrich && enrich.table) || null) : null;
-    const effExample = primary ? (primary.sec.example || (enrich && enrich.example) || '') : '';
+    const rawFormula = primary ? (primary.sec.formula || '') : '';
+    const effFormula = primary ? ((rawFormula && !/See the prescribed chapter/i.test(rawFormula) ? rawFormula : '') || (enrich && enrich.formula) || '') : '';
+    const rawTable = primary ? (primary.sec.table || null) : null;
+    const isStubTable = rawTable && /First distinguishing characteristic/i.test(JSON.stringify(rawTable));
+    const effTable = primary ? ((!isStubTable && rawTable) || (enrich && enrich.table) || null) : null;
+    const rawExample = primary ? (primary.sec.example || '') : '';
+    const effExample = primary ? ((rawExample && !/Work through the solved example printed/i.test(rawExample) ? rawExample : '') || (enrich && enrich.example) || '') : '';
+    const rawWhy = primary && primary.sec.why && !/Unit \d+\.\d+ in the syllabus|prescribed in/i.test(primary.sec.why) ? primary.sec.why : '';
+    const rawTip = primary && primary.sec.tip && !/Cite Ch\.\d+/i.test(primary.sec.tip) ? primary.sec.tip : '';
+    const cleanBody = primary && primary.sec.body && !primaryIsStub ? primary.sec.body : '';
     const qas = collectQa(res, primary);
     const stageId = 'ts3dStage_' + targetId.replace(/[^a-zA-Z0-9_]/g, '');
 
@@ -2102,21 +2296,21 @@
       [/entrepreneur vs intrapreneur/i, 'Knowing whether a builder takes independent venture risk (entrepreneur), innovates inside an employer (intrapreneur), or optimizes operations (manager) clarifies incentives, funding, and ownership.']
     ];
     let matchedWhy = '';
-    if (primary && !primary.sec.why && !(know && know.analogy) && !primary.sec.tip) {
+    if (primary && !rawWhy && !(know && know.analogy) && !rawTip) {
       const wt = cleanTopicTitle(primary.sec.title || '');
       for (let wi = 0; wi < TOPIC_WHY_GUIDES.length; wi++) {
         if (TOPIC_WHY_GUIDES[wi][0].test(wt)) { matchedWhy = TOPIC_WHY_GUIDES[wi][1]; break; }
       }
     }
 
-    const step1Body = (primary && primary.sec.why)
-      ? '<div class="ts-callout"><strong>Why it matters:</strong> ' + fmtInline(primary.sec.why) + '</div>'
+    const step1Body = rawWhy
+      ? '<div class="ts-callout"><strong>Why it matters:</strong> ' + fmtInline(rawWhy) + '</div>'
       : (know && know.analogy
           ? '<div class="ts-callout"><strong>Everyday intuition:</strong> ' + esc(know.analogy) + '</div>'
           : (matchedWhy
               ? '<div class="ts-callout"><strong>Intuition &amp; why it matters:</strong> ' + esc(matchedWhy) + '</div>'
-              : (primary && primary.sec.tip
-                  ? '<div class="ts-callout"><strong>Core takeaway:</strong> ' + fmtInline(primary.sec.tip) + '</div>'
+              : (rawTip
+                  ? '<div class="ts-callout"><strong>Core takeaway:</strong> ' + fmtInline(rawTip) + '</div>'
                   : (effFormula
                       ? '<div class="ts-callout"><strong>Core relation:</strong> <code>' + fmtInline(effFormula) + '</code> — explore the full derivation, diagrams &amp; examples in Steps 2–5 below.</div>'
                       : (primary
@@ -2156,7 +2350,7 @@
       '<div class="ts-step">' +
         '<div class="ts-step-hd"><span class="ts-step-num">2</span><h3>Complete Step-by-Step Explanation</h3></div>' +
         (primary
-          ? bodyToHtml(primary.sec.body || '') +
+          ? (cleanBody ? bodyToHtml(cleanBody) : (primaryIsStub ? '<p class="ts-p ts-muted">Full worked lesson not yet authored locally for this syllabus item — click <b>Expand with Live AI</b> for a complete derivation, worked example &amp; practice problems.</p>' : '')) +
             (Array.isArray(primary.sec.steps) && primary.sec.steps.length
               ? '<div class="ts-subhd">Step-by-Step Working / Procedure</div><ol class="ts-list">' +
                 primary.sec.steps.map(function (st) { return '<li>' + fmtInline(st) + '</li>'; }).join('') + '</ol>'
@@ -2173,7 +2367,7 @@
               : '') +
             (primary.sec.mistake
               ? '<div class="ts-warn"><strong>⚠️ Common Mistake to Avoid:</strong> ' + fmtInline(primary.sec.mistake) + '</div>'
-              : (primary.sec.tip ? '<div class="ts-warn"><strong>💡 Quick Tip:</strong> ' + fmtInline(primary.sec.tip) + '</div>' : ''))
+              : (rawTip ? '<div class="ts-warn"><strong>💡 Quick Tip:</strong> ' + fmtInline(rawTip) + '</div>' : ''))
           : (know && know.parts
               ? '<ul class="ts-list">' + know.parts.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul>' +
                 (know.trick ? '<div class="ts-warn"><strong>💡 Key Trick:</strong> ' + esc(know.trick) + '</div>' : '')
@@ -2230,9 +2424,12 @@
         }).join('') + '</div>'
       : '';
 
-    const checkHtml = (primary && Array.isArray(primary.sec.check) && primary.sec.check.length)
+    const filteredChecks = (primary && Array.isArray(primary.sec.check))
+      ? primary.sec.check.filter(function (pair) { return pair && !/covered in the prescribed text|Unit \d+\.\d+ in the syllabus/i.test(String(pair[0] || '') + ' ' + String(pair[1] || '')); })
+      : [];
+    const checkHtml = filteredChecks.length
       ? '<div class="ts-subhd">🧠 Quick Self-Check (tap to reveal)</div>' +
-        primary.sec.check.map(function (pair) {
+        filteredChecks.map(function (pair) {
           return '<details class="ts-qa"><summary>' + fmtInline(pair[0]) + '</summary><div class="ts-qa-a">✓ ' + fmtInline(pair[1]) + '</div></details>';
         }).join('')
       : '';
