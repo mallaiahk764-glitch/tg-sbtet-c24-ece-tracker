@@ -24,7 +24,7 @@ const DDG_TIMEOUT_MS = 3500;
 const USER_AGENT = 'TopicStudio/1.0 (https://tg-sbtet-c24-ece-tracker.vercel.app; educational)';
 
 const ALLOWED_MODEL_IDS = new Set([
-  '', 'm3d_opamp_amp', 'm3d_lc_oscillator', 'm3d_rc_oscillator', 'm3d_rc_filter',
+  '', 'm3d_opamp_amp', 'm3d_sigma_delta_adc', 'm3d_lc_oscillator', 'm3d_rc_oscillator', 'm3d_rc_filter',
   'm3d_rlc_series', 'm3d_voltage_reg', 'm3d_bridge_rect', 'm3d_logic_gate',
   'm3d_pn_junction', 'm3d_bjt_npn', 'm3d_mosfet', 'm3d_jfet', 'm3d_scr',
   'm3d_resistor', 'm3d_capacitor', 'm3d_inductor', 'm3d_transformer', 'm3d_pcb_stackup',
@@ -125,7 +125,8 @@ function sanitizeSvg(raw) {
 
 function guessModelHint(text) {
   const hay = String(text || '');
-  if (/sigma[- ]?delta|delta[- ]?sigma|analog[- ]?to[- ]?digital|digital[- ]?to[- ]?analog|\badc\b|\bdac\b/i.test(hay)) return '';
+  if (/sigma[- ]?delta|delta[- ]?sigma/i.test(hay)) return 'm3d_sigma_delta_adc';
+  if (/analog[- ]?to[- ]?digital|digital[- ]?to[- ]?analog|\badc\b|\bdac\b/i.test(hay)) return '';
   if (/op-?amp|operational amplifier|sallen[- ]?key|integrator|differentiator|comparator|schmitt|gyrator|logarithmic|antilog|instrumentation/i.test(hay)) return 'm3d_opamp_amp';
   if (/colpitts|hartley|lc oscillator|clapp|tank circuit|armstrong/i.test(hay)) return 'm3d_lc_oscillator';
   if (/phase[- ]?shift|wien[- ]?bridge|rc oscillator/i.test(hay)) return 'm3d_rc_oscillator';

@@ -4066,6 +4066,21 @@
         { id:'l3', n:4, name:'L3 · Power Plane (+3.3/5 V)', pos:[0,-0.32,0], fn:'Distributes low-resistance power rails across board.', wp:'Forms distributed decoupling capacitance with L2 GND.', rel:'Second inner copper plane.' },
         { id:'via', n:5, name:'Plated Through-Hole Via', pos:[-0.95,0.0,0.5], fn:'Copper-plated barrel connecting signals/power vertically.', wp:'Links L1 ↔ L3 ↔ L4 through drilled FR-4 hole.', rel:'Vertical metallic cylinder.' }
       ]
+    },
+    {
+      model_id:'m3d_sigma_delta_adc', br:'EC', sid:'ec305', uid:'u4', ch:'ec305:ch4', tid:'ec305:u4:t0',
+      name:'Complete Sigma-Delta (ΔΣ) ADC Assembly (3D)', code:'DATA CONVERTERS', format:'Parametric WebGL/Canvas3D',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://topic-studio.vercel.app/#3d-sigma-delta-adc',
+      desc:'Full 3D board layout of a 1st-order Sigma-Delta (ΔΣ) ADC: analog input x(t), summing node (Σ), integrator with C_int (1/(1−z⁻¹)), 1-bit quantizer (Comp + D-FF @ f_s), inherently linear 1-bit DAC (±V_ref) feedback loop, and digital Sinc³ decimation LPF outputting N-bit PCM.',
+      supportsExplode:true, supportsCutaway:true,
+      ctrl:{ label:'Input Mode', min:0, max:2, step:1, val:0, unit:'' },
+      parts:[
+        { id:'sum', n:1, name:'Summing Junction (Σ)', pos:[-1.52,0.18,0], fn:'Computes instantaneous error e(t) = x(t) − y_fb(t).', wp:'Subtracts the 1-bit DAC feedback (±V_ref) from analog input x(t).', rel:'Between x(t) input terminal and integrator.' },
+        { id:'integ', n:2, name:'Integrator & C_int (1/(1−z⁻¹))', pos:[-0.70,0.18,0], fn:'Accumulates in-band error & drives noise shaping.', wp:'Massive low-frequency gain forces average error toward zero while pushing quantization noise high.', rel:'Forward path before 1-bit quantizer (key difference from DM).' },
+        { id:'quant', n:3, name:'1-Bit Quantizer (Comp + D-FF)', pos:[0.34,0.18,0], fn:'Samples at f_s = OSR·2f_B to emit 1-bit PDM stream.', wp:'Outputs 1 when integrator > 0 and 0 otherwise; pulse density tracks x(t).', rel:'Follows integrator; feeds both LPF and feedback DAC.' },
+        { id:'dac1', n:4, name:'1-Bit Feedback DAC (±V_ref)', pos:[-0.18,-0.46,0], fn:'Converts PDM bits back to −V_ref / +V_ref analog levels.', wp:'Two endpoints guarantee exact linearity (zero resistor-ladder mismatch).', rel:'Negative feedback loop returning straight to Σ (−).' },
+        { id:'lpf', n:5, name:'Decimation LPF (Sinc³ ↓ OSR)', pos:[1.42,0.18,0], fn:'Removes high-frequency shaped noise & downsamples to 2f_B.', wp:'Averages oversampled PDM stream into 16–24-bit PCM words.', rel:'Final digital DSP stage driving N-bit PCM output pins.' }
+      ]
     }
   ];
 
@@ -4538,6 +4553,11 @@
       { id:'sig', label:'Signal Return (L1 → L2)', ctrlVal:0, cond:'High-speed microstrip', junctions:'Low Loop EMI', state:'ON', path:'Return current tracks tightly directly under L1 trace on L2 GND', desc:'Minimizes loop area, crosstalk, and radiated RF emissions.' },
       { id:'pwr', label:'Power Via (L3 → L1)', ctrlVal:1, cond:'Vertical copper barrel', junctions:'Low-Z Rail Feed', state:'ON', path:'Via carries +3.3/+5 V cleanly from L3 plane up to IC pads', desc:'Internal L2/L3 planes form distributed high-frequency decoupling.' },
       { id:'exp', label:'Exploded Stack-Up', ctrlVal:2, cond:'Full 1.6 mm cross-section', junctions:'4 Cu + FR-4 Core', state:'WARN', path:'Separates L1, L2, FR-4 core, L3, and L4 vertically for inspection', desc:'Visualizes exact plating, dielectric spacing, and solder mask order.' }
+    ],
+    m3d_sigma_delta_adc: [
+      { id:'zero', label:'Zero Input (x ≈ 0 V)', ctrlVal:0, cond:'50% PDM Density', junctions:'Balanced 1/0 Loop', state:'ON', path:'x(t) → Σ → ∫ → Comp outputs alternating 1,0,1,0 → Sinc³ = 0 code', desc:'Equal positive (+V_ref) and negative (−V_ref) feedback pulses keep integrator centered.' },
+      { id:'pos', label:'High +V_in Input', ctrlVal:1, cond:'~85% PDM Density', junctions:'Dense 1s Stream', state:'ON', path:'Positive error drives integrator up → Comparator latches mostly 1s → +V_ref feedback', desc:'High pulse density of 1s averages to large positive N-bit PCM output word.' },
+      { id:'ns', label:'Noise Shaping & LPF', ctrlVal:2, cond:'NTF = 1 − z⁻¹ @ OSR', junctions:'High-f Noise Stripped', state:'WARN', path:'Oversampling + feedback pushes error above f_B; Sinc³ LPF outputs clean PCM', desc:'Trades clock speed for 16–24-bit resolution using only a 1-bit comparator and DAC.' }
     ]
   };
 
@@ -5462,6 +5482,65 @@
       sc.addTag(0.0, gndY - 0.20, 0, 'GND', '#94a3b8', 'vout');
       return `A·β = ${ab.toFixed(1)}× · ${ab < 0.9 ? 'Decaying' : ab > 1.25 ? 'Clipped (Needs AGC)' : 'Barkhausen Pure Sine (0° / 360°)'}`;
     }
+    if (mid === 'm3d_sigma_delta_adc') {
+      const m = Math.round(v) % 3;
+      const p = (t * (m === 2 ? 1.4 : 0.95)) % 1;
+      const p2 = (t * (m === 2 ? 1.4 : 0.95) + 0.5) % 1;
+      const gndY = -0.92 - ex * 0.22;
+      const sigY = 0.24 + ex * 0.16;
+      const fbY = -0.44 - ex * 0.10;
+      // Dark FR-4 carrier PCB rail
+      sc.addBox(0, gndY, -0.08, 4.7, 0.10, 0.72, '#1e293b', 'sum');
+      // Analog input x(t) terminal + wire -> Summing Node Σ
+      sc.addCyl(-2.14, sigY, 0, 0.11, 0.20, 'z', 12, '#38bdf8', 'sum');
+      sc.addLine([-2.04, sigY, 0], [-1.66, sigY, 0], '#38bdf8', 2.6, 'sum');
+      // Summing Junction Σ (gold cylinder)
+      sc.addCyl(-1.50, sigY, 0, 0.20, 0.24, 'z', 16, '#fbbf24', 'sum');
+      sc.addLine([-1.30, sigY, 0], [-1.06, sigY, 0], '#e2e8f0', 2.4, 'integ');
+      // Integrator Op-Amp block + C_int cylinder on top
+      sc.addBox(-0.68, sigY, 0, 0.76, 0.56, 0.36, '#1e3a8a', 'integ');
+      sc.addLine([-0.92, sigY + 0.28, 0], [-0.92, sigY + 0.56, 0], '#38bdf8', 2.0, 'integ');
+      sc.addLine([-0.92, sigY + 0.56, 0], [-0.44, sigY + 0.56, 0], '#38bdf8', 2.0, 'integ');
+      sc.addLine([-0.44, sigY + 0.56, 0], [-0.44, sigY + 0.28, 0], '#38bdf8', 2.0, 'integ');
+      sc.addCyl(-0.68, sigY + 0.56, 0, 0.11, 0.22, 'x', 10, '#fbbf24', 'integ');
+      // Wire Integrator -> 1-Bit Quantizer (Comp + D-FF)
+      sc.addLine([-0.30, sigY, 0], [-0.04, sigY, 0], '#38bdf8', 2.5, 'quant');
+      // 1-Bit Quantizer IC (Comparator + D-FF)
+      sc.addBox(0.34, sigY, 0, 0.76, 0.58, 0.38, m === 1 ? '#065f46' : '#14532d', 'quant');
+      // PDM 1-bit stream wire -> Tap -> Digital Decimation LPF
+      sc.addLine([0.72, sigY, 0], [1.06, sigY, 0], '#34d399', 2.8, 'quant');
+      sc.addCyl(0.89, sigY, 0, 0.075, 0.18, 'z', 10, '#fbbf24', 'dac1');
+      // Digital Decimation LPF IC (Sinc³ ↓ OSR)
+      sc.addBox(1.44, sigY, 0, 0.76, 0.58, 0.38, m === 2 ? '#5b21b6' : '#4c1d95', 'lpf');
+      // PCM Output pins
+      sc.addLine([1.82, sigY, 0], [2.14, sigY, 0], '#a78bfa', 2.8, 'lpf');
+      sc.addCyl(2.16, sigY, 0, 0.11, 0.20, 'z', 12, '#a78bfa', 'lpf');
+      // 1-Bit Feedback DAC (±V_ref) loop: PDM Tap -> down -> DAC -> left -> up to Σ (−)
+      sc.addLine([0.89, sigY, 0], [0.89, fbY, 0], '#f87171', 2.3, 'dac1');
+      sc.addLine([0.89, fbY, 0], [0.18, fbY, 0], '#f87171', 2.3, 'dac1');
+      sc.addBox(-0.22, fbY, 0, 0.80, 0.42, 0.32, '#7f1d1d', 'dac1');
+      sc.addLine([-0.62, fbY, 0], [-1.50, fbY, 0], '#f87171', 2.3, 'dac1');
+      sc.addLine([-1.50, fbY, 0], [-1.50, sigY - 0.20, 0], '#f87171', 2.3, 'dac1');
+      // Animated spheres: analog in, PDM 1-bit stream, PCM out, and 1-bit DAC feedback!
+      sc.addSphere(-2.02 + p * 0.96, sigY, 0.12, 0.075, '#38bdf8', 'sum');
+      sc.addSphere(0.74 + p * 0.30, sigY, 0.14, m === 1 ? 0.09 : 0.07, '#34d399', 'quant');
+      if (m === 1) sc.addSphere(0.74 + p2 * 0.30, sigY, 0.14, 0.075, '#34d399', 'quant');
+      sc.addSphere(1.84 + p * 0.30, sigY, 0.12, 0.075, '#a78bfa', 'lpf');
+      const fbX = 0.89 - p * 2.39;
+      sc.addSphere(fbX, fbY, 0.12, 0.075, '#f87171', 'dac1');
+      // Clean non-overlapping 3D labels (checked for 640×280 & 380×260!)
+      sc.addTag(-2.14, sigY + 0.30, 0, 'x(t)', '#38bdf8', 'sum');
+      sc.addTag(-1.50, sigY + 0.34, 0, 'Σ Δ', '#fbbf24', 'sum');
+      sc.addTag(-0.68, sigY + 0.84, 0, '∫ C_int', '#38bdf8', 'integ');
+      sc.addTag(0.34, sigY + 0.46, 0, '1-Bit ADC', '#34d399', 'quant');
+      sc.addTag(1.44, sigY + 0.46, 0, 'Sinc³ LPF', '#a78bfa', 'lpf');
+      sc.addTag(2.16, sigY - 0.30, 0, 'PCM Out', '#a78bfa', 'lpf');
+      sc.addTag(-0.22, fbY - 0.34, 0, '1-Bit DAC ±V_ref', '#fca5a5', 'dac1');
+      sc.addTag(-1.82, fbY + 0.24, 0, '−FB', '#f87171', 'dac1');
+      sc.addTag(0.89, sigY - 0.26, 0, 'PDM', '#34d399', 'quant');
+      sc.addTag(1.52, gndY - 0.20, 0, 'GND', '#94a3b8', 'sum');
+      return m === 0 ? 'Zero Input · 50% PDM Density · Balanced ±V_ref Loop' : m === 1 ? 'High +V_in · ~85% 1s Density · +V_ref Feedback Active' : 'Noise Shaping · NTF = 1−z⁻¹ · Sinc³ Strips High-f Noise';
+    }
     if (mid === 'm3d_opamp_amp') {
       const m = Math.round(v) % 3;
       const p = (t * 0.9) % 1;
@@ -5601,6 +5680,7 @@
     if (mid === 'm3d_lc_oscillator') return [['v13-dot-e', 'Tank Energy (C₂/C₁)'], ['v13-dot-h', 'Magnetic Swing (L / RFC)'], ['v13-dot-g', '180° Feedback Tap']];
     if (mid === 'm3d_rc_oscillator') return [['v13-dot-e', 'Sine Output / RC Shift'], ['v13-dot-h', 'Feedback Loop (A·β)'], ['v13-dot-b', 'GND Reference']];
     if (mid === 'm3d_opamp_amp') return [['v13-dot-b', 'Input Signal (V_in)'], ['v13-dot-e', 'Amplified Output (V_out)'], ['v13-dot-h', 'Feedback Path (R_f)']];
+    if (mid === 'm3d_sigma_delta_adc') return [['v13-dot-b', 'Analog In / Integrator'], ['v13-dot-g', 'PDM 1-Bit Stream'], ['v13-dot-h', '1-Bit DAC Feedback (−)']];
     if (mid === 'm3d_rlc_series') return [['v13-dot-h', 'Supply / Resistance (R)'], ['v13-dot-e', 'Resonant Current (I)'], ['v13-dot-b', 'Reactive Energy (L / C)']];
     if (mid === 'm3d_voltage_reg') return [['v13-dot-h', 'Unregulated V_in / Heat'], ['v13-dot-e', 'Regulated +5.0 V Out'], ['v13-dot-b', 'Decoupling Cap (GND)']];
     if (mid === 'm3d_pcb_stackup') return [['v13-dot-b', 'L1 High-Speed Signal'], ['v13-dot-e', 'L2 Solid GND Return'], ['v13-dot-h', 'L3 Power & Plated Via']];
@@ -5620,6 +5700,7 @@
     if (mid === 'm3d_lc_oscillator') return md.state === 'ON' ? 'Oscillating' : md.state === 'WARN' ? 'Overdriven' : 'Damped';
     if (mid === 'm3d_rc_oscillator') return md.state === 'ON' ? 'Pure Sine' : md.state === 'WARN' ? 'Clipped' : 'Decaying';
     if (mid === 'm3d_opamp_amp') return md.state === 'ON' ? 'Linear Gain' : 'Saturated';
+    if (mid === 'm3d_sigma_delta_adc') return md.id === 'ns' ? 'Noise Shaped' : md.id === 'pos' ? '~85% 1s PDM' : '50% Balanced';
     if (mid === 'm3d_rlc_series') return md.state === 'ON' ? 'Resonance' : md.state === 'WARN' ? 'Capacitive' : 'Inductive';
     if (mid === 'm3d_voltage_reg') return md.state === 'ON' ? '+5 V Locked' : md.state === 'WARN' ? 'High Heat' : 'Dropout';
     if (mid === 'm3d_pcb_stackup') return md.state === 'ON' ? 'Coupled' : 'Exploded';
@@ -5664,11 +5745,11 @@
     const startCtrlVal = (requestedIdx !== null && modes) ? modes[requestedIdx].ctrlVal : (m.ctrl ? m.ctrl.val : 0);
     const st = {
       containerId, modelId, model: m,
-      yaw: ['m3d_lc_oscillator','m3d_rc_filter','m3d_rc_oscillator','m3d_opamp_amp','m3d_rlc_series','m3d_voltage_reg','m3d_bridge_rect'].includes(modelId) ? 0.14 : 0.55,
-      pitch: ['m3d_lc_oscillator','m3d_rc_filter','m3d_rc_oscillator','m3d_opamp_amp','m3d_rlc_series','m3d_voltage_reg','m3d_bridge_rect'].includes(modelId) ? 0.22 : 0.36,
+      yaw: ['m3d_lc_oscillator','m3d_rc_filter','m3d_rc_oscillator','m3d_opamp_amp','m3d_sigma_delta_adc','m3d_rlc_series','m3d_voltage_reg','m3d_bridge_rect'].includes(modelId) ? 0.14 : 0.55,
+      pitch: ['m3d_lc_oscillator','m3d_rc_filter','m3d_rc_oscillator','m3d_opamp_amp','m3d_sigma_delta_adc','m3d_rlc_series','m3d_voltage_reg','m3d_bridge_rect'].includes(modelId) ? 0.22 : 0.36,
       zoom: 1.0, panX: 0, panY: 0,
       explode: 0, cutaway: false, wireframe: false,
-      autoRot: !['m3d_lc_oscillator','m3d_rc_filter','m3d_rc_oscillator','m3d_opamp_amp','m3d_rlc_series','m3d_voltage_reg','m3d_bridge_rect'].includes(modelId),
+      autoRot: !['m3d_lc_oscillator','m3d_rc_filter','m3d_rc_oscillator','m3d_opamp_amp','m3d_sigma_delta_adc','m3d_rlc_series','m3d_voltage_reg','m3d_bridge_rect'].includes(modelId),
       labels: true, panMode: false,
       selectedPart: null, ctrlVal: startCtrlVal, modeIdx: defaultModeIdx,
       raf: 0, disposed: false, t0: Date.now(), hotspots2d: [], listeners: [],
@@ -5932,7 +6013,7 @@
     else if (action==='rot') { st.autoRot=!st.autoRot; const b=document.getElementById(containerId+'_rotBtn'); if(b) b.classList.toggle('active',st.autoRot); }
     else if (action==='cut') { st.cutaway=!st.cutaway; const b=document.getElementById(containerId+'_cutBtn'); if(b) b.classList.toggle('active',st.cutaway); }
     else if (action==='wire') { st.wireframe=!st.wireframe; const b=document.getElementById(containerId+'_wireBtn'); if(b) b.classList.toggle('active',st.wireframe); }
-    else if (action==='reset') { const isCkt = ['m3d_lc_oscillator','m3d_rc_filter','m3d_rc_oscillator','m3d_opamp_amp','m3d_rlc_series','m3d_voltage_reg','m3d_bridge_rect'].includes(st.modelId); st.yaw=isCkt?0.14:0.55; st.pitch=isCkt?0.22:0.36; st.zoom=1.0; st.panX=0; st.panY=0; st.explode=0; st.cutaway=false; st.wireframe=false; selectPart(containerId,''); }
+    else if (action==='reset') { const isCkt = ['m3d_lc_oscillator','m3d_rc_filter','m3d_rc_oscillator','m3d_opamp_amp','m3d_sigma_delta_adc','m3d_rlc_series','m3d_voltage_reg','m3d_bridge_rect'].includes(st.modelId); st.yaw=isCkt?0.14:0.55; st.pitch=isCkt?0.22:0.36; st.zoom=1.0; st.panX=0; st.panY=0; st.explode=0; st.cutaway=false; st.wireframe=false; selectPart(containerId,''); }
     else if (action==='fs') {
       const sh = document.getElementById(containerId + '_shell');
       if (sh) sh.classList.toggle('v13-3d-fs');
