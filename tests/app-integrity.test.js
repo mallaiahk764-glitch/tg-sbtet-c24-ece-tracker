@@ -340,7 +340,7 @@ test('all extracted data scripts and app.js execute without errors and enforce f
   // Universal Topic Studio searches across ALL branches, circuits, SVGs & 3D models
   assert.equal(typeof sandbox.topicStudioSearch, 'function');
   assert.equal(typeof sandbox.openTopicStudio, 'function');
-  assert.equal(sandbox.__topicStudioModelsCount(), 30);
+  assert.equal(sandbox.__topicStudioModelsCount(), 36);
   const tsRect = sandbox.__topicStudioSearchAll('explain half wave rectifier step by step with circuit');
   assert.ok(tsRect.totalHits >= 10, 'Expected multi-branch hits for half-wave rectifier');
   assert.ok(tsRect.branches.includes('EE') && tsRect.branches.includes('EC'));

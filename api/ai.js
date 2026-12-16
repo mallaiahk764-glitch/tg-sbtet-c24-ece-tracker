@@ -56,13 +56,14 @@ function resolveAllowedOrigin(req) {
   const allowed = envList.length
     ? envList
     : [
+        'https://topic-studio.vercel.app',
         'https://tg-sbtet-c24-ece-tracker.vercel.app',
         'http://localhost:3000',
         'http://127.0.0.1:3000'
       ];
   if (allowed.includes('*')) return '*';
   if (allowed.includes(origin)) return origin;
-  if (/^https:\/\/tg-sbtet-c24-ece-tracker-[a-z0-9-]+\.vercel\.app$/i.test(origin)) {
+  if (/^https:\/\/(?:topic-studio|tg-sbtet-c24-ece-tracker)-[a-z0-9-]+\.vercel\.app$/i.test(origin)) {
     return origin;
   }
   return '';

@@ -2099,6 +2099,466 @@
         { id:'GATE', label:'Poly Gate + SiO₂ Oxide', role:'Electrostatic control with ~zero gate current', connection:'Over channel between S & D', working:'Induces N-inversion layer when V_GS > V_T.' },
         { id:'CH', label:'Induced N-Channel', role:'Carries majority electrons S → D', connection:'Links N⁺ Source to N⁺ Drain', working:'Uniform in Triode; tapers to pinch-off in Saturation.' }
       ]
+    },
+
+    ckt_ofc_otdr: {
+      title: 'Optical Fiber Link Block Diagram & OTDR Backscatter Trace',
+      svg: `<svg viewBox="0 0 640 220" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,sans-serif">
+        <rect width="640" height="220" rx="8" fill="#f8fafc"/>
+        <text x="320" y="20" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">OFC Communication Link &amp; OTDR Fault-Location Trace</text>
+        <g stroke-width="1.5">
+          <rect x="20" y="36" width="84" height="44" rx="6" fill="#dbeafe" stroke="#2563eb"/>
+          <text x="62" y="55" text-anchor="middle" font-size="9.5" font-weight="800" fill="#1e3a8a">Tx Data &amp;</text>
+          <text x="62" y="68" text-anchor="middle" font-size="8.5" fill="#1e40af">Driver</text>
+          <rect x="128" y="36" width="80" height="44" rx="6" fill="#fef3c7" stroke="#d97706"/>
+          <text x="168" y="55" text-anchor="middle" font-size="9.5" font-weight="800" fill="#92400e">LED / Laser</text>
+          <text x="168" y="68" text-anchor="middle" font-size="8" fill="#b45309">E → O (1550 nm)</text>
+          <rect x="234" y="42" width="172" height="32" rx="14" fill="#cffafe" stroke="#0891b2"/>
+          <text x="320" y="61" text-anchor="middle" font-size="9.5" font-weight="800" fill="#155e75">Silica Optical Fiber (TIR)</text>
+          <rect x="432" y="36" width="80" height="44" rx="6" fill="#dcfce7" stroke="#16a34a"/>
+          <text x="472" y="55" text-anchor="middle" font-size="9.5" font-weight="800" fill="#166534">PIN / APD</text>
+          <text x="472" y="68" text-anchor="middle" font-size="8" fill="#15803d">O → E Detector</text>
+          <rect x="536" y="36" width="84" height="44" rx="6" fill="#ede9fe" stroke="#7c3aed"/>
+          <text x="578" y="55" text-anchor="middle" font-size="9.5" font-weight="800" fill="#5b21b6">TIA / Amp</text>
+          <text x="578" y="68" text-anchor="middle" font-size="8.5" fill="#6d28d9">&amp; Decoder</text>
+          <path d="M104 58 H128 M208 58 H234 M406 58 H432 M512 58 H536" stroke="#0f172a" stroke-width="2" fill="none"/>
+          <polygon points="124,54 132,58 124,62" fill="#0f172a"/>
+          <polygon points="230,54 238,58 230,62" fill="#0f172a"/>
+          <polygon points="428,54 436,58 428,62" fill="#0f172a"/>
+          <polygon points="532,54 540,58 532,62" fill="#0f172a"/>
+        </g>
+        <g>
+          <line x1="60" y1="192" x2="590" y2="192" stroke="#334155" stroke-width="1.5"/>
+          <line x1="60" y1="100" x2="60" y2="192" stroke="#334155" stroke-width="1.5"/>
+          <text x="52" y="148" text-anchor="end" font-size="8.5" font-weight="700" fill="#334155">dB</text>
+          <text x="325" y="209" text-anchor="middle" font-size="8.8" font-weight="700" fill="#334155">Distance z = (c · t) / (2 · n_core)  (km)</text>
+          <polyline points="60,112 95,112 95,126 220,136 220,145 360,157 360,141 368,141 368,162 490,173 490,132 498,132 498,190" fill="none" stroke="#2563eb" stroke-width="2.2"/>
+          <text x="155" y="123" font-size="8" font-weight="700" fill="#0369a1">Slope ≈ −0.2 dB/km</text>
+          <text x="220" y="160" text-anchor="middle" font-size="8" font-weight="700" fill="#b45309">Splice Loss</text>
+          <text x="364" y="135" text-anchor="middle" font-size="8" font-weight="700" fill="#7c3aed">Connector Spike</text>
+          <text x="494" y="125" text-anchor="middle" font-size="8" font-weight="800" fill="#dc2626">Fiber Break!</text>
+        </g>
+      </svg>`,
+      notes: 'Complete fiber-optic link (LED/LD → Silica TIR core → PIN/APD) paired with OTDR Rayleigh backscatter trace showing attenuation slope, splice drop, connector reflection spike, and end break.',
+      current_flow: 'Electrical data → infrared optical pulses → photocurrent → amplified baseband data.',
+      voltage_notes: 'Typical wavelengths: 850 nm (short MMF), 1310 nm (zero dispersion), 1550 nm (minimum loss ≈ 0.2 dB/km).',
+      working_principle: 'OTDR fires short laser pulses and times backscattered light to pinpoint distance z = c·t / (2·n).',
+      components: [
+        { id:'TX', label:'LED / Laser Diode', role:'Electrical-to-Optical conversion', connection:'Modulated transmitter end', working:'Emits narrow-band IR pulses into core.' },
+        { id:'OTDR', label:'OTDR Backscatter', role:'Non-destructive fault locating', connection:'Launched from one fiber end', working:'Maps splice drops & Fresnel end reflections vs km.' }
+      ]
+    },
+
+    ckt_cw_mti_radar: {
+      title: 'CW Doppler & MTI Radar Block Diagram (Delay-Line Canceler)',
+      svg: `<svg viewBox="0 0 640 205" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,sans-serif">
+        <rect width="640" height="205" rx="8" fill="#f8fafc"/>
+        <text x="320" y="20" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">MTI Radar — Doppler Clutter Rejection via Delay-Line Canceler</text>
+        <g stroke-width="1.4" font-size="8.8" font-weight="700">
+          <rect x="20" y="42" width="90" height="40" rx="6" fill="#fef3c7" stroke="#d97706"/>
+          <text x="65" y="59" text-anchor="middle" fill="#92400e">STALO / TX</text>
+          <text x="65" y="72" text-anchor="middle" fill="#b45309" font-size="7.8">f_t ± f_d Echo</text>
+          <rect x="136" y="42" width="90" height="40" rx="6" fill="#dbeafe" stroke="#2563eb"/>
+          <text x="181" y="59" text-anchor="middle" fill="#1e3a8a">Mixer &amp; IF</text>
+          <text x="181" y="72" text-anchor="middle" fill="#1e40af" font-size="7.8">f_IF ± f_d</text>
+          <rect x="252" y="42" width="92" height="40" rx="6" fill="#dcfce7" stroke="#16a34a"/>
+          <text x="298" y="59" text-anchor="middle" fill="#166534">Phase Det.</text>
+          <text x="298" y="72" text-anchor="middle" fill="#15803d" font-size="7.8">+ COHO Ref</text>
+          <rect x="372" y="34" width="110" height="34" rx="6" fill="#ede9fe" stroke="#7c3aed"/>
+          <text x="427" y="55" text-anchor="middle" fill="#5b21b6">1-PRI Delay (T_p)</text>
+          <circle cx="516" cy="70" r="15" fill="#fee2e2" stroke="#dc2626"/>
+          <text x="516" y="74" text-anchor="middle" font-size="13" fill="#991b1b">Σ</text>
+          <text x="498" y="58" font-size="10" fill="#dc2626">−</text>
+          <text x="498" y="88" font-size="10" fill="#16a34a">+</text>
+          <rect x="548" y="48" width="76" height="44" rx="6" fill="#cffafe" stroke="#0891b2"/>
+          <text x="586" y="67" text-anchor="middle" fill="#155e75">Moving</text>
+          <text x="586" y="80" text-anchor="middle" fill="#0e7490" font-size="7.8">Target PPI</text>
+          <path d="M110 62 H136 M226 62 H252 M344 62 H356 V51 H372 M356 62 V80 H501 M482 51 H516 V55 M531 70 H548" fill="none" stroke="#0f172a" stroke-width="1.8"/>
+          <rect x="136" y="106" width="180" height="32" rx="6" fill="#f1f5f9" stroke="#64748b"/>
+          <text x="226" y="125" text-anchor="middle" fill="#334155">COHO (Coherent Local Osc) → Phase Ref</text>
+          <path d="M298 106 V82" fill="none" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4 3"/>
+        </g>
+        <rect x="24" y="152" width="592" height="38" rx="6" fill="#e2e8f0" stroke="#94a3b8"/>
+        <text x="320" y="168" text-anchor="middle" font-size="9" font-weight="800" fill="#0f172a">Stationary Clutter: Echo(t) − Echo(t − T_p) = 0  (Canceled!)   |   Moving Target: f_d = 2·v_r / λ ≠ 0  (Detected!)</text>
+        <text x="320" y="182" text-anchor="middle" font-size="8.2" fill="#475569">Blind Speed occurs when f_d = n · PRF  ⇒  v_blind = (n · λ · PRF) / 2</text>
+      </svg>`,
+      notes: 'Compares consecutive radar echoes separated by one pulse-repetition period T_p to suppress hills/buildings and isolate moving targets via Doppler shift.',
+      current_flow: 'RF echo → IF mixer → coherent phase detector → delayed subtraction → video display.',
+      voltage_notes: 'Bipolar phase-detector video stays constant for fixed clutter and alternates pulse-to-pulse for moving aircraft.',
+      working_principle: 'Delay-line canceler subtracts previous pulse from current pulse; fixed echoes cancel cleanly to zero.',
+      components: [
+        { id:'DLC', label:'Delay-Line Canceler', role:'Subtracts consecutive pulses', connection:'After coherent phase detector', working:'Kills stationary clutter; passes Doppler-shifted targets.' },
+        { id:'COHO', label:'COHO Reference', role:'Locks phase memory between pulses', connection:'Feeds phase detector', working:'Enables tiny Doppler phase shifts to be measured.' }
+      ]
+    },
+
+    ckt_pid_controller: {
+      title: 'PID Closed-Loop Controller Block Diagram & Step Response',
+      svg: `<svg viewBox="0 0 640 205" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,sans-serif">
+        <rect width="640" height="205" rx="8" fill="#f8fafc"/>
+        <text x="320" y="20" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">Parallel PID Controller — u(t) = K_p·e(t) + K_i·∫e(t)dt + K_d·de/dt</text>
+        <g stroke-width="1.5" font-size="9" font-weight="700">
+          <text x="20" y="88" fill="#0f172a">R(s)</text>
+          <circle cx="72" cy="84" r="14" fill="#dbeafe" stroke="#2563eb"/>
+          <text x="72" y="88" text-anchor="middle" font-size="12" fill="#1e3a8a">Σ</text>
+          <text x="54" y="76" font-size="10" fill="#16a34a">+</text>
+          <text x="78" y="109" font-size="11" fill="#dc2626">−</text>
+          <rect x="132" y="34" width="110" height="28" rx="6" fill="#fef3c7" stroke="#d97706"/>
+          <text x="187" y="52" text-anchor="middle" fill="#92400e">P: K_p (Fast)</text>
+          <rect x="132" y="70" width="110" height="28" rx="6" fill="#dcfce7" stroke="#16a34a"/>
+          <text x="187" y="88" text-anchor="middle" fill="#166534">I: K_i / s (0 e_ss)</text>
+          <rect x="132" y="106" width="110" height="28" rx="6" fill="#ede9fe" stroke="#7c3aed"/>
+          <text x="187" y="124" text-anchor="middle" fill="#5b21b6">D: K_d·s (Damping)</text>
+          <circle cx="290" cy="84" r="14" fill="#e0f2fe" stroke="#0284c7"/>
+          <text x="290" y="88" text-anchor="middle" font-size="12" fill="#075985">Σ</text>
+          <rect x="336" y="64" width="110" height="40" rx="6" fill="#ffedd5" stroke="#ea580c"/>
+          <text x="391" y="82" text-anchor="middle" fill="#9a3412">Plant G(s)</text>
+          <text x="391" y="95" text-anchor="middle" font-size="7.8" fill="#c2410c">Motor / Oven / Drone</text>
+          <rect x="240" y="146" width="120" height="28" rx="6" fill="#f1f5f9" stroke="#64748b"/>
+          <text x="300" y="164" text-anchor="middle" fill="#334155">Sensor H(s)</text>
+          <text x="488" y="76" fill="#0f172a">C(s)</text>
+          <path d="M42 84 H58 M86 84 H132 M108 84 V48 H132 M108 84 V120 H132 M242 48 H290 V70 M242 84 H276 M242 120 H290 V98 M304 84 H336 M446 84 H504 M470 84 V160 H360 M240 160 H72 V98" fill="none" stroke="#0f172a" stroke-width="1.6"/>
+        </g>
+        <g>
+          <rect x="520" y="38" width="104" height="128" rx="6" fill="#ffffff" stroke="#cbd5e1"/>
+          <text x="572" y="54" text-anchor="middle" font-size="8.5" font-weight="800" fill="#0f172a">Step Response</text>
+          <line x1="532" y1="84" x2="614" y2="84" stroke="#94a3b8" stroke-dasharray="3 2"/>
+          <line x1="532" y1="150" x2="614" y2="150" stroke="#334155" stroke-width="1"/>
+          <path d="M532,150 Q545,62 560,72 T592,84 L614,84" fill="none" stroke="#2563eb" stroke-width="2"/>
+          <text x="572" y="140" text-anchor="middle" font-size="7.2" font-weight="700" fill="#16a34a">PID settles fast</text>
+          <text x="572" y="159" text-anchor="middle" font-size="7" fill="#64748b">Low overshoot</text>
+        </g>
+        <text x="320" y="196" text-anchor="middle" font-size="8.3" font-weight="700" fill="#334155">P reduces rise time  ·  I eliminates steady-state error  ·  D reduces overshoot &amp; improves stability</text>
+      </svg>`,
+      notes: 'Combines Proportional, Integral, and Derivative error actions to drive plant output accurately to the setpoint.',
+      current_flow: 'Error e(t) = r(t) − y(t) feeds parallel P, I, D branches summed to actuator drive u(t).',
+      voltage_notes: 'Anti-windup clamps the integrator when actuators saturate.',
+      working_principle: 'P responds to present error, I removes past accumulated error, D predicts future error slope.',
+      components: [
+        { id:'PID', label:'P + I + D Branches', role:'Shaped feedback control law', connection:'Between error summer & plant', working:'Balances speed, zero steady-state error & damping.' }
+      ]
+    },
+
+    ckt_pll_block: {
+      title: 'Phase-Locked Loop (PLL / IC 565) Block Diagram & Frequency Ranges',
+      svg: `<svg viewBox="0 0 640 190" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,sans-serif">
+        <rect width="640" height="190" rx="8" fill="#f8fafc"/>
+        <text x="320" y="20" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">Phase-Locked Loop (PLL) — Frequency &amp; Phase Synchronization</text>
+        <g stroke-width="1.5" font-size="9" font-weight="700">
+          <text x="20" y="75" fill="#0f172a">f_in</text>
+          <rect x="64" y="50" width="104" height="44" rx="6" fill="#dbeafe" stroke="#2563eb"/>
+          <text x="116" y="70" text-anchor="middle" fill="#1e3a8a">Phase Detector</text>
+          <text x="116" y="83" text-anchor="middle" font-size="7.8" fill="#1e40af">e(t) ∝ Δθ</text>
+          <rect x="206" y="50" width="96" height="44" rx="6" fill="#fef3c7" stroke="#d97706"/>
+          <text x="254" y="70" text-anchor="middle" fill="#92400e">Low-Pass Filter</text>
+          <text x="254" y="83" text-anchor="middle" font-size="7.8" fill="#b45309">Strips 2·f_in</text>
+          <rect x="340" y="50" width="92" height="44" rx="6" fill="#dcfce7" stroke="#16a34a"/>
+          <text x="386" y="70" text-anchor="middle" fill="#166534">Error Amp</text>
+          <text x="386" y="83" text-anchor="middle" font-size="7.8" fill="#15803d">DC Control V_c</text>
+          <rect x="470" y="50" width="110" height="44" rx="6" fill="#ede9fe" stroke="#7c3aed"/>
+          <text x="525" y="70" text-anchor="middle" fill="#5b21b6">VCO (f_o)</text>
+          <text x="525" y="83" text-anchor="middle" font-size="7.8" fill="#6d28d9">f_out = f_o + K_v·V_c</text>
+          <text x="598" y="75" fill="#0f172a">f_out</text>
+          <path d="M44 72 H64 M168 72 H206 M302 72 H340 M432 72 H470 M580 72 H596 M525 94 V124 H116 V94" fill="none" stroke="#0f172a" stroke-width="1.8"/>
+          <polygon points="112,99 116,91 120,99" fill="#0f172a"/>
+        </g>
+        <rect x="64" y="140" width="512" height="38" rx="6" fill="#e2e8f0" stroke="#94a3b8"/>
+        <text x="320" y="156" text-anchor="middle" font-size="9" font-weight="800" fill="#0f172a">Capture Range (Δf_c)  ≤  Lock Range (Δf_L)  around Free-Running Freq f_o</text>
+        <text x="320" y="170" text-anchor="middle" font-size="8.2" fill="#475569">Uses: FM Demodulation · Frequency Synthesizers (÷N in feedback) · Clock Recovery · Motor Speed Lock</text>
+      </svg>`,
+      notes: 'Tracks input phase/frequency by steering a VCO with filtered phase-error voltage.',
+      current_flow: 'f_in compared against f_out → LPF extracts DC V_c → VCO locks f_out = f_in.',
+      voltage_notes: 'Lock range Δf_L ≈ ±7.8·f_o / V (NE565); capture range is narrower due to LPF attenuation.',
+      working_principle: 'Negative phase feedback zeroes frequency error and holds steady phase offset.',
+      components: [
+        { id:'VCO', label:'VCO + Phase Detector', role:'Self-aligning frequency loop', connection:'Closed loop via LPF', working:'Synchronizes output phase to input carrier.' }
+      ]
+    },
+
+    ckt_adc_dac: {
+      title: 'R-2R Ladder DAC & 3-Bit Flash / SAR ADC Architecture',
+      svg: `<svg viewBox="0 0 640 205" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,sans-serif">
+        <rect width="640" height="205" rx="8" fill="#f8fafc"/>
+        <text x="160" y="20" text-anchor="middle" font-size="11" font-weight="800" fill="#0f172a">R–2R Ladder DAC (Binary → Analog V_out)</text>
+        <text x="480" y="20" text-anchor="middle" font-size="11" font-weight="800" fill="#0f172a">Successive Approximation (SAR) ADC</text>
+        <line x1="320" y1="14" x2="320" y2="195" stroke="#cbd5e1" stroke-dasharray="4 3"/>
+        <g stroke="#0f172a" stroke-width="1.5" fill="none" font-size="8.2" font-weight="700">
+          <path d="M40 60 H210 M60 60 V115 M120 60 V115 M180 60 V115 M40 60 V115"/>
+          <rect x="78" y="53" width="24" height="14" fill="#fef3c7" stroke="#b45309"/><text x="90" y="63" text-anchor="middle" fill="#92400e" stroke="none">R</text>
+          <rect x="138" y="53" width="24" height="14" fill="#fef3c7" stroke="#b45309"/><text x="150" y="63" text-anchor="middle" fill="#92400e" stroke="none">R</text>
+          <rect x="50" y="80" width="20" height="22" fill="#dbeafe" stroke="#1d4ed8"/><text x="60" y="94" text-anchor="middle" fill="#1e3a8a" stroke="none">2R</text>
+          <rect x="110" y="80" width="20" height="22" fill="#dbeafe" stroke="#1d4ed8"/><text x="120" y="94" text-anchor="middle" fill="#1e3a8a" stroke="none">2R</text>
+          <rect x="170" y="80" width="20" height="22" fill="#dbeafe" stroke="#1d4ed8"/><text x="180" y="94" text-anchor="middle" fill="#1e3a8a" stroke="none">2R</text>
+          <rect x="30" y="80" width="20" height="22" fill="#dbeafe" stroke="#1d4ed8"/><text x="40" y="94" text-anchor="middle" fill="#1e3a8a" stroke="none">2R</text>
+          <text x="60" y="128" text-anchor="middle" fill="#0f172a" stroke="none">b₀ (LSB)</text>
+          <text x="120" y="128" text-anchor="middle" fill="#0f172a" stroke="none">b₁</text>
+          <text x="180" y="128" text-anchor="middle" fill="#0f172a" stroke="none">b₂ (MSB)</text>
+          <polygon points="216,44 216,84 260,64" fill="#dcfce7" stroke="#16a34a"/>
+          <text x="275" y="67" fill="#166534" stroke="none">V_out</text>
+          <text x="160" y="156" text-anchor="middle" fill="#334155" stroke="none">Only 2 resistor values (R &amp; 2R) — easy IC matching!</text>
+          <text x="160" y="174" text-anchor="middle" fill="#1e40af" stroke="none">V_out = −V_ref · (b₂/2 + b₁/4 + b₀/8)</text>
+        </g>
+        <g stroke-width="1.4" font-size="8.6" font-weight="700">
+          <rect x="342" y="48" width="70" height="36" rx="5" fill="#dbeafe" stroke="#2563eb"/>
+          <text x="377" y="69" text-anchor="middle" fill="#1e3a8a">S/H V_in</text>
+          <rect x="436" y="48" width="66" height="36" rx="5" fill="#dcfce7" stroke="#16a34a"/>
+          <text x="469" y="69" text-anchor="middle" fill="#166534">Comp.</text>
+          <rect x="526" y="48" width="88" height="36" rx="5" fill="#ede9fe" stroke="#7c3aed"/>
+          <text x="570" y="65" text-anchor="middle" fill="#5b21b6">SAR Logic</text>
+          <text x="570" y="77" text-anchor="middle" font-size="7.5" fill="#6d28d9">N-bit Register</text>
+          <rect x="444" y="108" width="98" height="34" rx="5" fill="#fef3c7" stroke="#d97706"/>
+          <text x="493" y="128" text-anchor="middle" fill="#92400e">Internal DAC</text>
+          <path d="M412 66 H436 M502 66 H526 M570 84 V125 H542 M444 125 H469 V84" fill="none" stroke="#0f172a" stroke-width="1.6"/>
+          <text x="480" y="162" text-anchor="middle" fill="#334155">Binary search takes exactly N clock cycles (N-bit)</text>
+          <text x="480" y="178" text-anchor="middle" fill="#7c3aed">Flash = 1 clk (2ᴺ−1 comps)  ·  Dual-Slope = slow, high noise rej.</text>
+        </g>
+      </svg>`,
+      notes: 'Side-by-side R-2R ladder DAC and N-bit SAR ADC conversion architectures.',
+      current_flow: 'DAC sums binary-weighted currents; SAR iteratively narrows V_DAC toward V_in via comparator feedback.',
+      voltage_notes: 'Resolution = V_FS / 2ᴺ; quantization error ≤ ±½ LSB.',
+      working_principle: 'R-2R keeps constant impedance at every node; SAR guesses MSB→LSB in N steps.',
+      components: [
+        { id:'R2R', label:'R-2R Ladder', role:'Precision binary weighting', connection:'Op-amp summing node', working:'Avoids huge resistor ratios in high-bit DACs.' },
+        { id:'SAR', label:'SAR Register', role:'Binary-search digital logic', connection:'Loops Comparator ↔ DAC', working:'Converges in N clock ticks for 8–16 bit ADCs.' }
+      ]
+    },
+
+    ckt_flipflop_timing: {
+      title: 'Edge-Triggered D / JK Flip-Flop & Synchronous Counter Timing',
+      svg: `<svg viewBox="0 0 640 205" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,sans-serif">
+        <rect width="640" height="205" rx="8" fill="#f8fafc"/>
+        <text x="320" y="20" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">3-Bit Synchronous Binary Counter (÷2, ÷4, ÷8) Timing Waveforms</text>
+        <g font-size="9.5" font-weight="800" fill="#0f172a">
+          <text x="20" y="58">CLK</text>
+          <text x="20" y="96">Q₀ (÷2)</text>
+          <text x="20" y="134">Q₁ (÷4)</text>
+          <text x="20" y="172">Q₂ (÷8)</text>
+        </g>
+        <g stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3 3">
+          <line x1="90" y1="36" x2="90" y2="184"/><line x1="150" y1="36" x2="150" y2="184"/>
+          <line x1="210" y1="36" x2="210" y2="184"/><line x1="270" y1="36" x2="270" y2="184"/>
+          <line x1="330" y1="36" x2="330" y2="184"/><line x1="390" y1="36" x2="390" y2="184"/>
+          <line x1="450" y1="36" x2="450" y2="184"/><line x1="510" y1="36" x2="510" y2="184"/><line x1="570" y1="36" x2="570" y2="184"/>
+        </g>
+        <polyline points="80,64 90,64 90,42 120,42 120,64 150,64 150,42 180,42 180,64 210,64 210,42 240,42 240,64 270,64 270,42 300,42 300,64 330,64 330,42 360,42 360,64 390,64 390,42 420,42 420,64 450,64 450,42 480,42 480,64 510,64 510,42 540,42 540,64 570,64 570,42 600,42" fill="none" stroke="#0f172a" stroke-width="2"/>
+        <polyline points="80,102 90,102 90,80 150,80 150,102 210,102 210,80 270,80 270,102 330,102 330,80 390,80 390,102 450,102 450,80 510,80 510,102 570,102 570,80 600,80" fill="none" stroke="#2563eb" stroke-width="2.2"/>
+        <polyline points="80,140 210,140 210,118 330,118 330,140 450,140 450,118 570,118 570,140 600,140" fill="none" stroke="#16a34a" stroke-width="2.2"/>
+        <polyline points="80,178 330,178 330,156 570,156 570,178 600,178" fill="none" stroke="#dc2626" stroke-width="2.2"/>
+        <g font-size="8.5" font-weight="700" fill="#475569" text-anchor="middle">
+          <text x="120" y="196">001</text><text x="180" y="196">010</text><text x="240" y="196">011</text>
+          <text x="300" y="196">100</text><text x="360" y="196">101</text><text x="420" y="196">110</text>
+          <text x="480" y="196">111</text><text x="540" y="196">000</text>
+        </g>
+      </svg>`,
+      notes: 'Every flip-flop toggles on the rising clock edge simultaneously (shared CLK bus), eliminating ripple-counter skew.',
+      current_flow: 'Logic transitions occur synchronously on ↑ CLK with equal propagation delay.',
+      voltage_notes: 'Output frequencies: f_Q0 = f_clk/2, f_Q1 = f_clk/4, f_Q2 = f_clk/8.',
+      working_principle: 'T₀=1, T₁=Q₀, T₂=Q₀·Q₁ produces binary count sequence 000 → 111 → 000.',
+      components: [
+        { id:'FF', label:'Shared Clock Edge', role:'Zero ripple glitch', connection:'All CLK pins tied together', working:'State advances cleanly on every rising edge.' }
+      ]
+    },
+
+    ckt_ujt_relaxation: {
+      title: 'UJT Relaxation Oscillator Schematic & Trigger Waveforms',
+      svg: `<svg viewBox="0 0 640 200" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,sans-serif">
+        <rect width="640" height="200" rx="8" fill="#f8fafc"/>
+        <text x="320" y="20" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">UJT Relaxation Oscillator (SCR Gate-Trigger Pulse Generator)</text>
+        <g stroke="#0f172a" stroke-width="1.6" fill="none" font-size="8.8" font-weight="700">
+          <path d="M50 42 H290 M50 172 H290 M90 42 V64 M90 96 V130 M90 144 V172 M90 112 H178 M222 42 V66 M222 88 V100 M222 128 V142 M222 164 V172"/>
+          <rect x="82" y="64" width="16" height="32" fill="#fef3c7" stroke="#b45309"/><text x="66" y="84" text-anchor="end" stroke="none" fill="#92400e">R_T</text>
+          <path d="M74 130 H106 M74 144 H106" stroke="#2563eb" stroke-width="2.2"/><text x="66" y="140" text-anchor="end" stroke="none" fill="#1e3a8a">C_T</text>
+          <rect x="214" y="66" width="16" height="22" fill="#ede9fe" stroke="#7c3aed"/><text x="236" y="80" stroke="none" fill="#5b21b6">R₂</text>
+          <rect x="214" y="142" width="16" height="22" fill="#dcfce7" stroke="#16a34a"/><text x="236" y="156" stroke="none" fill="#166534">R₁ (Pulse Out)</text>
+          <line x1="196" y1="92" x2="196" y2="136" stroke="#0f172a" stroke-width="3"/>
+          <path d="M196 104 L222 100 M196 124 L222 128 M178 112 L196 118"/>
+          <text x="182" y="106" stroke="none" fill="#0f172a">E</text><text x="206" y="96" stroke="none" fill="#0f172a">B₂</text><text x="206" y="138" stroke="none" fill="#0f172a">B₁</text>
+          <text x="50" y="37" stroke="none" fill="#dc2626">+V_BB</text><text x="50" y="185" stroke="none" fill="#334155">GND</text>
+        </g>
+        <g>
+          <line x1="340" y1="110" x2="610" y2="110" stroke="#334155" stroke-width="1.3"/>
+          <line x1="340" y1="42" x2="340" y2="110" stroke="#334155" stroke-width="1.3"/>
+          <text x="334" y="55" text-anchor="end" font-size="8" font-weight="700" fill="#2563eb">V_E</text>
+          <polyline points="340,100 415,52 420,100 495,52 500,100 575,52 580,100" fill="none" stroke="#2563eb" stroke-width="2"/>
+          <line x1="340" y1="52" x2="605" y2="52" stroke="#dc2626" stroke-dasharray="3 2"/>
+          <text x="608" y="55" font-size="7.5" fill="#dc2626" font-weight="700">V_p</text>
+          <line x1="340" y1="176" x2="610" y2="176" stroke="#334155" stroke-width="1.3"/>
+          <text x="334" y="148" text-anchor="end" font-size="8" font-weight="700" fill="#16a34a">V_B1</text>
+          <polyline points="340,174 414,174 417,132 421,174 494,174 497,132 501,174 574,174 577,132 581,174 605,174" fill="none" stroke="#16a34a" stroke-width="2"/>
+          <text x="475" y="192" text-anchor="middle" font-size="8.4" font-weight="700" fill="#334155">T ≈ R_T · C_T · ln(1 / (1 − η))   |   V_p = η·V_BB + 0.7 V</text>
+        </g>
+      </svg>`,
+      notes: 'Uses UJT negative-resistance region to charge C_T slowly and dump a sharp trigger spike across R₁ for SCR firing.',
+      current_flow: 'C_T charges via R_T until V_E reaches peak-point V_p → emitter fires → discharges rapidly into B₁–R₁.',
+      voltage_notes: 'Intrinsic stand-off ratio η = R_B1 / (R_B1 + R_B2) ≈ 0.5–0.8.',
+      working_principle: 'Negative resistance turns slow exponential charging into crisp repetitive SCR gate pulses.',
+      components: [
+        { id:'UJT', label:'UJT (E, B₁, B₂)', role:'Negative-resistance switch', connection:'C_T at E, R₁ at B₁', working:'Fires sharply once V_E ≥ η·V_BB + V_D.' }
+      ]
+    },
+
+    ckt_motor_dc_ac: {
+      title: 'DC Motor & 3-Phase Induction Motor Construction Cutaway',
+      svg: `<svg viewBox="0 0 640 205" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,sans-serif">
+        <rect width="640" height="205" rx="8" fill="#f8fafc"/>
+        <text x="165" y="20" text-anchor="middle" font-size="11" font-weight="800" fill="#0f172a">DC Motor (Brushed Commutator)</text>
+        <text x="475" y="20" text-anchor="middle" font-size="11" font-weight="800" fill="#0f172a">3-Phase Induction Motor (Squirrel Cage)</text>
+        <line x1="320" y1="14" x2="320" y2="195" stroke="#cbd5e1" stroke-dasharray="4 3"/>
+        <g>
+          <rect x="42" y="66" width="54" height="72" rx="6" fill="#fecaca" stroke="#dc2626" stroke-width="1.6"/>
+          <text x="69" y="106" text-anchor="middle" font-size="15" font-weight="900" fill="#991b1b">N</text>
+          <rect x="234" y="66" width="54" height="72" rx="6" fill="#bfdbfe" stroke="#2563eb" stroke-width="1.6"/>
+          <text x="261" y="106" text-anchor="middle" font-size="15" font-weight="900" fill="#1e3a8a">S</text>
+          <circle cx="165" cy="102" r="42" fill="#e2e8f0" stroke="#475569" stroke-width="2"/>
+          <circle cx="165" cy="102" r="14" fill="#fbbf24" stroke="#b45309" stroke-width="1.6"/>
+          <rect x="138" y="96" width="12" height="12" fill="#334155"/><rect x="180" y="96" width="12" height="12" fill="#334155"/>
+          <text x="165" y="164" text-anchor="middle" font-size="8.6" font-weight="700" fill="#334155">Split-ring commutator + carbon brushes</text>
+          <text x="165" y="180" text-anchor="middle" font-size="8.2" fill="#1d4ed8">N ∝ (V − I_a·R_a) / Φ   |   τ ∝ Φ·I_a</text>
+        </g>
+        <g>
+          <circle cx="475" cy="102" r="56" fill="#cbd5e1" stroke="#334155" stroke-width="2.2"/>
+          <circle cx="475" cy="102" r="42" fill="#ffffff" stroke="#475569" stroke-width="1.5"/>
+          <circle cx="475" cy="102" r="32" fill="#e2e8f0" stroke="#2563eb" stroke-width="2.5" stroke-dasharray="6 4"/>
+          <circle cx="475" cy="102" r="10" fill="#64748b"/>
+          <text x="475" y="39" text-anchor="middle" font-size="8.5" font-weight="700" fill="#b45309">3-Φ Stator Winding (Rotating Field N_s)</text>
+          <text x="475" y="106" text-anchor="middle" font-size="7.8" font-weight="800" fill="#1e3a8a">Rotor</text>
+          <text x="475" y="170" text-anchor="middle" font-size="8.4" font-weight="700" fill="#334155">N_s = 120·f / P   |   Slip s = (N_s − N_r) / N_s</text>
+          <text x="475" y="184" text-anchor="middle" font-size="8" fill="#15803d">Brushless, rugged, self-starting workhorse!</text>
+        </g>
+      </svg>`,
+      notes: 'Compares brushed DC motor commutation against brushless 3-phase induction motor rotating magnetic field.',
+      current_flow: 'DC motor reverses armature current every half turn; AC induction motor induces rotor current via slip s > 0.',
+      voltage_notes: 'Synchronous speed N_s = 120·f / P (e.g., 4-pole @ 50 Hz = 1500 rpm).',
+      working_principle: 'Lorentz force F = B·I·L produces continuous torque when rotor flux chases stator flux.',
+      components: [
+        { id:'STATOR', label:'Field / 3-Φ Stator', role:'Sets magnetic flux', connection:'Outer stationary frame', working:'Creates stationary (DC) or rotating (AC) flux.' },
+        { id:'ROTOR', label:'Armature / Cage Rotor', role:'Torque producer', connection:'Mounted on central shaft', working:'Conductors carry current interacting with stator flux.' }
+      ]
+    },
+
+    ckt_8085_arch: {
+      title: 'Intel 8085 8-Bit Microprocessor Internal Architecture',
+      svg: `<svg viewBox="0 0 640 215" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,sans-serif">
+        <rect width="640" height="215" rx="8" fill="#f8fafc"/>
+        <text x="320" y="18" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">Intel 8085 Microprocessor — Internal 8-Bit Bus Architecture</text>
+        <rect x="24" y="34" width="592" height="16" rx="4" fill="#1e293b"/>
+        <text x="320" y="45" text-anchor="middle" font-size="8.8" font-weight="800" fill="#f8fafc">8-Bit Internal Data Bus (D₀–D₇)</text>
+        <g stroke-width="1.4" font-size="8.4" font-weight="700">
+          <rect x="24" y="68" width="90" height="44" rx="5" fill="#dbeafe" stroke="#2563eb"/>
+          <text x="69" y="88" text-anchor="middle" fill="#1e3a8a">Accumulator</text>
+          <text x="69" y="101" text-anchor="middle" font-size="7.6" fill="#1e40af">(A · 8-bit)</text>
+          <rect x="128" y="68" width="84" height="44" rx="5" fill="#fef3c7" stroke="#d97706"/>
+          <text x="170" y="88" text-anchor="middle" fill="#92400e">Temp Reg</text>
+          <text x="170" y="101" text-anchor="middle" font-size="7.6" fill="#b45309">&amp; Flags</text>
+          <rect x="228" y="68" width="100" height="44" rx="5" fill="#ede9fe" stroke="#7c3aed"/>
+          <text x="278" y="88" text-anchor="middle" fill="#5b21b6">Instr. Reg &amp;</text>
+          <text x="278" y="101" text-anchor="middle" font-size="7.6" fill="#6d28d9">Decoder</text>
+          <rect x="344" y="68" width="142" height="90" rx="5" fill="#dcfce7" stroke="#16a34a"/>
+          <text x="415" y="84" text-anchor="middle" fill="#166534">Register Array</text>
+          <text x="415" y="100" text-anchor="middle" font-size="7.8" fill="#15803d">B | C   ·   D | E   ·   H | L</text>
+          <text x="415" y="118" text-anchor="middle" font-size="7.8" fill="#15803d">Stack Pointer (SP · 16-bit)</text>
+          <text x="415" y="135" text-anchor="middle" font-size="7.8" fill="#15803d">Program Counter (PC · 16-bit)</text>
+          <text x="415" y="150" text-anchor="middle" font-size="7.5" fill="#166534">Inc/Dec Address Latch</text>
+          <rect x="502" y="68" width="114" height="44" rx="5" fill="#fee2e2" stroke="#dc2626"/>
+          <text x="559" y="88" text-anchor="middle" fill="#991b1b">Interrupt Ctrl</text>
+          <text x="559" y="101" text-anchor="middle" font-size="7.2" fill="#b91c1c">TRAP/7.5/6.5/5.5/INTR</text>
+          <rect x="502" y="122" width="114" height="36" rx="5" fill="#cffafe" stroke="#0891b2"/>
+          <text x="559" y="140" text-anchor="middle" fill="#155e75">Serial I/O (SID/SOD)</text>
+          <rect x="70" y="126" width="112" height="44" rx="5" fill="#ffedd5" stroke="#ea580c"/>
+          <text x="126" y="146" text-anchor="middle" fill="#9a3412">8-Bit ALU</text>
+          <text x="126" y="159" text-anchor="middle" font-size="7.5" fill="#c2410c">ADD/SUB/AND/OR/CMP</text>
+          <rect x="206" y="126" width="122" height="44" rx="5" fill="#e2e8f0" stroke="#475569"/>
+          <text x="267" y="146" text-anchor="middle" fill="#0f172a">Timing &amp; Control</text>
+          <text x="267" y="159" text-anchor="middle" font-size="7.3" fill="#334155">ALE, RD̄, WR̄, IO/M̄, CLK</text>
+          <path d="M69 50 V68 M170 50 V68 M278 50 V68 M415 50 V68 M559 50 V68 M69 112 V126 H70 M170 112 V126 M278 112 V126" fill="none" stroke="#0f172a" stroke-width="1.4"/>
+        </g>
+        <text x="320" y="196" text-anchor="middle" font-size="8.6" font-weight="700" fill="#334155">External Buses: A₁₅–A₈ (Upper Addr)  ·  AD₇–AD₀ (Multiplexed Addr/Data via ALE)  ·  Single +5 V Supply · 64 KB Addr Space</text>
+      </svg>`,
+      notes: 'Single-chip 8-bit CPU with 16-bit addressing, five hardware interrupts, and multiplexed AD₀–AD₇ lower address/data bus.',
+      current_flow: 'PC → Address Bus → Opcode fetch → Instruction Decoder → Timing & Control → ALU / Registers.',
+      voltage_notes: '5 V single supply, 3 MHz standard clock (6 MHz crystal ÷ 2).',
+      working_principle: 'Fetch-Decode-Execute cycles use ALE to demultiplex lower address bits onto an external 74LS373 latch.',
+      components: [
+        { id:'ALU', label:'ALU + Flags (S,Z,AC,P,CY)', role:'Executes math & logic', connection:'Driven by A & Temp reg', working:'Updates status bits after every operation.' },
+        { id:'CTRL', label:'Timing & Control', role:'Coordinates memory & I/O', connection:'ALE, RD̄, WR̄, IO/M̄', working:'Steers state machine across T-states.' }
+      ]
+    },
+
+    ckt_bode_nyquist: {
+      title: 'Bode Magnitude/Phase Plot (Margins) & Nyquist Stability Contour',
+      svg: `<svg viewBox="0 0 640 205" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,sans-serif">
+        <rect width="640" height="205" rx="8" fill="#f8fafc"/>
+        <text x="195" y="20" text-anchor="middle" font-size="11" font-weight="800" fill="#0f172a">Bode Magnitude &amp; Phase Plot</text>
+        <text x="505" y="20" text-anchor="middle" font-size="11" font-weight="800" fill="#0f172a">Nyquist Plot — (−1, j0)</text>
+        <line x1="395" y1="14" x2="395" y2="195" stroke="#cbd5e1" stroke-dasharray="4 3"/>
+        <g>
+          <line x1="50" y1="74" x2="370" y2="74" stroke="#94a3b8" stroke-dasharray="3 2"/>
+          <line x1="50" y1="34" x2="50" y2="180" stroke="#334155" stroke-width="1.4"/>
+          <line x1="50" y1="112" x2="370" y2="112" stroke="#334155" stroke-width="1.2"/>
+          <polyline points="50,52 170,52 340,104" fill="none" stroke="#2563eb" stroke-width="2.4"/>
+          <text x="12" y="77" font-size="8" font-weight="700" fill="#475569">0 dB</text>
+          <text x="275" y="75" font-size="8" font-weight="700" fill="#1d4ed8">−20 dB/dec</text>
+          <text x="170" y="45" text-anchor="middle" font-size="8" font-weight="700" fill="#b45309">ω_c (Corner)</text>
+          <line x1="50" y1="168" x2="370" y2="168" stroke="#dc2626" stroke-dasharray="3 2"/>
+          <path d="M50,126 Q165,126 175,148 T350,174" fill="none" stroke="#16a34a" stroke-width="2.2"/>
+          <text x="8" y="171" font-size="7.6" font-weight="700" fill="#dc2626">−180°</text>
+          <text x="210" y="192" text-anchor="middle" font-size="8.2" font-weight="700" fill="#334155">log(ω) →   |   GM &gt; 0 dB &amp; PM &gt; 0° ⇒ Stable!</text>
+        </g>
+        <g>
+          <line x1="420" y1="110" x2="616" y2="110" stroke="#334155" stroke-width="1.3"/>
+          <line x1="538" y1="36" x2="538" y2="180" stroke="#334155" stroke-width="1.3"/>
+          <path d="M598,110 Q598,162 538,164 Q492,164 498,110 Q502,68 538,110" fill="none" stroke="#7c3aed" stroke-width="2.2"/>
+          <circle cx="468" cy="110" r="4" fill="#dc2626"/>
+          <text x="468" y="100" text-anchor="middle" font-size="8" font-weight="800" fill="#dc2626">(−1, j0)</text>
+          <text x="518" y="192" text-anchor="middle" font-size="8.2" font-weight="700" fill="#334155">Critical point NOT encircled ⇒ Stable</text>
+        </g>
+      </svg>`,
+      notes: 'Frequency-domain stability analysis combining Bode asymptotic magnitude/phase plots and Nyquist (−1, j0) encirclement check.',
+      current_flow: 'Plots open-loop response G(jω)H(jω) across ω = 0 → ∞.',
+      voltage_notes: 'Stable minimum-phase systems keep Gain Margin > 0 dB and Phase Margin > 0° (typically 30°–60°).',
+      working_principle: 'Each real pole bends slope by −20 dB/dec and shifts phase toward −90°.',
+      components: [
+        { id:'GM', label:'Gain & Phase Margin', role:'Stability safety buffer', connection:'Measured at ω_pc & ω_gc', working:'Prevents oscillatory instability under parameter drift.' }
+      ]
+    },
+
+    ckt_pcb_stackup: {
+      title: '4-Layer PCB Cross-Section Stack-Up & Via Construction',
+      svg: `<svg viewBox="0 0 640 198" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,sans-serif">
+        <rect width="640" height="198" rx="8" fill="#f8fafc"/>
+        <text x="320" y="20" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">4-Layer FR-4 PCB Stack-Up (Standard High-Speed Electronics Layout)</text>
+        <g font-size="9" font-weight="700">
+          <rect x="70" y="38" width="440" height="10" fill="#16a34a" stroke="#15803d"/>
+          <text x="520" y="47" fill="#166534">Solder Mask (Top)</text>
+          <rect x="70" y="48" width="440" height="14" fill="#f59e0b" stroke="#b45309"/>
+          <text x="290" y="59" text-anchor="middle" fill="#ffffff">L1 · Top Signal Traces (1 oz Cu · 35 µm)</text>
+          <rect x="70" y="62" width="440" height="20" fill="#fef3c7" stroke="#ca8a04"/>
+          <text x="290" y="75" text-anchor="middle" fill="#854d0e">Prepreg Dielectric (0.18 mm · Controlled Z₀)</text>
+          <rect x="70" y="82" width="440" height="14" fill="#ea580c" stroke="#9a3412"/>
+          <text x="290" y="93" text-anchor="middle" fill="#ffffff">L2 · Solid Ground Plane (GND — EMI Shield)</text>
+          <rect x="70" y="96" width="440" height="30" fill="#cbd5e1" stroke="#64748b"/>
+          <text x="290" y="115" text-anchor="middle" fill="#1e293b">FR-4 Glass-Epoxy Core (~1.1 mm · ε_r ≈ 4.3)</text>
+          <rect x="70" y="126" width="440" height="14" fill="#dc2626" stroke="#991b1b"/>
+          <text x="290" y="137" text-anchor="middle" fill="#ffffff">L3 · Power Plane (+3.3 V / +5 V / +12 V)</text>
+          <rect x="70" y="140" width="440" height="20" fill="#fef3c7" stroke="#ca8a04"/>
+          <text x="290" y="153" text-anchor="middle" fill="#854d0e">Prepreg Dielectric (0.18 mm)</text>
+          <rect x="70" y="160" width="440" height="14" fill="#f59e0b" stroke="#b45309"/>
+          <text x="290" y="171" text-anchor="middle" fill="#ffffff">L4 · Bottom Signal Traces (1 oz Cu)</text>
+          <rect x="70" y="174" width="440" height="10" fill="#16a34a" stroke="#15803d"/>
+          <text x="520" y="182" fill="#166534">Solder Mask (Bot.)</text>
+          <rect x="132" y="46" width="16" height="130" fill="#94a3b8" stroke="#334155" stroke-width="1.4"/>
+          <rect x="136" y="46" width="8" height="130" fill="#f8fafc"/>
+          <text x="140" y="34" text-anchor="middle" font-size="8" fill="#0f172a">Plated Through Via</text>
+        </g>
+        <text x="320" y="195" text-anchor="middle" font-size="8.2" font-weight="700" fill="#334155">Total thickness ≈ 1.6 mm  ·  Adjacent L2 GND plane cuts crosstalk, loop inductance &amp; radiated EMI sharply</text>
+      </svg>`,
+      notes: 'Standard 1.6 mm 4-layer stack-up placing uninterrupted ground and power planes inside the FR-4 board.',
+      current_flow: 'High-speed return currents flow directly beneath signal traces on the adjacent solid L2 GND plane.',
+      voltage_notes: 'FR-4 ε_r ≈ 4.3 yields ~50 Ω microstrip impedance when trace width matches prepreg thickness.',
+      working_principle: 'Plated-through vias copper-line drilled barrels to interconnect L1–L4 layers electrically.',
+      components: [
+        { id:'GND', label:'L2 Solid GND Plane', role:'Low-impedance return path', connection:'0.18 mm under L1 traces', working:'Cancels magnetic loop area & EMI radiation.' }
+      ]
     }
   };
 
@@ -2629,6 +3089,90 @@
         { id:'eq', n:3, name:'Equilibrium Reference (y = 0)', pos:[0.55,0,0], fn:'Rest point where net restoring force F_net = 0.', wp:'Kinetic energy KE = ½ m ω² A² peaks cleanly while crossing y = 0.', rel:'Direct mechanical analog of an LC tank oscillator.' },
         { id:'wall', n:4, name:'Rigid Top Anchor Support', pos:[0,1.2,0], fn:'Zero-displacement boundary reacting the spring force.', wp:'Supplies reaction force without doing work on the mass.', rel:'Defines the inertial coordinate frame for ω = √(k/m).' }
       ]
+    },
+    {
+      model_id:'m3d_radar_dish', br:'EC', sid:'ec502', uid:'u1', ch:'ec502:ch1', tid:'ec502:u1:t1',
+      name:'Parabolic Radar Dish & Rotating Beam (3D)', code:'EC-502', format:'Parametric WebGL/Canvas3D',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://topic-studio.vercel.app/#3d-radar-dish',
+      desc:'Rotating parabolic radar antenna showing feed horn at focus F, collimated RF beam lobe, and outgoing/returning echo pulses (R = c·t / 2).',
+      supportsExplode:true, supportsCutaway:false,
+      ctrl:{ label:'Mode (0=Search, 1=Lock Track, 2=Doppler MTI)', min:0, max:2, step:1, val:0, unit:'' },
+      parts:[
+        { id:'dish', n:1, name:'Parabolic Reflector Dish', pos:[-0.5,0.2,0], fn:'Reflects spherical feed waves into a narrow high-gain beam.', wp:'Gain G = η·(π·D/λ)² — larger diameter D tightens beamwidth sharply.', rel:'Also gathers weak returning microvolt echoes onto the feed.' },
+        { id:'feed', n:2, name:'Focal-Point Waveguide Feed Horn', pos:[0.65,0.2,0], fn:'Placed exactly at parabolic focus F; connects to T/R duplexer.', wp:'Switches cleanly between MW magnetron Tx and sensitive LNA Rx.', rel:'Eliminates need for separate transmit and receive dishes.' },
+        { id:'beam', n:3, name:'Collimated Main Beam & Echo Pulses', pos:[1.65,0.2,0], fn:'Sweeps azimuth 360° in Search mode or locks onto one target.', wp:'Range R = c·t/2; Doppler shift f_d = 2·v_r/λ measures radial speed.', rel:'Higher SNR yields longer max detection range R_max.' },
+        { id:'ped', n:4, name:'Azimuth Rotation Pedestal', pos:[-0.65,-0.95,0], fn:'Turns dish smoothly with encoder angle readout for PPI display.', wp:'Feeds azimuth bearing synchronously into cockpit/ATC radar scope.', rel:'Carries rotary waveguide joint across spinning axis.' }
+      ]
+    },
+    {
+      model_id:'m3d_motor', br:'EE', sid:'ee303', uid:'u1', ch:'ee303:ch1', tid:'ee303:u1:t0',
+      name:'3-Phase Induction / DC Motor Cutaway (3D)', code:'EE-303', format:'Parametric WebGL/Canvas3D',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://topic-studio.vercel.app/#3d-motor',
+      desc:'Laminated outer stator coils generate a rotating magnetic field pulling the central squirrel-cage rotor across the air gap!',
+      supportsExplode:true, supportsCutaway:true,
+      ctrl:{ label:'Slip s (%)', min:1, max:100, step:5, val:4, unit:'%' },
+      parts:[
+        { id:'stator', n:1, name:'Laminated Stator Frame & 3-Φ Coils', pos:[0,0.95,0], fn:'Carries balanced 3-phase currents spaced 120° apart.', wp:'Produces constant-amplitude rotating magnetic field at N_s = 120f/P.', rel:'Laminations reduce eddy-current heat loss.' },
+        { id:'rotor', n:2, name:'Squirrel-Cage / Armature Rotor', pos:[0,0,0], fn:'Shorted copper/aluminum bars carry induced torque currents.', wp:'Chases rotating field at N_r = N_s·(1 − s); torque from F = B·I·L.', rel:'No brushes or slip rings — rugged industrial workhorse.' },
+        { id:'gap', n:3, name:'Precision Air Gap', pos:[0.72,0,0], fn:'Separates stationary stator from spinning rotor.', wp:'Kept minimal (<1 mm) to minimize magnetizing current.', rel:'Magnetic torque crosses air gap via Lorentz coupling.' },
+        { id:'shaft', n:4, name:'Output Drive Shaft & Bearings', pos:[1.45,0,0], fn:'Delivers mechanical power P = τ·ω to pump, fan, or EV drivetrain.', wp:'Supported by low-friction sealed ball bearings at end bells.', rel:'Speed controlled cleanly via V/f inverter drive.' }
+      ]
+    },
+    {
+      model_id:'m3d_solar_cell', br:'EC', sid:'ec105', uid:'u5', ch:'ec105:ch5', tid:'ec105:u5:t0',
+      name:'Solar Cell / Photodiode P–N Junction (3D)', code:'EC-105', format:'Parametric WebGL/Canvas3D',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://topic-studio.vercel.app/#3d-solar-cell',
+      desc:'Photons striking the depletion region generate electron–hole pairs swept apart by the built-in E-field to deliver clean DC power!',
+      supportsExplode:true, supportsCutaway:false,
+      ctrl:{ label:'Irradiance (0=Dark, 50=Cloudy, 100=Full Sun)', min:0, max:100, step:25, val:100, unit:'%' },
+      parts:[
+        { id:'glass', n:1, name:'Anti-Reflection Glass & Silver Grid', pos:[0,0.85,0], fn:'Maximizes photon entry while collecting top electrons.', wp:'Thin grid fingers minimize shading while lowering sheet resistance.', rel:'Si₃N₄ coating cuts reflection below 3%.' },
+        { id:'nlayer', n:2, name:'Thin N-Type Emitter Layer', pos:[0,0.35,0], fn:'Allows sunlight to reach the depletion zone without recombining.', wp:'Only ~0.3 µm thick and heavily phosphorus-doped.', rel:'Forms upper side of photovoltaic P–N junction.' },
+        { id:'dep', n:3, name:'Depletion Zone (Built-in E-Field)', pos:[0,0,0], fn:'Separates photo-generated e⁻ (up to N) and h⁺ (down to P).', wp:'Operates in 4th quadrant (V > 0, I < 0) when supplying load.', rel:'Produces V_oc ≈ 0.6 V per Si cell; ~36–72 cells per panel.' },
+        { id:'player', n:4, name:'P-Type Base & Aluminum Back Contact', pos:[0,-0.55,0], fn:'Collects holes to complete external DC load circuit.', wp:'Lighter boron doping boosts minority carrier diffusion length.', rel:'Forms positive terminal of solar cell / photodiode.' }
+      ]
+    },
+    {
+      model_id:'m3d_ic_dip8', br:'EC', sid:'ec305', uid:'u3', ch:'ec305:ch3', tid:'ec305:u3:t0',
+      name:'IC 555 Timer / IC 741 Op-Amp DIP-8 Die (3D)', code:'EC-305', format:'Parametric WebGL/Canvas3D',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://topic-studio.vercel.app/#3d-ic-dip8',
+      desc:'Explodable 8-pin DIP analog IC revealing silicon die, gold bond wires, pin-1 notch, and oscillating output indicator for 555/741 study!',
+      supportsExplode:true, supportsCutaway:true,
+      ctrl:{ label:'Mode (0=555 Astable, 1=555 Mono, 2=741 Amp)', min:0, max:2, step:1, val:0, unit:'' },
+      parts:[
+        { id:'pkg', n:1, name:'Epoxy DIP-8 Mold & Pin-1 Notch', pos:[0,0.55,0], fn:'Protects fragile silicon die; Pin 1 sits left of top notch.', wp:'Pins 1–4 run down left side, Pins 5–8 return up right side.', rel:'Standard 2.54 mm breadboard-friendly pitch.' },
+        { id:'die', n:2, name:'Silicon Analog Die (555 / 741)', pos:[0,0.12,0], fn:'Houses 5 kΩ divider + dual comparators + SR FF (or 741 diff stage).', wp:'Integrates ~20–25 transistors + precision resistors on 2 mm² Si.', rel:'Wire-bonded out to copper leadframe pins.' },
+        { id:'wires', n:3, name:'Gold Micro Bond Wires', pos:[-0.65,0.22,0], fn:'Connect aluminum die pads to outer leadframe pins.', wp:'Typically 25 µm diameter gold or copper wire.', rel:'Visible when package lid is lifted in Explode view.' },
+        { id:'pins', n:4, name:'8 Leadframe Pins (VCC, GND, OUT…)', pos:[0.95,-0.25,0.55], fn:'555: Pin 3=OUT, 4=RST, 8=VCC · 741: Pin 2=−, 3=+, 6=OUT.', wp:'Tin-plated copper legs carry power & analog/pulse signals.', rel:'Decouple VCC pin with 0.1 µF ceramic cap to GND.' }
+      ]
+    },
+    {
+      model_id:'m3d_bridge_rect', br:'EC', sid:'ec206', uid:'u1', ch:'ec206:ch1', tid:'ec206:u1:t1',
+      name:'Full-Wave Bridge Rectifier & Filter Board (3D)', code:'EC-206', format:'Parametric WebGL/Canvas3D',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://topic-studio.vercel.app/#3d-bridge-rect',
+      desc:'Four diodes D₁–D₄ arranged on a PCB with smoothing capacitor C and load R_L — switch half-cycles to watch D₁·D₂ vs D₃·D₄ conduct!',
+      supportsExplode:true, supportsCutaway:false,
+      ctrl:{ label:'AC Cycle (0=+ve D1·D2, 1=−ve D3·D4, 2=Filtered DC)', min:0, max:2, step:1, val:2, unit:'' },
+      parts:[
+        { id:'d12', n:1, name:'Diode Pair D₁ & D₂ (+ve Half)', pos:[-0.85,0.3,0.4], fn:'Conducts during positive AC half-cycle to push I top→bottom in R_L.', wp:'Drops 2 × 0.7 V = 1.4 V total (two series Si diodes).', rel:'D₃ & D₄ stay reverse-biased blocking reverse current.' },
+        { id:'d34', n:2, name:'Diode Pair D₃ & D₄ (−ve Half)', pos:[-0.85,0.3,-0.4], fn:'Conducts during negative AC half-cycle in same direction through R_L!', wp:'Turns negative swing into positive pulsating DC (f_out = 2·f_in).', rel:'PIV = V_m (half of center-tap transformer rectifier!).' },
+        { id:'cap', n:3, name:'Electrolytic Filter Capacitor C', pos:[0.45,0.55,0], fn:'Charges to peak V_m and discharges slowly into R_L between peaks.', wp:'Ripple V_r(pp) ≈ I_dc / (2·f·C) — larger C flattens DC.', rel:'Polarity-sensitive: stripe marks negative (−) leg.' },
+        { id:'load', n:4, name:'Load Resistor R_L (DC Output)', pos:[1.25,0.2,0], fn:'Receives smooth unidirectional DC voltage V_dc ≈ V_m − 1.4 V.', wp:'Average without filter = 2·V_m / π ≈ 0.637·V_m.', rel:'Feeds 78xx/Zener regulator for rock-steady supply.' }
+      ]
+    },
+    {
+      model_id:'m3d_logic_gate', br:'EC', sid:'ec302', uid:'u4', ch:'ec302:ch4', tid:'ec302:u4:t0',
+      name:'D-Flip-Flop & Sequential Memory Cell (3D)', code:'EC-302', format:'Parametric WebGL/Canvas3D',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://topic-studio.vercel.app/#3d-logic-gate',
+      desc:'Visual 3D block of a clocked D-Flip-Flop capturing input D on the rising CLK edge and holding stored bit Q (LED glowing = 1, dark = 0)!',
+      supportsExplode:true, supportsCutaway:false,
+      ctrl:{ label:'State (0=Hold Q, 1=Capture D=1, 2=Capture D=0)', min:0, max:2, step:1, val:1, unit:'' },
+      parts:[
+        { id:'din', n:1, name:'Data Input Pin (D)', pos:[-1.35,0.2,0], fn:'Sets next bit value to be stored at upcoming rising clock edge.', wp:'Must be stable during setup time t_su & hold time t_h.', rel:'Avoids invalid SR = 11 state completely.' },
+        { id:'clk', n:2, name:'Rising-Edge Clock Pin (↑ CLK)', pos:[-1.35,-0.4,0], fn:'Gates sampling window strictly to positive clock transition.', wp:'Ignores D changes between edges — prevents race glitches.', rel:'Shared across synchronous counters & pipeline registers.' },
+        { id:'core', n:3, name:'Master–Slave Latch Core', pos:[0,0.15,0], fn:'Cross-coupled NAND/NOR feedback loop holding 1 bit stably.', wp:'Master samples while CLK=0; Slave outputs cleanly on ↑ CLK.', rel:'Building block of SRAM registers, FPGAs & shift registers.' },
+        { id:'qout', n:4, name:'Outputs Q & Complement Q̄', pos:[1.35,0.15,0], fn:'Drives next logic stage with buffered logic level.', wp:'Characteristic equation: Q(t+1) = D.', rel:'Glowing cyan LED = stored Logic 1.' }
+      ]
     }
   ];
 
@@ -2943,6 +3487,102 @@
       { id:'high', label:'High Freq (4 λ)', ctrlVal:4, cond:'High f · Short λ', junctions:'Compact λ = c / f', state:'ON',
         path:'Tightly packed wavefronts repeat 4× across the same span',
         desc:'Increasing frequency f shrinks wavelength λ proportionally — higher-frequency microwave and optical waves carry wider bandwidth and fit compact dish/dipole antennas.' }
+    ],
+    m3d_resistor: [
+      { id:'r100', label:'100 Ω ±5%', ctrlVal:0, cond:'Brown–Black–Brown', junctions:'Low Resistance', state:'ON', path:'High current I = V / 100 Ω flows easily across carbon film', desc:'Ideal for LED current limiting and low-impedance emitter/source degeneration resistors.' },
+      { id:'r1k', label:'1.0 kΩ ±5%', ctrlVal:2, cond:'Brown–Black–Red', junctions:'Mid Resistance', state:'ON', path:'Balanced bias current limits dissipation inside ¼ W package', desc:'Standard pull-up/pull-down and transistor biasing value across analog & digital boards.' },
+      { id:'r10k', label:'10 kΩ ±5%', ctrlVal:4, cond:'Brown–Black–Orange', junctions:'High Resistance', state:'OFF', path:'Small µA–mA current sets voltage divider reference node', desc:'Preferred CMOS pull-up and op-amp feedback resistor keeping static power tiny.' }
+    ],
+    m3d_toroid: [
+      { id:'low', label:'Low Turns', ctrlVal:12, cond:'N = 12 turns', junctions:'Lower L = μ·N²·A / l', state:'OFF', path:'Closed circular magnetic flux stays tightly trapped inside ring', desc:'Fewer turns handle higher frequency with minimal inter-winding capacitance and low EMI leakage.' },
+      { id:'high', label:'High Turns', ctrlVal:24, cond:'N = 24 turns', junctions:'4× Higher L', state:'ON', path:'Doubling N quadruples inductance L inside low-reluctance core', desc:'Self-shielding toroidal geometry cancels stray external fields — ideal for SMPS inductors & RF baluns.' }
+    ],
+    m3d_heatsink: [
+      { id:'light', label:'Low Load (4 W)', ctrlVal:4, cond:'P_D = 4 W', junctions:'Cool Junction (~60 °C)', state:'ON', path:'Heat spreads gently from TO-220 tab into aluminum fins', desc:'Natural convection keeps junction T_J far below the 150 °C silicon rating with wide safety margin.' },
+      { id:'heavy', label:'High Load (22 W)', ctrlVal:22, cond:'P_D = 22 W', junctions:'Hot (~135 °C) — Needs Fan', state:'BREAK', path:'High thermal flux raises ΔT = P_D·(θ_JC + θ_CS + θ_SA)', desc:'Approaching thermal limit; larger extruded fins or forced-air cooling is needed to prevent thermal runaway.' }
+    ],
+    m3d_kmap_cube: [
+      { id:'all', label:'All Minterms', ctrlVal:0, cond:'8 corners m₀..m₇', junctions:'3-Variable Space', state:'ON', path:'Each edge connects states differing in exactly 1 bit', desc:'Adjacent vertices form 2-cell pairs (Hamming distance = 1), giving geometric meaning to K-Map simplification.' },
+      { id:'a1', label:'Face A = 1', ctrlVal:1, cond:'4-cell quad', junctions:'B & C eliminated', state:'ON', path:'Quad face simplifies m₄+m₅+m₆+m₇ straight to A', desc:'Grouping 4 adjacent corners cancels both toggling variables simultaneously.' }
+    ],
+    m3d_crt_tube: [
+      { id:'small', label:'Small Signal (0.4×)', ctrlVal:0.4, cond:'Low V_pp on Y-plates', junctions:'Narrow Trace', state:'ON', path:'Electron beam accelerates along +x with gentle vertical deflection', desc:'Small input voltage creates small deflection y ∝ V_y across the phosphor screen.' },
+      { id:'full', label:'Full Scale (1.4×)', ctrlVal:1.4, cond:'High V_pp on Y-plates', junctions:'Tall Sine Trace', state:'ON', path:'Vertical Y-plates bend beam strongly while X-plates sweep linearly', desc:'Calibrated Volts/div and Time/div turn screen deflection into accurate voltage & frequency measurements.' }
+    ],
+    m3d_8085: [
+      { id:'ad', label:'AD₀–AD₇ Bus', ctrlVal:1, cond:'Multiplexed Lower Bus', junctions:'ALE = 1 Latch Addr', state:'ON', path:'Shares lower address A₀–A₇ & data D₀–D₇ to save package pins', desc:'External 74LS373 latch captures A₀–A₇ while ALE pulses high; bus then carries bidirectional data.' },
+      { id:'addr', label:'A₈–A₁₅ Bus', ctrlVal:2, cond:'Upper Address Bus', junctions:'Output Only · 64 KB', state:'ON', path:'Drives upper 8 address bits across all 16-bit memory cycles', desc:'Together with latched A₀–A₇, addresses 2¹⁶ = 65,536 unique memory locations.' },
+      { id:'ctrl', label:'Control Signals', ctrlVal:3, cond:'RD̄, WR̄, IO/M̄', junctions:'Bus Handshake', state:'ON', path:'Coordinates memory vs I/O read/write timing cleanly', desc:'IO/M̄ selects memory (0) or I/O (1) while active-low RD̄/WR̄ gate data transfer.' }
+    ],
+    m3d_8051: [
+      { id:'p02', label:'P0 / P2 (Ext. Bus)', ctrlVal:1, cond:'Address / Data Expansion', junctions:'Open-Drain P0', state:'ON', path:'Expands up to 64 KB external ROM/RAM with ALE & PSEN̄', desc:'Port 0 needs external 10 kΩ pull-up resistors when used as general-purpose I/O.' },
+      { id:'p13', label:'P1 / P3 (GPIO + Alt)', ctrlVal:2, cond:'Timers, UART, INT0/1', junctions:'Alt Functions on P3', state:'ON', path:'P3 multiplexes TXD/RXD, INT0/1, T0/T1 & RD̄/WR̄', desc:'Port 1 offers pure internal-pull-up bidirectional GPIO lines for LEDs, keys & sensors.' },
+      { id:'xtal', label:'XTAL & Reset', ctrlVal:3, cond:'Pins 9, 18, 19', junctions:'Clock & Boot', state:'ON', path:'11.0592 MHz crystal yields exact 9600 bps UART baud rate', desc:'Active-high RST held ≥ 2 machine cycles loads PC = 0000H cleanly.' }
+    ],
+    m3d_coax: [
+      { id:'z50', label:'50 Ω RF Coax', ctrlVal:2.3, cond:'D/d ≈ 2.3 (RG-58)', junctions:'Max Power Handling', state:'ON', path:'Radial TEM E-field confined cleanly inside dielectric', desc:'50 Ω balances power handling & attenuation — standard for transmitters, oscilloscopes & test gear.' },
+      { id:'z75', label:'75 Ω Video/CATV', ctrlVal:3.5, cond:'D/d ≈ 3.5 (RG-59)', junctions:'Lowest Loss', state:'ON', path:'Wider dielectric spacing cuts capacitive loss per km', desc:'75 Ω minimizes attenuation for long cable-TV, satellite IF & broadband video runs.' }
+    ],
+    m3d_dipole: [
+      { id:'solid', label:'Full Pattern', ctrlVal:0.9, cond:'Solid Toroid', junctions:'Gain = 2.15 dBi', state:'ON', path:'Peak broadside radiation (θ = 90°); nulls at wire tips', desc:'Omnidirectional horizontally around vertical λ/2 dipole with R_rad ≈ 73 Ω at center feed.' },
+      { id:'xray', label:'Cutaway View', ctrlVal:0.3, cond:'Transparent Lobe', junctions:'Shows Current Peak', state:'ON', path:'Current peaks at center feed gap and drops to 0 at tips', desc:'Exposes inner λ/4 resonant arms inside the 3D doughnut radiation lobe.' }
+    ],
+    m3d_satellite: [
+      { id:'leo', label:'LEO (500–2000 km)', ctrlVal:0, cond:'Low Latency ~25 ms', junctions:'~90 min Orbit', state:'ON', path:'Rapid handoff across constellation covers polar & equatorial zones', desc:'Tiny round-trip delay powers broadband constellations and high-resolution Earth imaging.' },
+      { id:'meo', label:'MEO (20,200 km)', ctrlVal:1, cond:'GPS / NavIC Belt', junctions:'12 hr Orbit', state:'ON', path:'Balanced latency & footprint — 4 satellites give 3D position fix', desc:'Medium Earth Orbit carries global navigation timing beacons.' },
+      { id:'geo', label:'GEO (35,786 km)', ctrlVal:2, cond:'Geostationary', junctions:'24 hr Sidereal Orbit', state:'ON', path:'Fixed above equator — 3 satellites span populated globe', desc:'Ground dishes stay permanently aimed without tracking motors (latency ~250 ms).' }
+    ],
+    m3d_fpga: [
+      { id:'low', label:'20% Utilized', ctrlVal:20, cond:'Light RTL Design', junctions:'Short Routing Delay', state:'ON', path:'Signals hop locally between nearby CLB tiles', desc:'Low congestion yields high max clock frequency and ample room for future upgrades.' },
+      { id:'high', label:'100% Utilized', ctrlVal:100, cond:'Full Fabric Active', junctions:'Dense Switch Matrix', state:'BREAK', path:'Longer global interconnect routes dominate timing slack', desc:'At high utilization, floorplanning and pipelining are essential to meet setup timing.' }
+    ],
+    m3d_laplace: [
+      { id:'sharp', label:'Underdamped (σ = 0.25)', ctrlVal:0.25, cond:'Poles near jω-axis', junctions:'High Q · Ringing', state:'BREAK', path:'Tall sharp peaks produce oscillatory transient response', desc:'Lightly damped poles give fast rise time but significant overshoot & ringing.' },
+      { id:'damp', label:'Well Damped (σ = 1.0)', ctrlVal:1.0, cond:'Deep in LHP', junctions:'Smooth & Stable', state:'ON', path:'Broad gentle ridge along jω-axis decays rapidly without ringing', desc:'Moving poles further left in LHP cuts overshoot and improves stability margin.' }
+    ],
+    m3d_arduino: [
+      { id:'off', label:'Pin 13 LOW (0 V)', ctrlVal:0, cond:'digitalWrite(13, LOW)', junctions:'LED OFF', state:'OFF', path:'Sinks current path closed — Pin 13 sits at 0 V GND', desc:'Zero forward voltage across built-in L-LED keeps indicator dark.' },
+      { id:'on', label:'Pin 13 HIGH (5 V)', ctrlVal:1, cond:'digitalWrite(13, HIGH)', junctions:'LED ON', state:'ON', path:'5 V sources ~10 mA through series resistor & LED to GND', desc:'ATmega328P output driver lights onboard Pin 13 status LED cleanly.' }
+    ],
+    m3d_neural: [
+      { id:'fwd', label:'Forward Pass', ctrlVal:0, cond:'Inputs → Hidden → Out', junctions:'Σ w·x + b → ReLU', state:'ON', path:'Weighted sums flow left-to-right producing prediction probabilities', desc:'Each neuron multiplies incoming activations by learned weights, adds bias, and applies non-linearity.' },
+      { id:'bp', label:'Backpropagation', ctrlVal:1, cond:'Loss Gradient ←', junctions:'∂L/∂w Update', state:'BREAK', path:'Error gradients propagate right-to-left updating every weight', desc:'Chain rule adjusts weights opposite the loss gradient: w ← w − η·∂L/∂w.' }
+    ],
+    m3d_vectors: [
+      { id:'par', label:'Parallel (15°)', ctrlVal:15, cond:'θ = 15°', junctions:'Small |A×B|', state:'OFF', path:'Almost collinear vectors span tiny parallelogram area', desc:'Cross product |A×B| = AB·sin(θ) drops toward zero as vectors align.' },
+      { id:'orth', label:'Orthogonal (90°)', ctrlVal:90, cond:'θ = 90°', junctions:'Peak |A×B| = AB', state:'ON', path:'Right-hand rule points C = A × B straight upward at 100% max', desc:'Perpendicular vectors maximize cross-product torque, Lorentz force & Poynting power!' }
+    ],
+    m3d_shm: [
+      { id:'soft', label:'Soft Spring (0.8)', ctrlVal:0.8, cond:'Low k / High m', junctions:'Long Period T', state:'ON', path:'Mass oscillates slowly with gentle restoring force F = −k·y', desc:'Lower angular frequency ω = √(k/m) stretches oscillation period T = 2π/ω.' },
+      { id:'stiff', label:'Stiff Spring (2.6)', ctrlVal:2.6, cond:'High k / Low m', junctions:'Rapid Oscillation', state:'ON', path:'Strong restoring force whips mass rapidly back through y = 0', desc:'Analogous to decreasing L or C in an LC tank circuit to raise resonant frequency.' }
+    ],
+    m3d_radar_dish: [
+      { id:'search', label:'Search Sweep', ctrlVal:0, cond:'360° Azimuth Scan', junctions:'Pulsed Tx/Rx', state:'ON', path:'Dish rotates continuously transmitting short pulses & timing echoes', desc:'Builds full 360° PPI situational map across range R = c·t/2 and bearing θ.' },
+      { id:'track', label:'Target Lock', ctrlVal:1, cond:'Narrow Beam Hold', junctions:'High Update Rate', state:'ON', path:'Focused parabolic lobe holds continuously on one moving target', desc:'Maximizes echo SNR for accurate range, elevation & trajectory tracking.' },
+      { id:'mti', label:'Doppler MTI', ctrlVal:2, cond:'Moving Target Mode', junctions:'Clutter Canceled', state:'ON', path:'Extracts Doppler shift f_d = 2·v_r/λ while rejecting static ground', desc:'Separates fast aircraft cleanly from mountains, rain & buildings.' }
+    ],
+    m3d_motor: [
+      { id:'start', label:'Starting (100% Slip)', ctrlVal:100, cond:'N_r = 0 rpm · s = 1', junctions:'High Inrush I', state:'BREAK', path:'Rotating field cuts stationary rotor bars at full line frequency', desc:'Induces peak rotor EMF and starting current (5–7× rated); reduced via star-delta or VFD start.' },
+      { id:'rated', label:'Rated Load (4% Slip)', ctrlVal:4, cond:'N_r ≈ 1440 rpm (4-pole)', junctions:'High Efficiency', state:'ON', path:'Steady electromagnetic torque balances mechanical shaft load', desc:'Typical industrial induction motor operates quietly at 2%–5% slip near peak efficiency.' }
+    ],
+    m3d_solar_cell: [
+      { id:'dark', label:'Dark (0% Sun)', ctrlVal:0, cond:'No Photons', junctions:'Ordinary Diode', state:'OFF', path:'Zero photo-current; behaves as a passive silicon P–N diode', desc:'Without incident light above band gap (1.12 eV for Si), no excess carriers are generated.' },
+      { id:'sun', label:'Full Sun (100%)', ctrlVal:100, cond:'1000 W/m² AM1.5', junctions:'I_sc Max · V_oc ≈ 0.6 V', state:'ON', path:'E-field sweeps electrons → N (top) and holes → P (bottom)', desc:'Generates steady DC power delivered to external load; MPPT tracks peak V·I knee.' }
+    ],
+    m3d_ic_dip8: [
+      { id:'astable', label:'555 Astable', ctrlVal:0, cond:'Free-Running Square', junctions:'Pin 3 Toggles Continuously', state:'ON', path:'C charges via R_A+R_B to ⅔V_CC, discharges via R_B to ⅓V_CC', desc:'Generates clock/PWM pulses at f = 1.44 / ((R_A + 2·R_B)·C).' },
+      { id:'mono', label:'555 Monostable', ctrlVal:1, cond:'One-Shot Timer', junctions:'Single Clean Pulse', state:'ON', path:'Falling trigger on Pin 2 produces pulse T = 1.1·R·C', desc:'Ideal for debouncing switches, watchdog timers & precision delays.' },
+      { id:'opamp', label:'741 Op-Amp', ctrlVal:2, cond:'Closed-Loop Amp', junctions:'Virtual Ground (V₊ ≈ V₋)', state:'ON', path:'High-gain diff stage drives output through feedback network', desc:'Versatile building block for inverting, non-inverting, summing & filter stages.' }
+    ],
+    m3d_bridge_rect: [
+      { id:'pos', label:'+ve Half (D₁·D₂)', ctrlVal:0, cond:'V_in > 0', junctions:'D₁ & D₂ ON · D₃ & D₄ OFF', state:'ON', path:'AC(+) → D₁ → Load R_L (top→bottom) → D₂ → AC(−)', desc:'Forward-biases D₁ & D₂ in series (1.4 V drop) while keeping D₃ & D₄ safely blocked.' },
+      { id:'neg', label:'−ve Half (D₃·D₄)', ctrlVal:1, cond:'V_in < 0', junctions:'D₃ & D₄ ON · D₁ & D₂ OFF', state:'ON', path:'AC(−) → D₃ → Load R_L (top→bottom) → D₄ → AC(+)', desc:'Current still flows top-to-bottom through R_L, producing full-wave output at 2× line frequency.' },
+      { id:'filt', label:'Filtered DC (C ON)', ctrlVal:2, cond:'Parallel Filter Cap C', junctions:'Low Ripple DC', state:'ON', path:'Cap charges at peaks & holds load steady between half-cycles', desc:'Smoothes pulsating DC down to small sawtooth ripple V_r ≈ I_dc / (2·f·C).' }
+    ],
+    m3d_logic_gate: [
+      { id:'hold', label:'Hold (CLK = 0)', ctrlVal:0, cond:'Between Edges', junctions:'Memory Latched', state:'OFF', path:'Cross-coupled feedback locks previous Q ignoring D noise', desc:'Edge-triggered isolation prevents combinational glitches from corrupting stored state.' },
+      { id:'set1', label:'Capture D = 1', ctrlVal:1, cond:'↑ CLK with D = 1', junctions:'Q → HIGH (1)', state:'ON', path:'Rising edge transfers D=1 cleanly to buffered output Q', desc:'LED glows cyan indicating Logic 1 captured synchronously.' },
+      { id:'rst0', label:'Capture D = 0', ctrlVal:2, cond:'↑ CLK with D = 0', junctions:'Q → LOW (0)', state:'OFF', path:'Rising edge clears output Q cleanly to Logic 0', desc:'Q̄ rises to Logic 1 complementing Q.' }
     ]
   };
 
@@ -3551,6 +4191,98 @@
       }
       sc.addBox(0, yMass, 0, 0.72, 0.62, 0.72, '#3b82f6', 'mass');
       return `y(t) = A·sin(${v.toFixed(1)}t) · Period T = ${(2*Math.PI/v).toFixed(2)} s`;
+    }
+    if (mid === 'm3d_radar_dish') {
+      const m = Math.round(v);
+      const ang = m === 0 ? t*1.1 : (m === 2 ? Math.sin(t*1.2)*0.7 : 0.25);
+      const ca = Math.cos(ang), sa = Math.sin(ang);
+      sc.addCyl(-0.55, -0.95, 0, 0.28, 1.15, 'y', 12, '#475569', 'ped');
+      sc.addBox(-0.55, -1.5, 0, 1.1, 0.18, 1.1, '#334155', 'ped');
+      for (let r = 0.25; r <= 1.05; r += 0.26) {
+        const prevRing = [];
+        for (let i = 0; i <= 14; i++) {
+          const th = i/14*Math.PI*2;
+          const lx = -0.35 + (r*r)*0.35 - ex*0.25;
+          const ly = 0.15 + Math.sin(th)*r;
+          const lz = Math.cos(th)*r;
+          const rx = lx*ca - lz*sa, rz = lx*sa + lz*ca;
+          if (i>0) sc.addLine(prevRing, [rx,ly,rz], r>0.8?'#64748b':'#cbd5e1', 2.2, 'dish');
+          prevRing.length=0; prevRing.push(rx,ly,rz);
+        }
+      }
+      const fx = (0.72+ex*0.3)*ca, fz = (0.72+ex*0.3)*sa;
+      sc.addCyl(fx, 0.15, fz, 0.13, 0.26, 'x', 8, '#f59e0b', 'feed');
+      const pulse = (t*1.4) % 1;
+      const dist = 0.9 + pulse*1.9;
+      sc.addLine([fx,0.15,fz], [(0.9+2.0)*ca, 0.15, (0.9+2.0)*sa], m===2?'#22c55e':'#38bdf8', 2.0, 'beam');
+      sc.addSphere(dist*ca, 0.15, dist*sa, 0.11, m===2?'#22c55e':'#38bdf8', 'beam');
+      return m===0 ? 'Search Mode · 360° Azimuth Scan · R = c·t/2' : (m===1 ? 'Target Lock · High-Gain Beam · Peak SNR' : 'Doppler MTI · f_d = 2·v_r/λ · Static Clutter Canceled');
+    }
+    if (mid === 'm3d_motor') {
+      const s = v/100;
+      const omega = (1 - s*0.85) * 4.0 + 0.3;
+      const rot = t * omega;
+      sc.addCyl(0,0,0, 1.15+ex*0.35, 1.5, 'x', 18, '#64748b', 'stator', st.cutaway?0.25:0.7);
+      sc.addCyl(0,0,0, 0.62, 1.35, 'x', 14, '#cbd5e1', 'rotor');
+      for (let i=0;i<8;i++){
+        const a = rot + i*Math.PI/4;
+        const y=Math.sin(a)*0.63, z=Math.cos(a)*0.63;
+        sc.addLine([-0.68,y,z],[0.68,y,z], '#f59e0b', 3, 'rotor');
+      }
+      sc.addCyl(0.45,0,0, 0.14, 2.5, 'x', 10, '#94a3b8', 'shaft');
+      return `3-Φ Motor · Slip s = ${v}% · Rotor N_r ≈ ${Math.round(1500*(1-s))} rpm (@50Hz 4-pole)`;
+    }
+    if (mid === 'm3d_solar_cell') {
+      const sun = v/100;
+      sc.addBox(0, -0.52-ex*0.35, 0, 2.3, 0.34, 1.7, '#2563eb', 'player');
+      sc.addBox(0, -0.08, 0, 2.3, 0.18, 1.7, '#e2e8f0', 'dep', 0.65);
+      sc.addBox(0, 0.28+ex*0.25, 0, 2.3, 0.22, 1.7, '#dc2626', 'nlayer', 0.8);
+      sc.addBox(0, 0.62+ex*0.6, 0, 2.3, 0.08, 1.7, '#93c5fd', 'glass', 0.38);
+      for (let x=-0.9; x<=0.9; x+=0.45) sc.addLine([x,0.68+ex*0.6,-0.8],[x,0.68+ex*0.6,0.8],'#cbd5e1',2,'glass');
+      if (sun > 0) {
+        const count = Math.ceil(sun*5);
+        for (let i=0;i<count;i++){
+          const ph = ((t*1.6 + i/count) % 1);
+          const x = -0.8 + (i%5)*0.4;
+          sc.addSphere(x, 1.55 - ph*1.45, (i%2?0.3:-0.3), 0.08, '#facc15', 'dep');
+        }
+      }
+      return sun>0 ? `Irradiance ${v}% · V_oc ≈ ${(0.45+0.15*sun).toFixed(2)} V · Photons → e⁻/h⁺ Power!` : 'Dark Mode (0% Sun) · Zero Photocurrent';
+    }
+    if (mid === 'm3d_ic_dip8') {
+      sc.addBox(0, 0.05, 0, 1.8, 0.22, 1.25, '#1e293b', 'pkg');
+      sc.addBox(0, 0.24+ex*0.05, 0, 0.72, 0.12, 0.56, '#38bdf8', 'die');
+      sc.addBox(0, 0.42+ex*0.75, 0, 1.8, 0.26, 1.25, '#334155', 'pkg', st.cutaway?0.28:0.95);
+      for (let i=0;i<4;i++){
+        const x = -0.68 + i*0.45;
+        sc.addCyl(x,-0.25, 0.72, 0.05, 0.55, 'y', 6, '#cbd5e1', 'pins');
+        sc.addCyl(x,-0.25,-0.72, 0.05, 0.55, 'y', 6, '#cbd5e1', 'pins');
+        sc.addLine([x*0.45,0.28,0.26],[x,0.16,0.62],'#fbbf24',1.6,'wires');
+        sc.addLine([x*0.45,0.28,-0.26],[x,0.16,-0.62],'#fbbf24',1.6,'wires');
+      }
+      const m = Math.round(v);
+      return m===0 ? 'IC 555 Astable · Free-running f = 1.44/((R_A+2R_B)C)' : (m===1 ? 'IC 555 Monostable · Pulse T = 1.1·R·C' : 'IC 741 Op-Amp · High-Gain Differential Stage');
+    }
+    if (mid === 'm3d_bridge_rect') {
+      const m = Math.round(v);
+      sc.addBox(0, -0.15, 0, 3.1, 0.12, 1.7, '#15803d', 'load');
+      const on12 = m===0 || m===2, on34 = m===1 || m===2;
+      sc.addCyl(-0.95, 0.16,  0.42, 0.14, 0.6, 'x', 8, on12?'#22c55e':'#475569', 'd12');
+      sc.addCyl(-0.40, 0.16,  0.42, 0.14, 0.6, 'x', 8, on12?'#22c55e':'#475569', 'd12');
+      sc.addCyl(-0.95, 0.16, -0.42, 0.14, 0.6, 'x', 8, on34?'#38bdf8':'#475569', 'd34');
+      sc.addCyl(-0.40, 0.16, -0.42, 0.14, 0.6, 'x', 8, on34?'#38bdf8':'#475569', 'd34');
+      sc.addCyl(0.45, 0.38+ex*0.3, 0, 0.32, 0.85, 'y', 14, m===2?'#2563eb':'#64748b', 'cap');
+      sc.addBox(1.18, 0.15, 0, 0.34, 0.32, 0.9, '#f59e0b', 'load');
+      return m===0 ? '+ve Half-Cycle · D₁ & D₂ Conducting · f_out = 2·f_in' : (m===1 ? '−ve Half-Cycle · D₃ & D₄ Conducting · Unidirectional I' : 'Filtered DC · Low Ripple V_r ≈ I_dc/(2·f·C)');
+    }
+    if (mid === 'm3d_logic_gate') {
+      const m = Math.round(v);
+      sc.addBox(0, 0.1, 0, 1.8, 0.95, 0.95, '#1e293b', 'core');
+      sc.addCyl(-1.25, 0.25, 0, 0.08, 0.7, 'x', 8, m===1?'#22c55e':'#94a3b8', 'din');
+      sc.addCyl(-1.25,-0.25, 0, 0.08, 0.7, 'x', 8, '#f59e0b', 'clk');
+      sc.addCyl( 1.25, 0.25, 0, 0.08, 0.7, 'x', 8, m===1?'#38bdf8':'#64748b', 'qout');
+      sc.addSphere(1.55, 0.25, 0, 0.2, m===1?'#22d3ee':'#334155', 'qout');
+      return m===0 ? 'HOLD Mode · Clock LOW · Stored Bit Latched Safely' : (m===1 ? 'CAPTURE D=1 · ↑CLK · Q = 1 (LED ON)' : 'CAPTURE D=0 · ↑CLK · Q = 0 (LED OFF)');
     }
     return '';
   }
