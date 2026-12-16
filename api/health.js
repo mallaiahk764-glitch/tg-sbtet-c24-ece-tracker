@@ -31,7 +31,9 @@ async function handler(req, res) {
     checks: {
       aiKeysConfigured: Boolean(process.env.GEMINI_API_KEY || process.env.GROQ_API_KEY || process.env.OPENAI_API_KEY),
       redisConfigured: Boolean(process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN),
-      feedbackAdminConfigured: Boolean((process.env.FEEDBACK_ADMIN_TOKEN || '').trim())
+      feedbackAdminConfigured: Boolean((process.env.FEEDBACK_ADMIN_TOKEN || '').trim()),
+      autoLearnConfigured: true,
+      sharedLearnStoreConfigured: Boolean(process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN)
     }
   });
 }

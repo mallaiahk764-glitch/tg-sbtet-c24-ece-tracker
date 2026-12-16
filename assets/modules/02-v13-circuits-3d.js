@@ -1168,6 +1168,130 @@
         { id:'A3', label:'Difference Amplifier A₃', role:'Rejects common-mode noise', connection:'Matched R₂/R₃ bridge', working:'Output V_o = (R₃/R₂)(V_o2 − V_o1).' }
       ]
     },
+    ckt_log_amp: {
+      title: 'Op-Amp Logarithmic Amplifier (Diode & BJT Transdiode)',
+      code: 'EC-305', cat: 'Analog',
+      formula: 'V_out = −nV_T · ln( V_in / (I_S · R₁) )   |   BJT (n=1): −59.5 mV/decade @ 300 K',
+      svg: `<svg viewBox="0 0 650 245" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Op-Amp Logarithmic Amplifier Schematic">
+        <rect x="2" y="2" width="646" height="241" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
+        <text x="325" y="24" text-anchor="middle" fill="#38bdf8" font-size="12.5" font-weight="800" font-family="system-ui,sans-serif">OP-AMP LOGARITHMIC AMPLIFIER (INVERTING DIODE &amp; TRANSDIODE BJT)</text>
+        <!-- Input terminal + R1 -->
+        <circle cx="52" cy="128" r="5" fill="#0f172a" stroke="#38bdf8" stroke-width="2.2"/>
+        <text x="52" y="112" text-anchor="middle" fill="#38bdf8" font-size="11" font-weight="800" font-family="system-ui,sans-serif">V_in &gt; 0</text>
+        <line x1="57" y1="128" x2="108" y2="128" stroke="#e2e8f0" stroke-width="2.2"/>
+        <polyline points="108,128 115,117 125,139 135,117 145,139 155,117 162,128" fill="none" stroke="#fbbf24" stroke-width="2.4" stroke-linejoin="round"/>
+        <text x="135" y="109" text-anchor="middle" fill="#fbbf24" font-size="11" font-weight="800" font-family="system-ui,sans-serif">R₁</text>
+        <text x="135" y="156" text-anchor="middle" fill="#94a3b8" font-size="9.5" font-family="system-ui,sans-serif">I₁ = V_in / R₁</text>
+        <line x1="162" y1="128" x2="262" y2="128" stroke="#e2e8f0" stroke-width="2.2"/>
+        <!-- Current arrow -->
+        <polygon points="184,123 196,128 184,133" fill="#34d399"/>
+        <circle cx="222" cy="128" r="4" fill="#fbbf24"/>
+        <text x="222" y="147" text-anchor="middle" fill="#fbbf24" font-size="9.5" font-weight="700" font-family="system-ui,sans-serif">Virtual GND</text>
+        <!-- Feedback loop with diode D1 -->
+        <line x1="222" y1="128" x2="222" y2="66" stroke="#38bdf8" stroke-width="2.2"/>
+        <line x1="222" y1="66" x2="310" y2="66" stroke="#38bdf8" stroke-width="2.2"/>
+        <polygon points="310,52 310,80 338,66" fill="#1e293b" stroke="#34d399" stroke-width="2.4"/>
+        <line x1="338" y1="52" x2="338" y2="80" stroke="#34d399" stroke-width="2.8"/>
+        <text x="324" y="45" text-anchor="middle" fill="#34d399" font-size="10.5" font-weight="800" font-family="system-ui,sans-serif">D₁ (or BJT Q₁ C→E)</text>
+        <line x1="338" y1="66" x2="430" y2="66" stroke="#38bdf8" stroke-width="2.2"/>
+        <line x1="430" y1="66" x2="430" y2="146" stroke="#38bdf8" stroke-width="2.2"/>
+        <circle cx="430" cy="146" r="4" fill="#34d399"/>
+        <!-- Op-amp triangle -->
+        <polygon points="262,102 262,190 368,146" fill="#1e293b" stroke="#38bdf8" stroke-width="2.5"/>
+        <text x="278" y="133" fill="#f87171" font-size="15" font-weight="800" font-family="system-ui,sans-serif">−</text>
+        <text x="278" y="170" fill="#34d399" font-size="15" font-weight="800" font-family="system-ui,sans-serif">+</text>
+        <text x="310" y="151" text-anchor="middle" fill="#e2e8f0" font-size="10.5" font-weight="700" font-family="system-ui,sans-serif">IC 741</text>
+        <!-- Non-inverting input to GND -->
+        <line x1="222" y1="164" x2="262" y2="164" stroke="#94a3b8" stroke-width="2.2"/>
+        <line x1="222" y1="164" x2="222" y2="196" stroke="#94a3b8" stroke-width="2.2"/>
+        <line x1="208" y1="196" x2="236" y2="196" stroke="#94a3b8" stroke-width="2.4"/>
+        <line x1="213" y1="202" x2="231" y2="202" stroke="#94a3b8" stroke-width="2"/>
+        <line x1="218" y1="208" x2="226" y2="208" stroke="#94a3b8" stroke-width="1.8"/>
+        <!-- Output -->
+        <line x1="368" y1="146" x2="466" y2="146" stroke="#34d399" stroke-width="2.4"/>
+        <circle cx="472" cy="146" r="5" fill="#0f172a" stroke="#34d399" stroke-width="2.2"/>
+        <text x="472" y="130" text-anchor="middle" fill="#34d399" font-size="11" font-weight="800" font-family="system-ui,sans-serif">V_out</text>
+        <!-- Transfer curve mini-box -->
+        <rect x="502" y="52" width="130" height="132" rx="8" fill="#020617" stroke="#334155" stroke-width="1.5"/>
+        <text x="567" y="69" text-anchor="middle" fill="#e2e8f0" font-size="9.5" font-weight="700" font-family="system-ui,sans-serif">Transfer Curve</text>
+        <line x1="518" y1="84" x2="518" y2="168" stroke="#64748b" stroke-width="1.3"/>
+        <line x1="518" y1="92" x2="620" y2="92" stroke="#64748b" stroke-width="1.3"/>
+        <path d="M522,94 Q536,136 616,158" fill="none" stroke="#38bdf8" stroke-width="2.4"/>
+        <text x="618" y="88" text-anchor="end" fill="#94a3b8" font-size="8.5" font-family="system-ui,sans-serif">V_in</text>
+        <text x="524" y="170" fill="#f87171" font-size="8.5" font-family="system-ui,sans-serif">−V_out</text>
+        <text x="325" y="230" text-anchor="middle" fill="#cbd5e1" font-size="10.2" font-family="system-ui,sans-serif">I_D = I_S·exp(V_D/nV_T)  ⇒  V_out = −V_D = −nV_T·ln(V_in / (I_S·R₁))  ·  Compresses 5–7 decades of sensor input</text>
+      </svg>`,
+      notes: 'Replacing diode D₁ with a grounded-base NPN transistor (collector to inverting pin, emitter to op-amp output) gives ideal n = 1 log accuracy across 5–7 decades of input current.',
+      current_flow: 'For V_in > 0, conventional input current I₁ = V_in/R₁ enters the virtual-ground node and flows entirely through forward-biased D₁ (or NPN collector→emitter) to V_out, pulling V_out negative (e⁻ flow opposite, from V_out back through cathode→anode into R₁).',
+      voltage_notes: 'Op-amp virtual ground pins V⁻ = 0 V, so V_out = −V_D ≈ −0.6 V to −0.7 V for typical silicon diodes (changing ≈ −60 mV per 10× increase in V_in).',
+      working_principle: 'Exploits the exponential Shockley diode / BJT I–V law inside an op-amp negative-feedback loop to produce an output voltage strictly proportional to ln(V_in).',
+      components: [
+        { id:'R1', label:'Input Resistor R₁', role:'Converts input voltage linearly into current I₁ = V_in/R₁', connection:'Between V_in and inverting input (−)', working:'Sets reference current scale and prevents diode overload.' },
+        { id:'D1', label:'Feedback Diode / BJT Q₁', role:'Provides exponential I–V curve whose inverse is ln()', connection:'Anode to inverting (−), cathode to output (or NPN C→E)', working:'Forward-biased for V_in > 0; produces −nV_T ln(I_1/I_S).' },
+        { id:'OA1', label:'Op-Amp (IC 741 / LF351)', role:'Maintains virtual ground and drives diode current', connection:'Non-inverting (+) tied directly to GND', working:'Forces zero differential input voltage via negative feedback.' }
+      ]
+    },
+    ckt_antilog_amp: {
+      title: 'Op-Amp Antilogarithmic (Exponential) Amplifier',
+      code: 'EC-305', cat: 'Analog',
+      formula: 'V_out = −I_S · R_f · exp( V_in / (nV_T) )',
+      svg: `<svg viewBox="0 0 650 245" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Op-Amp Antilogarithmic Amplifier Schematic">
+        <rect x="2" y="2" width="646" height="241" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
+        <text x="325" y="24" text-anchor="middle" fill="#38bdf8" font-size="12.5" font-weight="800" font-family="system-ui,sans-serif">OP-AMP ANTILOGARITHMIC (EXPONENTIAL) AMPLIFIER</text>
+        <!-- Input terminal + diode D1 -->
+        <circle cx="52" cy="128" r="5" fill="#0f172a" stroke="#38bdf8" stroke-width="2.2"/>
+        <text x="52" y="112" text-anchor="middle" fill="#38bdf8" font-size="11" font-weight="800" font-family="system-ui,sans-serif">V_in &gt; 0</text>
+        <line x1="57" y1="128" x2="118" y2="128" stroke="#e2e8f0" stroke-width="2.2"/>
+        <polygon points="118,114 118,142 146,128" fill="#1e293b" stroke="#34d399" stroke-width="2.4"/>
+        <line x1="146" y1="114" x2="146" y2="142" stroke="#34d399" stroke-width="2.8"/>
+        <text x="132" y="106" text-anchor="middle" fill="#34d399" font-size="10.5" font-weight="800" font-family="system-ui,sans-serif">D₁ (or BJT Q₁)</text>
+        <text x="132" y="158" text-anchor="middle" fill="#94a3b8" font-size="9.5" font-family="system-ui,sans-serif">I_D = I_S·e^(V_in/nV_T)</text>
+        <line x1="146" y1="128" x2="262" y2="128" stroke="#e2e8f0" stroke-width="2.2"/>
+        <polygon points="184,123 196,128 184,133" fill="#34d399"/>
+        <circle cx="222" cy="128" r="4" fill="#fbbf24"/>
+        <text x="222" y="147" text-anchor="middle" fill="#fbbf24" font-size="9.5" font-weight="700" font-family="system-ui,sans-serif">Virtual GND</text>
+        <!-- Feedback resistor Rf -->
+        <line x1="222" y1="128" x2="222" y2="66" stroke="#38bdf8" stroke-width="2.2"/>
+        <line x1="222" y1="66" x2="296" y2="66" stroke="#38bdf8" stroke-width="2.2"/>
+        <polyline points="296,66 303,55 313,77 323,55 333,77 343,55 350,66" fill="none" stroke="#fbbf24" stroke-width="2.4" stroke-linejoin="round"/>
+        <text x="323" y="47" text-anchor="middle" fill="#fbbf24" font-size="11" font-weight="800" font-family="system-ui,sans-serif">R_f</text>
+        <line x1="350" y1="66" x2="430" y2="66" stroke="#38bdf8" stroke-width="2.2"/>
+        <line x1="430" y1="66" x2="430" y2="146" stroke="#38bdf8" stroke-width="2.2"/>
+        <circle cx="430" cy="146" r="4" fill="#34d399"/>
+        <!-- Op-amp -->
+        <polygon points="262,102 262,190 368,146" fill="#1e293b" stroke="#38bdf8" stroke-width="2.5"/>
+        <text x="278" y="133" fill="#f87171" font-size="15" font-weight="800" font-family="system-ui,sans-serif">−</text>
+        <text x="278" y="170" fill="#34d399" font-size="15" font-weight="800" font-family="system-ui,sans-serif">+</text>
+        <text x="310" y="151" text-anchor="middle" fill="#e2e8f0" font-size="10.5" font-weight="700" font-family="system-ui,sans-serif">IC 741</text>
+        <line x1="222" y1="164" x2="262" y2="164" stroke="#94a3b8" stroke-width="2.2"/>
+        <line x1="222" y1="164" x2="222" y2="196" stroke="#94a3b8" stroke-width="2.2"/>
+        <line x1="208" y1="196" x2="236" y2="196" stroke="#94a3b8" stroke-width="2.4"/>
+        <line x1="213" y1="202" x2="231" y2="202" stroke="#94a3b8" stroke-width="2"/>
+        <line x1="218" y1="208" x2="226" y2="208" stroke="#94a3b8" stroke-width="1.8"/>
+        <!-- Output -->
+        <line x1="368" y1="146" x2="466" y2="146" stroke="#34d399" stroke-width="2.4"/>
+        <circle cx="472" cy="146" r="5" fill="#0f172a" stroke="#34d399" stroke-width="2.2"/>
+        <text x="472" y="130" text-anchor="middle" fill="#34d399" font-size="11" font-weight="800" font-family="system-ui,sans-serif">V_out</text>
+        <!-- Transfer curve mini-box -->
+        <rect x="502" y="52" width="130" height="132" rx="8" fill="#020617" stroke="#334155" stroke-width="1.5"/>
+        <text x="567" y="69" text-anchor="middle" fill="#e2e8f0" font-size="9.5" font-weight="700" font-family="system-ui,sans-serif">Exponential Curve</text>
+        <line x1="518" y1="84" x2="518" y2="168" stroke="#64748b" stroke-width="1.3"/>
+        <line x1="518" y1="92" x2="620" y2="92" stroke="#64748b" stroke-width="1.3"/>
+        <path d="M522,93 Q584,96 614,162" fill="none" stroke="#fbbf24" stroke-width="2.4"/>
+        <text x="618" y="88" text-anchor="end" fill="#94a3b8" font-size="8.5" font-family="system-ui,sans-serif">V_in</text>
+        <text x="524" y="170" fill="#f87171" font-size="8.5" font-family="system-ui,sans-serif">−V_out</text>
+        <text x="325" y="230" text-anchor="middle" fill="#cbd5e1" font-size="10.2" font-family="system-ui,sans-serif">Swaps D₁ &amp; R_f relative to Log Amp  ⇒  V_out = −I_S·R_f·exp(V_in / nV_T)  ·  Used in analog multipliers &amp; synths</text>
+      </svg>`,
+      notes: 'Used immediately after logarithmic amplifiers to build analog multipliers/dividers: antilog(log A + log B) = A × B.',
+      current_flow: 'Diode D₁ turns V_in into an exponential current I_D flowing into the virtual ground node and across R_f to V_out, creating V_out = −I_D · R_f.',
+      voltage_notes: 'Every +60 mV rise in V_in multiplies |V_out| by 10× (at 300 K with BJT n = 1), so output saturates quickly if V_in exceeds ~0.65 V.',
+      working_principle: 'Reverses the positions of resistor and diode/BJT from the log amplifier so the op-amp acts as a current-to-voltage converter on an exponential input current.',
+      components: [
+        { id:'D1', label:'Input Diode / BJT Q₁', role:'Generates exponential current I_D = I_S·exp(V_in/nV_T)', connection:'Between V_in and virtual ground (−)', working:'Converts linear input voltage into exponential current.' },
+        { id:'RF', label:'Feedback Resistor R_f', role:'Converts current linearly to output voltage', connection:'From inverting input (−) to V_out', working:'Sets exponential amplitude scaling: V_out = −I_D·R_f.' },
+        { id:'OA1', label:'Op-Amp (IC 741 / LF351)', role:'Holds cathode at 0 V virtual ground', connection:'Non-inverting (+) tied to GND', working:'Zero input current into op-amp ensures all I_D passes through R_f.' }
+      ]
+    },
     ckt_8051_lcd_stepper: {
       title: '8051 Interfacing — 16×2 LCD (HD44780) & ULN2003 Stepper Motor',
       code: 'EC-402', cat: 'Microcontrollers',

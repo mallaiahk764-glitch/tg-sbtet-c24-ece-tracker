@@ -703,7 +703,11 @@ test('Topic Studio Pro features: fuzzy typeahead, vs compare, calculators, live 
   assert.ok(makeEl('tsInlineResults').innerHTML.includes('SCR Controlled Rectifier Schematic'));
 
   sandbox.topicStudioSearch('microwave oven', 'tsInlineResults');
-  assert.ok(makeEl('tsInlineResults').innerHTML.includes('No exact local match found'));
+  assert.equal(sandbox.__topicStudioSearchAll('microwave oven').totalHits, 0, '"microwave oven" should have zero local hits');
+  assert.ok(
+    /Searching local library|Auto-fetching|Could not load/.test(makeEl('tsInlineResults').innerHTML),
+    'Missing local topic must check remaining branches then trigger automatic web fetch & save instead of dead-ending'
+  );
 
   for (const [trap, badModel] of [['geometry', 'm3d_satellite'], ['atmosphere', 'm3d_mosfet'], ['solution', 'm3d_fpga'], ['electron spin', 'm3d_pn_junction']]) {
     sandbox.topicStudioSearch(trap, 'tsInlineResults');
@@ -715,10 +719,10 @@ test('Topic Studio Pro features: fuzzy typeahead, vs compare, calculators, live 
   sandbox.topicStudioSearch('Optical Fiber', 'tsInlineResults');
   assert.equal(/class="ts-res-title">Complete Summary/.test(makeEl('tsInlineResults').innerHTML), false);
 
-  // Full-site audit locks: 84 V13 SVGs (all wired), 43 rich 3D models (incl. full-circuit LC/RC oscillators, Op-Amp, RLC, 7805, PCB, RC filter), per-device legends, clean SVGs, enrichments, favicon.svg & CORS
+  // Full-site audit locks: 86 V13 SVGs (all wired, incl. Log & Antilog Amps), 43 rich 3D models (incl. full-circuit LC/RC oscillators, Op-Amp, RLC, 7805, PCB, RC filter), per-device legends, clean SVGs, enrichments, favicon.svg & CORS
   const E = sandbox.EDU_3D_ENGINE;
   assert.equal(E.MODELS.length, 43);
-  assert.equal(Object.keys(sandbox.V13_CIRCUITS || {}).length, 84);
+  assert.equal(Object.keys(sandbox.V13_CIRCUITS || {}).length, 86);
   assert.ok(E.MODELS.every((m) => Array.isArray(m.parts) && m.parts.length >= 3), 'Every 3D model must have >= 3 inspectable parts');
   assert.ok(E.MODELS.every((m) => !/tg-sbtet/i.test(m.source_url || '')), '3D source URLs must not leak legacy domain');
   for (const [id, v] of Object.entries(sandbox.V13_CIRCUITS || {})) {
@@ -870,4 +874,111 @@ test('Topic Studio Pro features: fuzzy typeahead, vs compare, calculators, live 
   makeEl('sim_rlc_zero_R').value = '0'; makeEl('sim_rlc_zero_L').value = '0'; makeEl('sim_rlc_zero_C').value = '0';
   sandbox.v20Sim('sim_rlc_zero', 'rlc');
   assert.equal(/\b(NaN|Infinity)\b/.test(rlcOut.innerHTML), false, 'v20Sim must never leak NaN or Infinity on zero inputs');
+
+  // Verify Logarithmic Amplifier & Antilogarithmic Amplifier built-in local matches + SVG + 3D link
+  assert.ok(sandbox.V13_CIRCUITS.ckt_log_amp && sandbox.V13_CIRCUITS.ckt_log_amp.svg.includes('<svg'));
+  assert.ok(sandbox.V13_CIRCUITS.ckt_antilog_amp && sandbox.V13_CIRCUITS.ckt_antilog_amp.svg.includes('<svg'));
+  const logRes = sandbox.__topicStudioSearchAll('Logarithmic Amplifier');
+  assert.ok(logRes.topics.length >= 1 && /logarithmic/i.test(logRes.topics[0].sec.title), 'Logarithmic Amplifier must match locally');
+  assert.ok(logRes.topics[0].sec.svgRaw.includes('<svg'), 'Logarithmic Amplifier must include schematic SVG');
+  assert.ok(logRes.models.some((x) => x.model && x.model.model_id === 'm3d_opamp_amp'), 'Logarithmic Amplifier must link m3d_opamp_amp 3D model');
+  const antiRes = sandbox.__topicStudioSearchAll('Antilogarithmic Amplifier');
+  assert.ok(antiRes.topics.length >= 1 && /antilogarithmic/i.test(antiRes.topics[0].sec.title), 'Antilogarithmic Amplifier must match locally');
+
+  // Verify client permanent auto-learn store (save -> sanitize SVG -> instant local search -> remove)
+  const savedItem = sandbox.__topicStudioSaveLearned({
+    slug: 'sallen_key_filter',
+    title: 'Sallen-Key Low-Pass Filter',
+    code: 'ANALOG',
+    courseName: 'Active Filters',
+    branch: 'EC',
+    unitTitle: 'Second-Order Active Filters',
+    why: 'Sharp -40 dB/dec roll-off using a single op-amp.',
+    body: 'Non-inverting unity-gain op-amp topology with two resistors and two capacitors.',
+    formula: 'f_c = 1 / (2π√(R₁R₂C₁C₂))',
+    modelHint: 'm3d_opamp_amp',
+    svg: '<svg viewBox="0 0 640 220" onload="alert(1)"><script>alert(2)</script><rect width="640" height="220" fill="#0f172a"/><text x="20" y="30">A & B</text></svg>'
+  }, 'local');
+  assert.ok(savedItem && savedItem.sec.isLearned === true, 'Saved auto-learned topic must be flagged isLearned');
+  assert.equal(/<script|onload/i.test(savedItem.sec.svgRaw), false, 'Client auto-learn SVG sanitizer must strip script & event handlers');
+  assert.equal(savedItem.sec.svgRaw.includes('A &amp; B'), true, 'Client auto-learn SVG sanitizer must escape bare &');
+  const skRes = sandbox.__topicStudioSearchAll('Sallen-Key Low-Pass Filter');
+  assert.ok(skRes.topics.length >= 1 && skRes.topics[0].sec.isLearned === true, 'Auto-learned topic must immediately return on local search');
+  assert.ok(skRes.models.some((x) => x.model && x.model.model_id === 'm3d_opamp_amp'), 'Auto-learned modelHint must attach matching 3D model');
+  assert.ok(sandbox.V13_CIRCUITS.ckt_auto_sallen_key_filter, 'Auto-learned SVG must register in V13_CIRCUITS');
+  sandbox.__topicStudioRemoveLearned('sallen_key_filter');
+  assert.equal(sandbox.V13_CIRCUITS.ckt_auto_sallen_key_filter, undefined, 'Removing auto-learned topic must clean V13_CIRCUITS');
+});
+
+test('api/learn validates origin, methods, sanitizes SVGs/entries, and serves persistent cache hits', async () => {
+  const learn = require(path.join(ROOT, 'api/learn.js'));
+  learn._internal.reset();
+
+  const dirtySvg = '<svg viewBox="0 0 600 200" onclick="xss()"><script>bad()</script><foreignObject><div/></foreignObject><style>body{}</style><use href="https://evil.test/x"/><rect width="600" height="200" fill="url(https://evil.test/bg)"/><text>R & C</text></svg>';
+  const cleanSvg = learn._internal.sanitizeSvg(dirtySvg);
+  assert.ok(cleanSvg.startsWith('<svg') && cleanSvg.endsWith('</svg>'));
+  assert.equal(/<script|<foreignObject|<style|<use|onclick|evil\.test|javascript:/i.test(cleanSvg), false, 'api/learn sanitizeSvg must strip active/external SVG content');
+  assert.equal(cleanSvg.includes('R &amp; C'), true, 'api/learn sanitizeSvg must escape bare &');
+
+  const parsed = learn._internal.extractJsonObject('Here you go:\n```json\n{"title":"Gyrator","body":"Simulates inductance."}\n```');
+  assert.equal(parsed && parsed.title, 'Gyrator');
+  assert.equal(learn._internal.extractJsonObject('not json at all'), null);
+
+  const sanitized = learn._internal.sanitizeEntry({
+    title: 'Gyrator Circuit',
+    body: 'Op-amp impedance converter simulating an inductor.',
+    modelHint: 'evil_model_id',
+    sourceUrl: 'https://evil.example.com/bad',
+    svg: dirtySvg
+  }, 'Gyrator');
+  assert.equal(sanitized.modelHint, '', 'api/learn must reject unknown modelHint');
+  assert.equal(sanitized.sourceUrl, '', 'api/learn must restrict sourceUrl to en.wikipedia.org');
+
+  const makeRes = () => {
+    const out = { statusCode: 200, headers: {}, body: null };
+    return {
+      out,
+      setHeader(k, v) { out.headers[k.toLowerCase()] = v; },
+      status(code) { out.statusCode = code; return this; },
+      json(obj) { out.body = obj; return this; },
+      end() { return this; }
+    };
+  };
+
+  let r = makeRes();
+  await learn({ method: 'OPTIONS', headers: { origin: 'https://tg-sbtet-c24-ece-tracker.vercel.app' } }, r);
+  assert.equal(r.out.statusCode, 204);
+
+  r = makeRes();
+  await learn({ method: 'GET', headers: { origin: 'https://evil.attacker.com' }, query: { q: 'Gyrator' } }, r);
+  assert.equal(r.out.statusCode, 403);
+
+  r = makeRes();
+  await learn({ method: 'DELETE', headers: {}, query: {} }, r);
+  assert.equal(r.out.statusCode, 405);
+
+  r = makeRes();
+  await learn({ method: 'GET', headers: {}, query: {} }, r);
+  assert.equal(r.out.statusCode, 400);
+
+  r = makeRes();
+  await learn({ method: 'GET', headers: {}, query: { q: 'Cascode Amplifier' } }, r);
+  assert.equal(r.out.statusCode, 404);
+  assert.equal(r.out.body.found, false);
+
+  learn._internal.seed({
+    title: 'Cascode Amplifier',
+    body: 'Common-emitter stage driving a common-base stage to eliminate Miller capacitance.',
+    formula: 'A_v ≈ −g_m · R_L',
+    modelHint: 'm3d_bjt_npn'
+  });
+
+  r = makeRes();
+  await learn({ method: 'GET', headers: { origin: 'https://tg-sbtet-c24-ece-tracker.vercel.app' }, query: { q: 'Cascode Amplifier' } }, r);
+  assert.equal(r.out.statusCode, 200);
+  assert.equal(r.out.body.found, true);
+  assert.equal(r.out.body.cached, true);
+  assert.equal(r.out.body.entry.title, 'Cascode Amplifier');
+  assert.equal(r.out.headers['access-control-allow-origin'], 'https://tg-sbtet-c24-ece-tracker.vercel.app');
+  learn._internal.reset();
 });
