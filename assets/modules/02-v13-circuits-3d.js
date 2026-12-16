@@ -2738,7 +2738,7 @@
           <polygon points="186,68 186,148 264,108" fill="#1e293b" stroke="#38bdf8" stroke-width="2.4"/>
           <path d="M56 88 H186" stroke="#38bdf8"/><circle cx="56" cy="88" r="4" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
           <path d="M186 128 H148 V176 H224 l6 -7 l8 14 l8 -14 l8 14 l6 -7 H306 V108" stroke="#fbbf24"/>
-          <path d="M148 176 H120 l-4 -7 l-8 14 l-8 -14 l-8 14 l-4 -7 H70 V198 M58 198 H82 M63 203 H77 M67 208 H73" stroke="#fbbf24"/>
+          <path d="M148 176 H120 l-4 -7 l-8 14 l-8 -14 l-8 14 l-4 -7 H70 V198 M58 198 H82 M63 203 H77 M67 208 H73" stroke="#fbbf24"/><text x="48" y="204" font-size="7.5" font-weight="700" fill="#94a3b8" stroke="none">GND</text>
           <circle cx="148" cy="176" r="3.4" fill="#fbbf24" stroke="none"/>
           <line x1="264" y1="108" x2="342" y2="108" stroke="#34d399" stroke-width="2.4"/><circle cx="306" cy="108" r="3.4" fill="#34d399" stroke="none"/>
         </g>
@@ -2766,36 +2766,56 @@
 
     ckt_hartley_osc: {
       title: 'Hartley RF LC Oscillator (Tapped Inductor Tank)',
-      svg: `<svg viewBox="0 0 650 232" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,sans-serif" class="v12-ckt-svg">
-        <rect width="650" height="232" rx="10" fill="#0f172a"/>
-        <text x="325" y="22" text-anchor="middle" font-size="12" font-weight="800" fill="#38bdf8">Hartley LC Oscillator — f₀ = 1 / 2π√((L₁ + L₂ + 2M)·C)  ·  h_fe ≥ L₁/L₂</text>
+      svg: `<svg viewBox="0 0 650 256" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,sans-serif" class="v12-ckt-svg">
+        <rect width="650" height="256" rx="10" fill="#0f172a"/>
+        <text x="325" y="20" text-anchor="middle" font-size="11.5" font-weight="800" fill="#38bdf8">Hartley LC Oscillator — f₀ = 1 / 2π√((L₁ + L₂ + 2M)·C)  ·  h_fe ≥ L₁/L₂</text>
         <g stroke="#94a3b8" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M90 42 H468" stroke="#ef4444"/><text x="48" y="46" fill="#ef4444" font-size="9.5" font-weight="800" stroke="none">+V_CC</text>
-          <!-- RFC Choke -->
-          <path d="M270 42 V54 a7 6 0 0 1 0 12 a7 6 0 0 1 0 12 a7 6 0 0 1 0 12 V102" stroke="#38bdf8"/>
-          <!-- NPN BJT -->
-          <circle cx="270" cy="126" r="22" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
-          <path d="M262 114 V138 M262 120 L276 108 V102 M262 132 L276 144 V188" stroke="#f8fafc"/>
-          <path d="M242 126 H262 M242 126 H162"/>
-          <!-- Base coupling cap + tank -->
-          <path d="M162 126 H150 M142 114 V138 M150 114 V138 M142 126 H112 V190 H412 V126"/>
-          <!-- Tank L1, L2 & C -->
-          <path d="M412 102 V126" stroke="#38bdf8"/>
-          <path d="M412 102 H352 V114 a8 7 0 0 1 0 14 a8 7 0 0 1 0 14 a8 7 0 0 1 0 14 V162" stroke="#fbbf24" stroke-width="2.4"/>
-          <path d="M352 162 V170 a8 7 0 0 1 0 14 a8 7 0 0 1 0 14 V206" stroke="#fbbf24" stroke-width="2.4"/>
-          <path d="M276 188 H352" stroke="#34d399" stroke-dasharray="4 3"/>
-          <circle cx="352" cy="188" r="3.4" fill="#34d399" stroke="none"/>
-          <!-- Tuning Cap C -->
-          <path d="M412 102 H470 V142 M458 142 H482 M458 150 H482 M470 150 V206 H352" stroke="#38bdf8" stroke-width="2.4"/>
-          <path d="M276 206 V214 M264 214 H288 M269 219 H283" stroke="#94a3b8"/>
+          <path d="M84 40 H282" stroke="#ef4444"/><text x="42" y="44" fill="#ef4444" font-size="9.5" font-weight="800" stroke="none">+V_CC</text>
+          <!-- Voltage divider bias R1 / R2 -->
+          <path d="M112 40 V58 l-6 4 12 7 -12 7 12 7 -6 4 V134 l-6 4 12 7 -12 7 12 7 -6 4 V196"/>
+          <path d="M112 112 H240"/><circle cx="112" cy="112" r="3" fill="#e2e8f0" stroke="none"/>
+          <!-- RFC choke -->
+          <path d="M254 40 V50 a6 5 0 0 1 0 10 a6 5 0 0 1 0 10 a6 5 0 0 1 0 10 V88" stroke="#38bdf8"/>
+          <!-- Q1 NPN with outward emitter arrow -->
+          <circle cx="248" cy="112" r="22" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+          <path d="M240 99 V125 M240 106 L254 94 V88 M240 118 L254 130 V146" stroke="#f8fafc"/>
+          <polygon points="254,130 245,128 249,121" fill="#f8fafc" stroke="none"/>
+          <!-- R_E || C_E emitter stabilization -->
+          <path d="M254 146 l-5 4 10 6 -10 6 10 6 -5 4 V196" stroke="#fbbf24"/>
+          <path d="M254 146 H284 V166 M274 166 H294 M274 173 H294 M284 173 V196" stroke="#38bdf8"/>
+          <circle cx="254" cy="146" r="2.6" fill="#e2e8f0" stroke="none"/>
+          <!-- Ground rail + tapped inductor GND -->
+          <path d="M112 196 H344 M254 196 V206 M242 206 H266 M246 211 H262 M250 216 H258" stroke="#94a3b8"/>
+          <!-- DC blocking cap C_c -->
+          <path d="M254 88 H296" stroke="#34d399"/><path d="M296 77 V99 M303 77 V99" stroke="#38bdf8" stroke-width="2.4"/><path d="M303 88 H436" stroke="#34d399"/>
+          <!-- Tapped Inductor L1 (upper) & L2 (lower) with GROUNDED center tap -->
+          <path d="M368 88 V98 a7 6 0 0 1 0 12 a7 6 0 0 1 0 12 V146 a7 6 0 0 1 0 12 a7 6 0 0 1 0 12 V182" stroke="#fbbf24" stroke-width="2.5"/>
+          <circle cx="368" cy="134" r="3.4" fill="#e2e8f0" stroke="none"/><path d="M368 134 H344 V196" stroke="#94a3b8"/>
+          <!-- Tuning Cap C parallel across L1 + L2 -->
+          <path d="M436 88 V130 M424 130 H448 M424 138 H448 M436 138 V182" stroke="#38bdf8" stroke-width="2.5"/>
+          <!-- C_out -> V_out -->
+          <path d="M436 88 H478" stroke="#34d399"/><path d="M478 78 V98 M485 78 V98" stroke="#38bdf8" stroke-width="2.2"/><path d="M485 88 H516" stroke="#34d399"/>
+          <circle cx="520" cy="88" r="3.8" fill="#0f172a" stroke="#34d399" stroke-width="2"/>
+          <!-- 180° inverted feedback via C_b -->
+          <path d="M436 182 H368" stroke="#34d399" stroke-width="2"/>
+          <path d="M368 182 V228 H172 V164" stroke="#34d399" stroke-dasharray="4 3"/>
+          <path d="M162 164 H182 M162 157 H182" stroke="#38bdf8" stroke-width="2.4"/>
+          <path d="M172 157 V112" stroke="#34d399" stroke-dasharray="4 3"/><circle cx="172" cy="112" r="3" fill="#34d399" stroke="none"/>
         </g>
-        <g font-size="9.5" font-weight="700" fill="#e2e8f0">
-          <text x="292" y="76" fill="#38bdf8">RFC</text><text x="298" y="130" fill="#f8fafc">Q₁ (CE)</text>
-          <text x="332" y="136" text-anchor="end" fill="#fbbf24">L₁</text><text x="332" y="186" text-anchor="end" fill="#fbbf24">L₂</text>
-          <text x="490" y="150" fill="#38bdf8">C (tune)</text>
-          <text x="556" y="106" text-anchor="middle" font-size="9" fill="#34d399">RF Sine Out</text>
-          <path d="M510,128 Q522,106 534,128 T558,128 T582,128 T606,128" fill="none" stroke="#34d399" stroke-width="2.2"/>
-          <text x="556" y="156" text-anchor="middle" font-size="8" fill="#cbd5e1">H = Henry (Tapped L)</text>
+        <g font-size="8.6" font-weight="700" fill="#e2e8f0">
+          <text x="102" y="78" text-anchor="end" fill="#cbd5e1">R₁</text><text x="102" y="156" text-anchor="end" fill="#cbd5e1">R₂</text>
+          <text x="268" y="68" fill="#38bdf8">RFC</text><text x="220" y="96" text-anchor="end" fill="#f8fafc">Q₁ (NPN)</text>
+          <text x="228" y="109" font-size="7.5">B</text><text x="261" y="96" fill="#34d399" font-size="7.5">C</text><text x="261" y="138" font-size="7.5">E</text>
+          <text x="242" y="170" text-anchor="end" fill="#fbbf24" font-size="7.5">R_E</text><text x="298" y="174" fill="#38bdf8" font-size="7.5">C_E</text>
+          <text x="300" y="70" text-anchor="middle" fill="#7dd3fc">C_c</text><text x="156" y="164" text-anchor="end" fill="#7dd3fc">C_b</text>
+          <text x="386" y="116" fill="#fbbf24">L₁</text><text x="386" y="160" fill="#fbbf24">L₂</text>
+          <text x="339" y="138" text-anchor="end" font-size="7.5" fill="#cbd5e1">GND</text>
+          <text x="456" y="138" fill="#38bdf8">C (tune)</text>
+          <text x="482" y="70" text-anchor="middle" fill="#7dd3fc">C_out</text><text x="530" y="92" fill="#34d399">V_out</text>
+          <text x="276" y="244" text-anchor="middle" font-size="7.8" fill="#34d399">180° inverted tap feedback (C_b blocks DC bias · C_c isolates +V_CC · Tap = GND)</text>
+          <text x="572" y="138" text-anchor="middle" font-size="8.6" fill="#34d399">RF Sine Out</text>
+          <path d="M524,158 Q536,138 548,158 T572,158 T596,158 T620,158" fill="none" stroke="#34d399" stroke-width="2.1"/>
+          <text x="572" y="182" text-anchor="middle" font-size="7.4" fill="#cbd5e1">L_eq = L₁ + L₂ + 2M</text>
         </g>
       </svg>`,
       notes: 'Classic RF LC oscillator using a tapped inductor (L₁ + L₂) and single variable capacitor C for 100 kHz – 30 MHz tuning.',
@@ -2807,56 +2827,72 @@
 
     ckt_colpitts_osc: {
       title: 'Colpitts RF LC Oscillator (Split-Capacitor Tank)',
-      svg: `<svg viewBox="0 0 650 248" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,sans-serif" class="v12-ckt-svg">
-        <rect width="650" height="248" rx="10" fill="#0f172a"/>
-        <text x="325" y="22" text-anchor="middle" font-size="12" font-weight="800" fill="#38bdf8">Colpitts LC Oscillator — f₀ = 1 / 2π√(L·C_eq)  ·  C_eq = C₁C₂/(C₁+C₂)</text>
+      svg: `<svg viewBox="0 0 650 256" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,sans-serif" class="v12-ckt-svg">
+        <rect width="650" height="256" rx="10" fill="#0f172a"/>
+        <text x="325" y="20" text-anchor="middle" font-size="11.5" font-weight="800" fill="#38bdf8">Colpitts LC Oscillator — f₀ = 1 / 2π√(L·C_eq)  ·  C_eq = C₁C₂/(C₁+C₂)  ·  h_fe ≥ C₁/C₂</text>
         <g stroke="#94a3b8" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
           <!-- +V_CC supply rail (isolated from tank by C_c!) -->
-          <path d="M96 42 H290" stroke="#ef4444"/><text x="48" y="46" fill="#ef4444" font-size="9.5" font-weight="800" stroke="none">+V_CC</text>
+          <path d="M84 40 H282" stroke="#ef4444"/><text x="42" y="44" fill="#ef4444" font-size="9.5" font-weight="800" stroke="none">+V_CC</text>
           <!-- Voltage divider bias R1 / R2 -->
-          <path d="M126 42 V64 l-6 4 12 7 -12 7 12 7 -6 4 V134 l-6 4 12 7 -12 7 12 7 -6 4 V188"/>
-          <path d="M126 116 H252"/><circle cx="126" cy="116" r="3" fill="#e2e8f0" stroke="none"/>
+          <path d="M112 40 V58 l-6 4 12 7 -12 7 12 7 -6 4 V134 l-6 4 12 7 -12 7 12 7 -6 4 V196"/>
+          <path d="M112 112 H240"/><circle cx="112" cy="112" r="3" fill="#e2e8f0" stroke="none"/>
           <!-- RFC choke from +V_CC to Q1 Collector -->
-          <path d="M266 42 V52 a6 5 0 0 1 0 10 a6 5 0 0 1 0 10 a6 5 0 0 1 0 10 V92" stroke="#38bdf8"/>
-          <!-- Q1 NPN Transistor (with outward emitter arrow!) -->
-          <circle cx="260" cy="116" r="22" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
-          <path d="M252 103 V129 M252 110 L266 98 V92 M252 122 L266 134 V188" stroke="#f8fafc"/>
-          <polygon points="266,134 257,132 261,125" fill="#f8fafc" stroke="none"/>
-          <!-- Ground rail (connects R2, Emitter & C2-C1 midpoint!) -->
-          <path d="M126 188 H344 M266 188 V200 M254 200 H278 M258 205 H274 M262 210 H270" stroke="#94a3b8"/>
+          <path d="M254 40 V50 a6 5 0 0 1 0 10 a6 5 0 0 1 0 10 a6 5 0 0 1 0 10 V88" stroke="#38bdf8"/>
+          <!-- Q1 NPN Transistor (outward emitter arrow + B/C/E labels) -->
+          <circle cx="248" cy="112" r="22" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+          <path d="M240 99 V125 M240 106 L254 94 V88 M240 118 L254 130 V146" stroke="#f8fafc"/>
+          <polygon points="254,130 245,128 249,121" fill="#f8fafc" stroke="none"/>
+          <!-- Emitter resistor R_E + bypass capacitor C_E to GND -->
+          <path d="M254 146 l-5 4 10 6 -10 6 10 6 -5 4 V196" stroke="#fbbf24"/>
+          <path d="M254 146 H284 V166 M274 166 H294 M274 173 H294 M284 173 V196" stroke="#38bdf8"/>
+          <circle cx="254" cy="146" r="2.6" fill="#e2e8f0" stroke="none"/>
+          <!-- Ground rail (R2, R_E, C_E & C2-C1 midpoint!) -->
+          <path d="M112 196 H344 M254 196 V206 M242 206 H266 M246 211 H262 M250 216 H258" stroke="#94a3b8"/>
           <!-- DC-blocking coupling capacitor C_c between collector and tank top -->
-          <path d="M266 92 H308" stroke="#34d399"/>
-          <path d="M308 81 V103 M315 81 V103" stroke="#38bdf8" stroke-width="2.4"/>
-          <path d="M315 92 H446" stroke="#34d399"/>
+          <path d="M254 88 H296" stroke="#34d399"/>
+          <path d="M296 77 V99 M303 77 V99" stroke="#38bdf8" stroke-width="2.4"/>
+          <path d="M303 88 H436" stroke="#34d399"/>
           <!-- Split Tank Capacitors: C2 (top/collector) & C1 (bottom/feedback) with GROUNDED midpoint! -->
-          <path d="M376 92 V112 M364 112 H388 M364 120 H388 M376 120 V152 M364 152 H388 M364 160 H388 M376 160 V182" stroke="#38bdf8" stroke-width="2.4"/>
-          <circle cx="376" cy="136" r="3.4" fill="#e2e8f0" stroke="none"/>
-          <path d="M376 136 H344 V188" stroke="#94a3b8"/>
-          <!-- Tank Inductor L parallel across C2 + C1 (isolated from DC by C_c & C_b) -->
-          <path d="M446 92 V108 a8 7 0 0 1 0 14 a8 7 0 0 1 0 14 a8 7 0 0 1 0 14 a8 7 0 0 1 0 14 V182" stroke="#fbbf24" stroke-width="2.6"/>
-          <!-- 180° inverted feedback return from bottom of tank (C1+L) through blocking cap C_b to Q1 base -->
-          <path d="M446 182 H376" stroke="#34d399" stroke-width="2"/>
-          <path d="M376 182 V224 H188 V162" stroke="#34d399" stroke-dasharray="4 3"/>
-          <path d="M178 162 H198 M178 155 H198" stroke="#38bdf8" stroke-width="2.4"/>
-          <path d="M188 155 V116" stroke="#34d399" stroke-dasharray="4 3"/>
-          <circle cx="188" cy="116" r="3" fill="#34d399" stroke="none"/>
+          <path d="M368 88 V108 M356 108 H380 M356 116 H380 M368 116 V148 M356 148 H380 M356 156 H380 M368 156 V182" stroke="#38bdf8" stroke-width="2.4"/>
+          <circle cx="368" cy="132" r="3.4" fill="#e2e8f0" stroke="none"/>
+          <path d="M368 132 H344 V196" stroke="#94a3b8"/>
+          <!-- Tank Inductor L parallel across C2 + C1 -->
+          <path d="M436 88 V106 a8 7 0 0 1 0 14 a8 7 0 0 1 0 14 a8 7 0 0 1 0 14 a8 7 0 0 1 0 14 V182" stroke="#fbbf24" stroke-width="2.6"/>
+          <!-- Output coupling cap C_out -> V_out terminal -->
+          <path d="M436 88 H478" stroke="#34d399"/>
+          <path d="M478 78 V98 M485 78 V98" stroke="#38bdf8" stroke-width="2.2"/>
+          <path d="M485 88 H516" stroke="#34d399"/>
+          <circle cx="520" cy="88" r="3.8" fill="#0f172a" stroke="#34d399" stroke-width="2"/>
+          <!-- 180° inverted feedback return from bottom of tank through C_b to Q1 base -->
+          <path d="M436 182 H368" stroke="#34d399" stroke-width="2"/>
+          <path d="M368 182 V228 H172 V164" stroke="#34d399" stroke-dasharray="4 3"/>
+          <path d="M162 164 H182 M162 157 H182" stroke="#38bdf8" stroke-width="2.4"/>
+          <path d="M172 157 V112" stroke="#34d399" stroke-dasharray="4 3"/>
+          <circle cx="172" cy="112" r="3" fill="#34d399" stroke="none"/>
         </g>
-        <g font-size="9" font-weight="700" fill="#e2e8f0">
-          <text x="114" y="84" text-anchor="end" fill="#cbd5e1">R₁</text>
-          <text x="114" y="158" text-anchor="end" fill="#cbd5e1">R₂</text>
-          <text x="280" y="70" fill="#38bdf8">RFC</text>
-          <text x="234" y="106" text-anchor="end" fill="#f8fafc">Q₁ (NPN)</text>
-          <text x="312" y="74" text-anchor="middle" fill="#7dd3fc">C_c</text>
-          <text x="396" y="119" fill="#38bdf8">C₂</text>
-          <text x="396" y="159" fill="#38bdf8">C₁</text>
-          <text x="339" y="140" text-anchor="end" font-size="7.5" fill="#cbd5e1">GND</text>
-          <text x="466" y="140" fill="#fbbf24">L</text>
-          <text x="172" y="162" text-anchor="end" fill="#7dd3fc">C_b</text>
-          <text x="282" y="238" text-anchor="middle" font-size="8" fill="#34d399">180° inverted feedback (C_b blocks DC bias · C_c isolates +V_CC)</text>
-          <text x="562" y="104" text-anchor="middle" font-size="9" fill="#34d399">VHF Pure Sine</text>
-          <path d="M512,126 Q524,104 536,126 T560,126 T584,126 T608,126" fill="none" stroke="#34d399" stroke-width="2.2"/>
-          <text x="560" y="154" text-anchor="middle" font-size="8" fill="#cbd5e1">Midpoint = GND</text>
-          <text x="560" y="168" text-anchor="middle" font-size="8" fill="#94a3b8">h_fe ≥ C₁ / C₂</text>
+        <g font-size="8.6" font-weight="700" fill="#e2e8f0">
+          <text x="102" y="78" text-anchor="end" fill="#cbd5e1">R₁</text>
+          <text x="102" y="156" text-anchor="end" fill="#cbd5e1">R₂</text>
+          <text x="268" y="68" fill="#38bdf8">RFC</text>
+          <text x="220" y="96" text-anchor="end" fill="#f8fafc">Q₁ (NPN)</text>
+          <text x="228" y="109" fill="#e2e8f0" font-size="7.5">B</text>
+          <text x="261" y="96" fill="#34d399" font-size="7.5">C</text>
+          <text x="261" y="138" fill="#cbd5e1" font-size="7.5">E</text>
+          <text x="242" y="170" text-anchor="end" fill="#fbbf24" font-size="7.5">R_E</text>
+          <text x="298" y="174" fill="#38bdf8" font-size="7.5">C_E</text>
+          <text x="300" y="70" text-anchor="middle" fill="#7dd3fc">C_c</text>
+          <text x="386" y="114" fill="#38bdf8">C₂</text><text x="386" y="124" fill="#94a3b8" font-size="7">100pF</text>
+          <text x="386" y="154" fill="#38bdf8">C₁</text><text x="386" y="164" fill="#94a3b8" font-size="7">1nF</text>
+          <text x="339" y="136" text-anchor="end" font-size="7.5" fill="#cbd5e1">GND</text>
+          <text x="454" y="134" fill="#fbbf24">L</text><text x="454" y="144" fill="#94a3b8" font-size="7">10µH</text>
+          <text x="482" y="70" text-anchor="middle" fill="#7dd3fc">C_out</text>
+          <text x="530" y="92" fill="#34d399">V_out</text>
+          <text x="156" y="164" text-anchor="end" fill="#7dd3fc">C_b</text>
+          <text x="276" y="244" text-anchor="middle" font-size="7.8" fill="#34d399">180° inverted feedback (C_b blocks DC bias · C_c isolates +V_CC · Midpoint = GND)</text>
+          <text x="568" y="138" text-anchor="middle" font-size="8.6" fill="#34d399">VHF Pure Sine</text>
+          <path d="M524,158 Q536,138 548,158 T572,158 T596,158 T620,158" fill="none" stroke="#34d399" stroke-width="2.1"/>
+          <text x="572" y="182" text-anchor="middle" font-size="7.6" fill="#cbd5e1">f₀ ≈ 5.28 MHz</text>
+          <text x="572" y="195" text-anchor="middle" font-size="7.4" fill="#94a3b8">β = C₂/C₁ = 0.1 ⇒ h_fe ≥ 10</text>
         </g>
       </svg>`,
       notes: 'High-stability VHF/RF oscillator using a capacitive voltage divider (C₁, C₂) with one coil L — avoids mutual-inductance drift.',
@@ -2915,7 +2951,9 @@
           <path d="M344 42 V54 l-7 5 l14 8 l-14 8 l14 8 l-7 5 V106" stroke="#fbbf24"/>
           <!-- Q1 & Q2 -->
           <circle cx="196" cy="126" r="22" fill="#1e293b" stroke="#38bdf8"/><path d="M188 114 V138 M188 120 L204 106 M188 132 L204 146 V164" stroke="#f8fafc"/>
+          <polygon points="204,146 195,144 199,137" fill="#f8fafc" stroke="none"/>
           <circle cx="344" cy="126" r="22" fill="#1e293b" stroke="#38bdf8"/><path d="M352 114 V138 M352 120 L336 106 M352 132 L336 146 V164" stroke="#f8fafc"/>
+          <polygon points="336,146 345,144 341,137" fill="#f8fafc" stroke="none"/>
           <!-- Inputs V1, V2 & Outputs -->
           <path d="M120 126 H188 M352 126 H420" stroke="#38bdf8"/>
           <path d="M196 96 H120 M344 96 H420" stroke="#34d399"/><circle cx="196" cy="96" r="3.4" fill="#34d399" stroke="none"/><circle cx="344" cy="96" r="3.4" fill="#34d399" stroke="none"/>
@@ -2927,7 +2965,7 @@
           <text x="176" y="74" text-anchor="end" fill="#fbbf24">R_C1</text><text x="364" y="74" fill="#fbbf24">R_C2</text>
           <text x="114" y="130" text-anchor="end" fill="#38bdf8">V₁</text><text x="428" y="130" fill="#38bdf8">V₂</text>
           <text x="114" y="100" text-anchor="end" fill="#34d399">V_o1</text><text x="428" y="100" fill="#34d399">V_o2</text>
-          <text x="270" y="226" text-anchor="middle" fill="#f87171">−V_EE (Tail I_EE)</text>
+          <text x="270" y="226" text-anchor="middle" fill="#f87171">−V_EE / GND ref (Tail I_EE)</text>
           <rect x="466" y="64" width="164" height="122" rx="8" fill="#1e293b" stroke="#334155"/>
           <text x="548" y="88" text-anchor="middle" fill="#38bdf8">Why High CMRR?</text>
           <text x="548" y="110" text-anchor="middle" font-size="8.2" fill="#cbd5e1">Matched Q₁=Q₂ cancel</text>
@@ -2995,7 +3033,7 @@
         <rect width="650" height="232" rx="10" fill="#0f172a"/>
         <text x="325" y="22" text-anchor="middle" font-size="12" font-weight="800" fill="#38bdf8">Single-Phase Full-Bridge Inverter (DC Link → Bipolar ±V_DC AC Output)</text>
         <g stroke="#94a3b8" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M88 48 H350" stroke="#ef4444"/><path d="M88 198 H350" stroke="#94a3b8"/>
+          <path d="M88 48 H350" stroke="#ef4444"/><path d="M88 198 H350" stroke="#94a3b8"/><text x="358" y="202" font-size="8.5" font-weight="700" fill="#94a3b8" stroke="none">GND (−)</text>
           <path d="M88 48 V116 M74 116 H102 M80 126 H96 M88 126 V198" stroke="#38bdf8"/>
           <path d="M150 48 V70 M150 108 V140 M150 178 V198 M296 48 V70 M296 108 V140 M296 178 V198"/>
           <rect x="130" y="70" width="40" height="38" rx="4" fill="#1e293b" stroke="#34d399"/><rect x="130" y="140" width="40" height="38" rx="4" fill="#1e293b" stroke="#fbbf24"/>
@@ -3736,15 +3774,15 @@
       model_id:'m3d_lc_oscillator', br:'EC', sid:'ec206', uid:'u5', ch:'ec206:ch5', tid:'ec206:u5:t1',
       name:'Complete LC Tank Oscillator — Colpitts / Hartley (3D)', code:'OSCILLATORS', format:'Parametric WebGL/Canvas3D',
       license:'Built-in Open Educational Model (CC0)', source_url:'https://topic-studio.vercel.app/#3d-lc-oscillator',
-      desc:'Full 3D RF LC Tank Oscillator showing active gain transistor Q₁, RF choke RFC, split capacitive divider (C₁, C₂ — Colpitts) or tapped coil (Hartley), tank inductor L, and 180° regenerative feedback tap.',
+      desc:'Complete 3D CE Colpitts LC Tank Oscillator with voltage-divider bias (R₁, R₂), emitter stabilization (R_E || C_E), active NPN transistor Q₁ (B/C/E), RF choke RFC, DC-blocking caps (C_c, C_b), grounded-midpoint split tank (C₂, C₁), coil L, and output tap (C_out → V_out).',
       supportsExplode:true, supportsCutaway:true,
-      ctrl:{ label:'Loop Gain (A·β)', min:0.4, max:1.8, step:0.1, val:1.1, unit:'×' },
+      ctrl:{ label:'Loop Gain (A·β)', min:0.4, max:1.8, step:0.1, val:1.0, unit:'×' },
       parts:[
-        { id:'q1', n:1, name:'Active Amplifier Q₁ (CE)', pos:[-1.35,0.05,0], fn:'Provides 180° phase inversion and gain to cancel tank losses.', wp:'Requires h_fe ≥ C₁/C₂ (Colpitts) or L₁/L₂ (Hartley).', rel:'Drives the LC tank through collector output.' },
-        { id:'rfc', n:2, name:'RF Choke Inductor (RFC)', pos:[-1.35,0.92,0], fn:'Blocks RF AC from leaking into +V_CC while passing DC bias.', wp:'High reactance X_L = 2πfL at VHF oscillation frequency.', rel:'Connects +V_CC supply rail to Q₁ collector.' },
-        { id:'c1', n:3, name:'Upper Tank Capacitor C₂ (Collector)', pos:[0.26,0.28,0], fn:'Collector side of capacitive divider (DC-isolated via C_c).', wp:'Stores electric energy ½ C₂ V₂²; midpoint below is grounded.', rel:'Bridges tank top (L) down to GND midpoint.' },
-        { id:'c2', n:4, name:'Lower Feedback Cap C₁ (Base Tap)', pos:[0.26,-0.28,0], fn:'Base side giving exact 180° inverted signal (DC-blocked via C_b).', wp:'Midpoint = GND so top (+V) & bottom (−V) swing opposite polarity; h_fe ≥ C₁/C₂.', rel:'Between GND midpoint and bottom feedback rail.' },
-        { id:'ind', n:5, name:'Tank Coil Inductor L', pos:[1.35,0.0,0], fn:'Exchanges magnetic energy with C₂ + C₁ at f₀.', wp:'Resonates at f₀ = 1 / 2π√(L·C_eq) producing a pure VHF sine wave.', rel:'Parallel across C₂ + C₁ (isolated from +V_CC by C_c).' }
+        { id:'q1', n:1, name:'Bias (R₁/R₂/R_E‖C_E) & Q₁ (CE)', pos:[-0.92,0.05,0], fn:'R₁–R₂ set DC base bias; R_E‖C_E stabilize Q-point; Q₁ adds 180° inversion & gain.', wp:'Requires h_fe ≥ C₁/C₂ (Colpitts) or L₁/L₂ (Hartley).', rel:'Complete common-emitter amplifier driving tank via C_c.' },
+        { id:'rfc', n:2, name:'RF Choke Inductor (RFC)', pos:[-0.92,0.88,0], fn:'Blocks RF AC from leaking into +V_CC while passing DC collector bias.', wp:'High reactance X_L = 2πfL at VHF oscillation frequency.', rel:'Connects +V_CC supply rail straight to Q₁ collector.' },
+        { id:'c1', n:3, name:'Upper Tank Cap C₂ (100 pF)', pos:[0.38,0.28,0], fn:'Collector side of capacitive divider (DC-isolated by C_c = 10 nF).', wp:'Stores electric energy ½ C₂ V₂²; midpoint below connects cleanly to GND.', rel:'Bridges tank top (L / C_out) down to GND midpoint.' },
+        { id:'c2', n:4, name:'Lower Feedback Cap C₁ (1 nF)', pos:[0.38,-0.28,0], fn:'Base feedback side giving exact 180° inverted tap (DC-blocked by C_b = 10 nF).', wp:'β = C₂/C₁ = 0.1 ⇒ h_fe ≥ C₁/C₂ = 10; midpoint = GND flips polarity!', rel:'Connects GND midpoint to bottom 180° feedback rail.' },
+        { id:'ind', n:5, name:'Tank Coil L (10 µH) & V_out', pos:[1.15,0.02,0], fn:'Exchanges magnetic energy with C₂ + C₁ at f₀; C_out taps pure sine wave.', wp:'f₀ = 1/2π√(L·C_eq) ≈ 5.28 MHz (C_eq = 90.9 pF).', rel:'Parallel across C₂ + C₁; right tap feeds C_out → V_out.' }
       ]
     },
     {
@@ -3863,6 +3901,7 @@
     const polys = [];
     const lines = [];
     const dots = [];
+    const tags = [];
     const cut = st.cutaway;
     const sel = st.selectedPart;
 
@@ -3933,6 +3972,9 @@
     function addSphere(x, y, z, r, color, partId){
       addDot([x, y, z], Math.max(3.5, (r || 0.1) * 52), color, partId);
     }
+    function addTag(x, y, z, text, color, partId){
+      tags.push({ p:[x,y,z], text:String(text||''), color:color||'#e2e8f0', a: alphaFor(partId, 1) });
+    }
 
     function flush(ctx, proj, wire){
       const items = [];
@@ -3972,8 +4014,28 @@
           ctx.restore();
         }
       }
+    // Draw crisp dark-pill engineering labels when the Labels toggle is ON
+      if (st.labels && tags.length) {
+        ctx.save();
+        ctx.font = '700 9.5px ui-sans-serif, system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        for (const tg of tags) {
+          const q = proj(tg.p[0], tg.p[1], tg.p[2]);
+          const w = ctx.measureText(tg.text).width + 8;
+          ctx.globalAlpha = Math.max(0.42, tg.a);
+          ctx.fillStyle = 'rgba(11,17,32,0.88)';
+          ctx.strokeStyle = tg.color;
+          ctx.lineWidth = 0.9;
+          ctx.fillRect(q[0] - w * 0.5, q[1] - 7, w, 14);
+          ctx.strokeRect(q[0] - w * 0.5, q[1] - 7, w, 14);
+          ctx.fillStyle = tg.color;
+          ctx.fillText(tg.text, q[0], q[1] + 0.5);
+        }
+        ctx.restore();
+      }
     }
-    return { addBox, addCyl, addLine, addDot, addSphere, flush };
+    return { addBox, addCyl, addLine, addDot, addSphere, addTag, flush };
   }
 
   function wrapPos(v, len){
@@ -4951,167 +5013,317 @@
     }
     if (mid === 'm3d_bridge_rect') {
       const m = Math.round(v);
-      sc.addBox(0, -0.15, 0, 3.1, 0.12, 1.7, '#15803d', 'load');
-      const on12 = m===0 || m===2, on34 = m===1 || m===2;
-      sc.addCyl(-0.95, 0.16,  0.42, 0.14, 0.6, 'x', 8, on12?'#22c55e':'#475569', 'd12');
-      sc.addCyl(-0.40, 0.16,  0.42, 0.14, 0.6, 'x', 8, on12?'#22c55e':'#475569', 'd12');
-      sc.addCyl(-0.95, 0.16, -0.42, 0.14, 0.6, 'x', 8, on34?'#38bdf8':'#475569', 'd34');
-      sc.addCyl(-0.40, 0.16, -0.42, 0.14, 0.6, 'x', 8, on34?'#38bdf8':'#475569', 'd34');
-      sc.addCyl(0.45, 0.38+ex*0.3, 0, 0.32, 0.85, 'y', 14, m===2?'#2563eb':'#64748b', 'cap');
-      sc.addBox(1.18, 0.15, 0, 0.34, 0.32, 0.9, '#f59e0b', 'load');
-      return m===0 ? '+ve Half-Cycle · D₁ & D₂ Conducting · f_out = 2·f_in' : (m===1 ? '−ve Half-Cycle · D₃ & D₄ Conducting · Unidirectional I' : 'Filtered DC · Low Ripple V_r ≈ I_dc/(2·f·C)');
+      const on12 = m === 0 || m === 2, on34 = m === 1 || m === 2;
+      const p = (t * 0.9) % 1;
+      // Base PCB & GND/minus rail
+      sc.addBox(0, -0.92 - ex * 0.25, 0, 4.4, 0.12, 0.72, '#1e3a8a', 'load');
+      // AC Secondary Source (left)
+      sc.addCyl(-1.92, 0.12, 0, 0.26, 0.22, 'z', 14, '#38bdf8', 'd12');
+      sc.addLine([-1.92, 0.38, 0], [-1.92, 0.56, 0], '#38bdf8', 2.4, 'd12');
+      sc.addLine([-1.92, 0.56, 0], [-1.18, 0.56, 0], '#38bdf8', 2.4, 'd12');
+      sc.addLine([-1.92, -0.14, 0], [-1.92, -0.32, 0], '#94a3b8', 2.4, 'd34');
+      sc.addLine([-1.92, -0.32, 0], [-1.18, -0.32, 0], '#94a3b8', 2.4, 'd34');
+      // Diamond Bridge Copper Frame + 4 Conducting Diodes D1-D4
+      sc.addLine([-1.18, 0.56, 0], [-0.55, 0.88, 0], on12 ? '#22c55e' : '#64748b', 2.6, 'd12');
+      sc.addLine([-1.18, 0.56, 0], [-0.55, -0.08, 0], on34 ? '#38bdf8' : '#64748b', 2.6, 'd34');
+      sc.addLine([-0.55, 0.88, 0], [0.08, 0.56, 0], on12 ? '#22c55e' : '#64748b', 2.6, 'd12');
+      sc.addLine([-0.55, -0.08, 0], [0.08, 0.56, 0], on34 ? '#38bdf8' : '#64748b', 2.6, 'd34');
+      // Diode cylinders D1 (top-L), D2 (bot-R), D3 (top-R), D4 (bot-L)
+      sc.addCyl(-0.88, 0.72, 0, 0.11, 0.34, 'x', 10, on12 ? '#22c55e' : '#475569', 'd12');
+      sc.addCyl(-0.88, 0.24, 0, 0.11, 0.34, 'x', 10, on34 ? '#38bdf8' : '#475569', 'd34');
+      sc.addCyl(-0.24, 0.72, 0, 0.11, 0.34, 'x', 10, on34 ? '#38bdf8' : '#475569', 'd34');
+      sc.addCyl(-0.24, 0.24, 0, 0.11, 0.34, 'x', 10, on12 ? '#22c55e' : '#475569', 'd12');
+      // +DC Output Rail & −/GND Return Rail
+      sc.addLine([0.08, 0.56, 0], [1.75, 0.56, 0], '#34d399', 3.0, 'load');
+      sc.addLine([-0.55, -0.08, 0], [-0.55, -0.86 - ex * 0.25, 0], '#94a3b8', 2.6, 'load');
+      // Filter Capacitor C (vertical to GND)
+      sc.addLine([0.78, 0.56, 0], [0.78, 0.28, 0], '#94a3b8', 2.4, 'cap');
+      sc.addCyl(0.78, -0.18 + ex * 0.12, 0, 0.24, 0.72, 'y', 14, m === 2 ? '#0284c7' : '#64748b', 'cap');
+      sc.addLine([0.78, -0.54, 0], [0.78, -0.86 - ex * 0.25, 0], '#60a5fa', 2.4, 'cap');
+      // Load Resistor R_L (vertical +DC -> GND)
+      sc.addLine([1.52, 0.56, 0], [1.52, 0.26, 0], '#fbbf24', 2.6, 'load');
+      sc.addCyl(1.52, -0.14, 0, 0.17, 0.68, 'y', 12, '#d6b27c', 'load');
+      sc.addLine([1.52, -0.48, 0], [1.52, -0.86 - ex * 0.25, 0], '#94a3b8', 2.6, 'load');
+      // Animated unidirectional current dot in R_L & +DC rail
+      sc.addSphere(0.08 + p * 1.44, 0.56, 0, 0.085, m === 1 ? '#38bdf8' : '#34d399', 'load');
+      sc.addSphere(1.52, 0.45 - p * 1.15, 0, 0.08, '#fbbf24', 'load');
+      // Engineering Labels
+      sc.addTag(-1.92, -0.52, 0, 'AC ~', '#38bdf8', 'd12');
+      sc.addTag(-0.92, 0.96, 0, 'D₁', on12 ? '#34d399' : '#94a3b8', 'd12');
+      sc.addTag(-0.20, 0.96, 0, 'D₃', on34 ? '#38bdf8' : '#94a3b8', 'd34');
+      sc.addTag(-0.92, 0.0, 0, 'D₄', on34 ? '#38bdf8' : '#94a3b8', 'd34');
+      sc.addTag(-0.20, 0.0, 0, 'D₂', on12 ? '#34d399' : '#94a3b8', 'd12');
+      sc.addTag(0.78, -0.58, 0, 'C', '#38bdf8', 'cap');
+      sc.addTag(1.52, 0.78, 0, '+DC', '#34d399', 'load');
+      sc.addTag(1.86, -0.14, 0, 'R_L', '#fbbf24', 'load');
+      sc.addTag(0.0, -1.08 - ex * 0.25, 0, 'GND (−)', '#94a3b8', 'load');
+      return m === 0 ? '+ve Half-Cycle · D₁ & D₂ ON · f_out = 2·f_in' : (m === 1 ? '−ve Half-Cycle · D₃ & D₄ ON · Unidirectional I in R_L' : 'Filtered DC · Low Ripple V_r ≈ I_dc / (2·f·C)');
     }
     if (mid === 'm3d_logic_gate') {
       const m = Math.round(v);
-      sc.addBox(0, 0.1, 0, 1.8, 0.95, 0.95, '#1e293b', 'core');
-      sc.addCyl(-1.25, 0.25, 0, 0.08, 0.7, 'x', 8, m===1?'#22c55e':'#94a3b8', 'din');
-      sc.addCyl(-1.25,-0.25, 0, 0.08, 0.7, 'x', 8, '#f59e0b', 'clk');
-      sc.addCyl( 1.25, 0.25, 0, 0.08, 0.7, 'x', 8, m===1?'#38bdf8':'#64748b', 'qout');
-      sc.addSphere(1.55, 0.25, 0, 0.2, m===1?'#22d3ee':'#334155', 'qout');
-      return m===0 ? 'HOLD Mode · Clock LOW · Stored Bit Latched Safely' : (m===1 ? 'CAPTURE D=1 · ↑CLK · Q = 1 (LED ON)' : 'CAPTURE D=0 · ↑CLK · Q = 0 (LED OFF)');
+      sc.addBox(0, 0.1, 0, 1.85, 1.05, 0.92, '#334155', 'core');
+      // V_DD top & GND bottom power pins
+      sc.addCyl(0.0, 0.80, 0, 0.06, 0.38, 'y', 8, '#f87171', 'core');
+      sc.addCyl(0.0, -0.60, 0, 0.06, 0.38, 'y', 8, '#94a3b8', 'core');
+      sc.addCyl(-1.28, 0.32, 0, 0.075, 0.72, 'x', 8, m === 1 ? '#22c55e' : '#94a3b8', 'din');
+      sc.addCyl(-1.28, -0.22, 0, 0.075, 0.72, 'x', 8, '#f59e0b', 'clk');
+      sc.addCyl(1.28, 0.32, 0, 0.075, 0.72, 'x', 8, m === 1 ? '#38bdf8' : '#64748b', 'qout');
+      sc.addSphere(1.66, 0.32, 0, 0.18, m === 1 ? '#22d3ee' : '#334155', 'qout');
+      sc.addCyl(1.28, -0.22, 0, 0.075, 0.72, 'x', 8, m === 1 ? '#64748b' : '#f472b6', 'qout');
+      sc.addSphere(1.66, -0.22, 0, 0.16, m === 1 ? '#334155' : '#f472b6', 'qout');
+      sc.addTag(0.0, 1.12, 0, 'V_DD (+5V)', '#f87171', 'core');
+      sc.addTag(0.0, -0.92, 0, 'GND', '#94a3b8', 'core');
+      sc.addTag(-1.68, 0.32, 0, 'D', m === 1 ? '#34d399' : '#cbd5e1', 'din');
+      sc.addTag(-1.72, -0.22, 0, '↑CLK', '#fbbf24', 'clk');
+      sc.addTag(1.94, 0.32, 0, 'Q', '#38bdf8', 'qout');
+      sc.addTag(1.94, -0.22, 0, 'Q̄', '#f472b6', 'qout');
+      sc.addTag(0.0, 0.12, 0.52, 'D-FF', '#e2e8f0', 'core');
+      return m === 0 ? 'HOLD Mode · Clock LOW · Stored Bit Latched Safely' : (m === 1 ? 'CAPTURE D=1 · ↑CLK · Q = 1, Q̄ = 0' : 'CAPTURE D=0 · ↑CLK · Q = 0, Q̄ = 1');
     }
     if (mid === 'm3d_rc_filter') {
       const ratio = Math.max(0.1, Number(v) || 1);
       const gain = 1 / Math.sqrt(1 + ratio * ratio);
       const db = 20 * Math.log10(gain);
       const ph = -Math.atan(ratio) * 180 / Math.PI;
-      // Base GND bus + PCB strip
-      sc.addBox(0, -0.88 - ex * 0.35, 0, 4.3, 0.14, 0.65, '#1e3a8a', 'gnd');
-      sc.addLine([-2.0, 0.55 + ex * 0.25, 0], [-1.15, 0.55 + ex * 0.25, 0], '#f87171', 4, 'vin');
-      sc.addCyl(-1.92, 0.55 + ex * 0.25, 0, 0.13, 0.32, 'y', 10, '#ef4444', 'vin');
+      const gndY = -0.88 - ex * 0.35;
+      // Base GND bus
+      sc.addBox(0, gndY, 0, 4.3, 0.14, 0.65, '#1e3a8a', 'gnd');
+      // Grounded AC Source V_in (left — NO floating terminal!)
+      sc.addCyl(-1.82, -0.14, 0, 0.28, 0.20, 'z', 14, '#ef4444', 'vin');
+      sc.addLine([-1.82, 0.14, 0], [-1.82, 0.55 + ex * 0.25, 0], '#f87171', 3.2, 'vin');
+      sc.addLine([-1.82, -0.42, 0], [-1.82, gndY + 0.06, 0], '#94a3b8', 2.8, 'gnd');
+      sc.addLine([-1.82, 0.55 + ex * 0.25, 0], [-1.15, 0.55 + ex * 0.25, 0], '#f87171', 3.5, 'vin');
       // Axial Resistor R with color bands
       sc.addCyl(-0.62, 0.55 + ex * 0.25, 0, 0.24, 1.05, 'x', 12, '#d6b27c', 'res');
       sc.addCyl(-0.88, 0.55 + ex * 0.25, 0, 0.246, 0.10, 'x', 12, '#92400e', 'res');
       sc.addCyl(-0.66, 0.55 + ex * 0.25, 0, 0.246, 0.10, 'x', 12, '#0f172a', 'res');
       sc.addCyl(-0.44, 0.55 + ex * 0.25, 0, 0.246, 0.10, 'x', 12, '#dc2626', 'res');
-      // V_out wire & gold tap turret
-      sc.addLine([-0.08, 0.55 + ex * 0.25, 0], [1.65, 0.55 + ex * 0.25, 0], '#34d399', 4, 'vout');
-      sc.addSphere(0.45, 0.55 + ex * 0.25, 0, 0.15, '#fbbf24', 'vout');
+      // V_out wire & gold tap turret + terminal
+      sc.addLine([-0.08, 0.55 + ex * 0.25, 0], [1.65, 0.55 + ex * 0.25, 0], '#34d399', 3.6, 'vout');
+      sc.addSphere(0.45, 0.55 + ex * 0.25, 0, 0.14, '#fbbf24', 'vout');
       sc.addCyl(1.68, 0.55 + ex * 0.25, 0, 0.12, 0.28, 'y', 10, '#34d399', 'vout');
       // Shunt Capacitor C (plates + cyan dielectric slab)
       sc.addLine([0.45, 0.55 + ex * 0.25, 0], [0.45, 0.18, 0], '#94a3b8', 3, 'cap');
       sc.addBox(0.45, 0.12, 0, 0.72, 0.08, 0.72, '#cbd5e1', 'cap');
       sc.addBox(0.45, -0.14, 0, 0.66, 0.34, 0.66, st.cutaway ? '#38bdf8' : '#0284c7', 'cap');
       sc.addBox(0.45, -0.38, 0, 0.72, 0.08, 0.72, '#94a3b8', 'cap');
-      sc.addLine([0.45, -0.42, 0], [0.45, -0.82 - ex * 0.35, 0], '#60a5fa', 3, 'gnd');
-      // Animated pulses: emerald flow toward V_out (strong at low f), cyan shunt down C→GND (strong at high f)
+      sc.addLine([0.45, -0.42, 0], [0.45, gndY + 0.06, 0], '#60a5fa', 3, 'gnd');
       const p = (t * 0.85) % 1;
       sc.addSphere(-1.8 + p * 2.25, 0.55 + ex * 0.25, 0, 0.085, '#fbbf24', 'vin');
       sc.addSphere(0.45 + p * 1.18, 0.55 + ex * 0.25, 0, 0.06 + 0.06 * gain, '#34d399', 'vout');
       if (ratio >= 0.6) sc.addSphere(0.45, 0.50 - p * 1.25, 0, 0.06 + 0.05 * Math.min(1, ratio / 3), '#38bdf8', 'cap');
+      // Engineering Labels
+      sc.addTag(-1.82, 0.82 + ex * 0.25, 0, 'V_in ~', '#f87171', 'vin');
+      sc.addTag(-0.62, 0.94 + ex * 0.25, 0, 'R', '#fbbf24', 'res');
+      sc.addTag(1.68, 0.84 + ex * 0.25, 0, 'V_out', '#34d399', 'vout');
+      sc.addTag(1.06, -0.14, 0, 'C', '#38bdf8', 'cap');
+      sc.addTag(0.0, gndY - 0.20, 0, 'GND (0 V)', '#94a3b8', 'gnd');
       return `f/f_c = ${ratio.toFixed(1)}× · |H| = ${gain.toFixed(3)} (${db.toFixed(1)} dB) · Phase = ${ph.toFixed(0)}°`;
     }
     if (mid === 'm3d_lc_oscillator') {
       const ab = Math.max(0.4, Number(v) || 1.0);
       const amp = Math.min(1.0, ab >= 1 ? 0.65 + (ab - 1) * 0.35 : ab * 0.4);
       const osc = Math.sin(t * 3.8);
-      const topY = 0.48 + ex * 0.14;
-      const botY = -0.52 - ex * 0.14;
-      const gndY = -0.92 - ex * 0.28;
-      // +V_CC supply rail (stops cleanly at RFC — NO short into tank!) & GND bus bar
-      sc.addLine([-2.0, 1.12 + ex * 0.24, 0], [-0.95, 1.12 + ex * 0.24, 0], '#f87171', 3.5, 'rfc');
-      sc.addBox(0.0, gndY, 0, 4.1, 0.12, 0.55, '#1e3a8a', 'c2');
-      // RFC Choke with continuous vertical core lead connecting +V_CC flush down to Q1 collector
-      sc.addLine([-1.35, 1.12 + ex * 0.24, 0], [-1.35, topY, 0], '#7dd3fc', 2.4, 'rfc');
-      for (let i = 0; i < 4; i++) sc.addCyl(-1.35, 0.96 - i * 0.12 + ex * 0.20, 0, 0.19, 0.075, 'y', 12, '#38bdf8', 'rfc');
-      // Q1 solid metallic TO-18 package + collector & emitter leads tied flush to GND
-      sc.addCyl(-1.35, 0.04, 0, 0.32, 0.38, 'y', 16, '#475569', 'q1');
-      sc.addLine([-1.35, 0.23, 0], [-1.35, topY, 0], '#34d399', 3, 'q1');
-      sc.addLine([-1.35, -0.15, 0], [-1.35, gndY + 0.06, 0], '#cbd5e1', 3, 'q1');
+      const topY = 0.52 + ex * 0.12;
+      const botY = -0.50 - ex * 0.12;
+      const gndY = -0.94 - ex * 0.26;
+      // Full +V_CC supply rail (spans R1 to RFC ONLY — isolated from LC tank!) & GND bus bar
+      sc.addLine([-2.22, 1.12 + ex * 0.22, 0], [-0.74, 1.12 + ex * 0.22, 0], '#f87171', 3.4, 'rfc');
+      sc.addBox(0.0, gndY, 0, 4.75, 0.12, 0.58, '#1e3a8a', 'c2');
+      // Voltage-Divider Bias Network R1 (upper) & R2 (lower) -> Q1 Base
+      sc.addLine([-1.96, 1.12 + ex * 0.22, 0], [-1.96, gndY + 0.06, 0], '#cbd5e1', 2.2, 'q1');
+      sc.addCyl(-1.96, 0.62 + ex * 0.14, 0, 0.13, 0.46, 'y', 10, '#d6b27c', 'q1'); // R1
+      sc.addCyl(-1.96, -0.34 - ex * 0.10, 0, 0.13, 0.46, 'y', 10, '#d6b27c', 'q1'); // R2
+      sc.addSphere(-1.96, 0.06, 0, 0.075, '#e2e8f0', 'q1');
+      sc.addLine([-1.96, 0.06, 0], [-1.20, 0.06, 0], '#e2e8f0', 2.4, 'q1'); // Base bias line
+      // RFC Choke with continuous vertical core lead connecting +V_CC flush down to Q1 Collector
+      sc.addLine([-0.92, 1.12 + ex * 0.22, 0], [-0.92, topY, 0], '#7dd3fc', 2.4, 'rfc');
+      for (let i = 0; i < 4; i++) sc.addCyl(-0.92, 0.96 - i * 0.11 + ex * 0.18, 0, 0.17, 0.065, 'y', 12, '#38bdf8', 'rfc');
+      // Q1 solid metallic TO-18 package + Collector (C) + Emitter (E) w/ R_E || C_E stabilization!
+      sc.addCyl(-0.92, 0.06, 0, 0.30, 0.36, 'y', 16, '#475569', 'q1');
+      sc.addLine([-0.92, 0.24, 0], [-0.92, topY, 0], '#34d399', 2.8, 'q1');
+      // Emitter resistor R_E + parallel bypass cap C_E -> GND bus
+      sc.addLine([-0.92, -0.12, 0], [-0.92, gndY + 0.06, 0], '#cbd5e1', 2.4, 'q1');
+      sc.addCyl(-0.92, -0.44, 0, 0.11, 0.32, 'y', 10, '#d6b27c', 'q1'); // R_E
+      sc.addLine([-0.92, -0.22, 0], [-0.58, -0.22, 0], '#94a3b8', 2.0, 'q1');
+      sc.addLine([-0.58, -0.22, 0], [-0.58, gndY + 0.06, 0], '#94a3b8', 2.0, 'q1');
+      sc.addBox(-0.58, -0.44, 0, 0.22, 0.06, 0.22, '#cbd5e1', 'q1');
+      sc.addBox(-0.58, -0.52, 0, 0.20, 0.08, 0.20, '#38bdf8', 'q1'); // C_E
       // Collector-to-Tank top rail WITH DC-blocking coupling capacitor C_c
-      sc.addLine([-1.35, topY, 0], [-0.62, topY, 0], '#34d399', 3, 'q1');
-      sc.addBox(-0.56, topY, 0, 0.06, 0.34, 0.34, '#cbd5e1', 'q1');
-      sc.addBox(-0.48, topY, 0, 0.08, 0.28, 0.28, '#38bdf8', 'q1');
-      sc.addBox(-0.40, topY, 0, 0.06, 0.34, 0.34, '#cbd5e1', 'q1');
-      sc.addLine([-0.37, topY, 0], [1.35, topY, 0], '#34d399', 3, 'c1');
-      // Split Tank Capacitors C2 (upper, collector) & C1 (lower, base feedback) — connected end-to-end!
-      sc.addLine([0.26, topY, 0], [0.26, 0.36 + ex * 0.08, 0], '#94a3b8', 2.4, 'c1');
-      sc.addBox(0.26, 0.33 + ex * 0.08, 0, 0.56, 0.06, 0.48, '#cbd5e1', 'c1');
-      sc.addBox(0.26, 0.22 + ex * 0.08, 0, 0.50, 0.14, 0.44, osc > 0 ? '#38bdf8' : '#0284c7', 'c1');
-      sc.addBox(0.26, 0.11 + ex * 0.08, 0, 0.56, 0.06, 0.48, '#cbd5e1', 'c1');
-      sc.addLine([0.26, 0.08 + ex * 0.08, 0], [0.26, -0.08 - ex * 0.08, 0], '#e2e8f0', 2.6, 'c2');
-      // Grounded midpoint node between C2 and C1 (gives true 180° phase flip!)
-      sc.addSphere(0.26, 0.0, 0, 0.10, '#e2e8f0', 'c2');
-      sc.addLine([0.26, 0.0, 0], [0.26, 0.0, -0.36], '#94a3b8', 2.4, 'c2');
-      sc.addLine([0.26, 0.0, -0.36], [0.26, gndY + 0.06, -0.36], '#94a3b8', 2.4, 'c2');
-      sc.addLine([0.26, gndY + 0.06, -0.36], [0.26, gndY + 0.06, 0], '#94a3b8', 2.4, 'c2');
-      sc.addBox(0.26, -0.11 - ex * 0.08, 0, 0.56, 0.06, 0.48, '#cbd5e1', 'c2');
-      sc.addBox(0.26, -0.22 - ex * 0.08, 0, 0.50, 0.14, 0.44, osc < 0 ? '#38bdf8' : '#0284c7', 'c2');
-      sc.addBox(0.26, -0.33 - ex * 0.08, 0, 0.56, 0.06, 0.48, '#cbd5e1', 'c2');
-      sc.addLine([0.26, -0.36 - ex * 0.08, 0], [0.26, botY, 0], '#34d399', 2.4, 'c2');
-      // Tank Inductor L (5 coils on continuous vertical copper core) wired flush top & bottom
-      sc.addLine([1.35, topY, 0], [1.35, botY, 0], '#fbbf24', 3.0, 'ind');
-      for (let i = 0; i < 5; i++) sc.addCyl(1.35, 0.28 - i * 0.15, 0, 0.25, 0.085, 'y', 14, Math.abs(osc) < 0.55 ? '#fbbf24' : '#d97706', 'ind');
-      // 180° inverted feedback return wire along bottom rail (L + C1 -> C_b -> Q1 Base)
-      sc.addLine([1.35, botY, 0], [-0.96, botY, 0], '#34d399', 2.6, 'c2');
-      sc.addLine([-0.96, botY, 0], [-0.96, 0.04, 0], '#34d399', 2.6, 'c2');
-      // Base DC-blocking cap C_b
-      sc.addBox(-0.96, -0.20, 0, 0.28, 0.06, 0.28, '#cbd5e1', 'c2');
-      sc.addBox(-0.96, -0.28, 0, 0.24, 0.07, 0.24, '#38bdf8', 'c2');
-      sc.addLine([-0.96, 0.04, 0], [-1.05, 0.04, 0], '#34d399', 2.6, 'c2');
+      sc.addLine([-0.92, topY, 0], [-0.26, topY, 0], '#34d399', 2.8, 'q1');
+      sc.addBox(-0.22, topY, 0, 0.055, 0.30, 0.30, '#cbd5e1', 'q1');
+      sc.addBox(-0.14, topY, 0, 0.075, 0.24, 0.24, '#38bdf8', 'q1');
+      sc.addBox(-0.06, topY, 0, 0.055, 0.30, 0.30, '#cbd5e1', 'q1');
+      sc.addLine([-0.03, topY, 0], [1.15, topY, 0], '#34d399', 2.8, 'c1');
+      // Split Tank Capacitors C2 (upper, 100 pF) & C1 (lower, 1 nF) — end-to-end with SIDE-routed Midpoint GND!
+      sc.addLine([0.38, topY, 0], [0.38, 0.38 + ex * 0.06, 0], '#94a3b8', 2.2, 'c1');
+      sc.addBox(0.38, 0.35 + ex * 0.06, 0, 0.46, 0.055, 0.40, '#cbd5e1', 'c1');
+      sc.addBox(0.38, 0.24 + ex * 0.06, 0, 0.42, 0.13, 0.36, osc > 0 ? '#38bdf8' : '#0284c7', 'c1');
+      sc.addBox(0.38, 0.13 + ex * 0.06, 0, 0.46, 0.055, 0.40, '#cbd5e1', 'c1');
+      sc.addLine([0.38, 0.10 + ex * 0.06, 0], [0.38, -0.10 - ex * 0.06, 0], '#e2e8f0', 2.4, 'c2');
+      // Side-routed GND midpoint (routes cleanly RIGHT to x=0.76 — ZERO overlap over C1 front plate!)
+      sc.addSphere(0.38, 0.0, 0, 0.085, '#e2e8f0', 'c2');
+      sc.addLine([0.38, 0.0, 0], [0.76, 0.0, 0], '#cbd5e1', 2.2, 'c2');
+      sc.addLine([0.76, 0.0, 0], [0.76, gndY + 0.06, 0], '#cbd5e1', 2.2, 'c2');
+      sc.addBox(0.38, -0.13 - ex * 0.06, 0, 0.46, 0.055, 0.40, '#cbd5e1', 'c2');
+      sc.addBox(0.38, -0.24 - ex * 0.06, 0, 0.42, 0.13, 0.36, osc < 0 ? '#38bdf8' : '#0284c7', 'c2');
+      sc.addBox(0.38, -0.35 - ex * 0.06, 0, 0.46, 0.055, 0.40, '#cbd5e1', 'c2');
+      sc.addLine([0.38, -0.38 - ex * 0.06, 0], [0.38, botY, 0], '#34d399', 2.2, 'c2');
+      // Tank Inductor L (5 coils on continuous copper core)
+      sc.addLine([1.15, topY, 0], [1.15, botY, 0], '#fbbf24', 2.8, 'ind');
+      for (let i = 0; i < 5; i++) sc.addCyl(1.15, 0.30 - i * 0.145, 0, 0.22, 0.075, 'y', 14, Math.abs(osc) < 0.55 ? '#fbbf24' : '#d97706', 'ind');
+      // Output coupling cap C_out -> V_out terminal (right side!)
+      sc.addLine([1.15, topY, 0], [1.62, topY, 0], '#34d399', 2.6, 'ind');
+      sc.addBox(1.66, topY, 0, 0.05, 0.26, 0.26, '#cbd5e1', 'ind');
+      sc.addBox(1.73, topY, 0, 0.07, 0.22, 0.22, '#38bdf8', 'ind');
+      sc.addBox(1.80, topY, 0, 0.05, 0.26, 0.26, '#cbd5e1', 'ind');
+      sc.addLine([1.83, topY, 0], [2.12, topY, 0], '#34d399', 2.6, 'ind');
+      sc.addCyl(2.14, topY, 0, 0.09, 0.22, 'y', 10, '#34d399', 'ind');
+      // 180° inverted feedback return wire (L+C1 -> bottom rail -> C_b -> Q1 Base node)
+      sc.addLine([1.15, botY, 0], [-1.46, botY, 0], '#34d399', 2.4, 'c2');
+      sc.addLine([-1.46, botY, 0], [-1.46, 0.06, 0], '#34d399', 2.4, 'c2');
+      sc.addBox(-1.46, -0.18, 0, 0.24, 0.055, 0.24, '#cbd5e1', 'c2');
+      sc.addBox(-1.46, -0.25, 0, 0.20, 0.07, 0.20, '#38bdf8', 'c2'); // C_b
+      sc.addSphere(-1.46, 0.06, 0, 0.075, '#34d399', 'c2');
       // Animated energy spheres riding directly ON the actual copper wires!
-      sc.addSphere(0.80 + osc * 0.52 * amp, topY, 0, 0.085 + 0.03 * amp, '#38bdf8', 'c1');
-      sc.addSphere(1.35, -0.02 - osc * 0.34 * amp, 0, 0.085 + 0.03 * amp, '#fbbf24', 'ind');
-      sc.addSphere(0.26 - ((t * 0.75) % 1) * 1.20, botY, 0, 0.075, '#34d399', 'c2');
+      sc.addSphere(0.76 + osc * 0.36 * amp, topY, 0, 0.075 + 0.025 * amp, '#38bdf8', 'c1');
+      sc.addSphere(1.15, 0.0 - osc * 0.32 * amp, 0, 0.075 + 0.025 * amp, '#fbbf24', 'ind');
+      sc.addSphere(0.38 - ((t * 0.72) % 1) * 1.80, botY, 0, 0.07, '#34d399', 'c2');
+      // Crisp On-Canvas Engineering Labels (Zero guesswork for students!)
+      sc.addTag(-1.96, 1.30 + ex * 0.22, 0, '+V_CC', '#f87171', 'rfc');
+      sc.addTag(-2.22, 0.62 + ex * 0.14, 0, 'R₁', '#fbbf24', 'q1');
+      sc.addTag(-2.22, -0.34 - ex * 0.10, 0, 'R₂', '#fbbf24', 'q1');
+      sc.addTag(-1.26, 0.22, 0, 'B', '#e2e8f0', 'q1');
+      sc.addTag(-0.74, 0.36, 0, 'C', '#34d399', 'q1');
+      sc.addTag(-0.74, -0.14, 0, 'E', '#cbd5e1', 'q1');
+      sc.addTag(-0.56, -0.72, 0, 'R_E‖C_E', '#cbd5e1', 'q1');
+      sc.addTag(-0.54, 0.90 + ex * 0.18, 0, 'RFC', '#38bdf8', 'rfc');
+      sc.addTag(-0.14, topY + 0.30, 0, 'C_c', '#7dd3fc', 'q1');
+      sc.addTag(-1.68, -0.22, 0, 'C_b', '#7dd3fc', 'c2');
+      sc.addTag(0.38, 0.72 + ex * 0.06, 0, 'C₂', '#38bdf8', 'c1');
+      sc.addTag(0.38, -0.68 - ex * 0.06, 0, 'C₁', '#38bdf8', 'c2');
+      sc.addTag(0.84, -0.66, 0, 'Mid=GND', '#e2e8f0', 'c2');
+      sc.addTag(1.48, 0.0, 0, 'L', '#fbbf24', 'ind');
+      sc.addTag(1.73, topY + 0.28, 0, 'C_out', '#7dd3fc', 'ind');
+      sc.addTag(2.14, topY - 0.28, 0, 'V_out', '#34d399', 'ind');
+      sc.addTag(-0.32, botY - 0.20, 0, '180° FB', '#34d399', 'c2');
+      sc.addTag(0.0, gndY - 0.22, 0, 'GND (0 V)', '#94a3b8', 'c2');
       return `A·β = ${ab.toFixed(1)}× · ${ab < 0.9 ? 'Decaying (Below Barkhausen)' : ab > 1.25 ? 'Overdriven (Clips Rails)' : 'Sustained Pure VHF Sine (Midpoint GND)'}`;
     }
     if (mid === 'm3d_rc_oscillator') {
       const ab = Math.max(0.5, Number(v) || 1.0);
       const p = (t * 0.95) % 1;
-      sc.addBox(0, -0.85 - ex * 0.3, 0, 4.2, 0.12, 0.55, '#1e3a8a', 'vout');
-      // Op-amp triangle block
-      sc.addBox(-1.25, 0.16, 0, 0.92, 0.72, 0.38, '#475569', 'opamp');
-      sc.addLine([-1.25, -0.20, 0], [-1.25, -0.80 - ex * 0.3, 0], '#94a3b8', 2.2, 'opamp');
-      sc.addLine([-0.79, 0.45, 0], [1.5, 0.45, 0], '#34d399', 3, 'rc1');
-      // 3-Stage RC Network modules
-      [[-0.12, 'rc1'], [0.68, 'rc2'], [1.45, 'rc3']].forEach(([x, pid], i) => {
-        sc.addCyl(x, 0.45 + ex * 0.12, 0, 0.15, 0.46, 'x', 10, '#d6b27c', pid);
-        sc.addBox(x, -0.18 - ex * 0.12, 0, 0.36, 0.28, 0.32, '#0284c7', pid);
-        sc.addLine([x, 0.35, 0], [x, -0.05, 0], '#94a3b8', 2, pid);
-        sc.addLine([x, -0.32, 0], [x, -0.80, 0], '#60a5fa', 2, pid);
-        sc.addSphere(x, 0.45 + Math.sin(t * 4 + i * 1.05) * 0.12 * Math.min(1, ab), 0, 0.08, '#38bdf8', pid);
+      const gndY = -0.88 - ex * 0.26;
+      sc.addBox(0, gndY, 0, 4.4, 0.12, 0.56, '#1e3a8a', 'vout');
+      // Op-amp core + ±V_CC supply stubs + GND divider (R_f & R1 setting Av ≥ 3 / 29!)
+      sc.addBox(-1.32, 0.16, 0, 0.88, 0.72, 0.36, '#475569', 'opamp');
+      sc.addLine([-1.32, 0.52, 0], [-1.32, 0.82, 0], '#f87171', 2.2, 'opamp');
+      sc.addLine([-1.32, -0.20, 0], [-1.32, -0.44, 0], '#60a5fa', 2.2, 'opamp');
+      // Gain-setting negative feedback divider R1 (to GND) & R_f (overhead to V_out)
+      sc.addLine([-1.76, -0.02, 0], [-2.02, -0.02, 0], '#fbbf24', 2.2, 'opamp');
+      sc.addLine([-2.02, -0.02, 0], [-2.02, gndY + 0.06, 0], '#fbbf24', 2.2, 'opamp');
+      sc.addCyl(-2.02, -0.44, 0, 0.11, 0.34, 'y', 10, '#d6b27c', 'opamp'); // R1
+      sc.addLine([-1.76, -0.02, 0], [-1.76, 0.96, 0], '#fbbf24', 2.0, 'opamp');
+      sc.addLine([-1.76, 0.96, 0], [-0.42, 0.96, 0], '#fbbf24', 2.0, 'opamp');
+      sc.addCyl(-1.08, 0.96, 0, 0.12, 0.44, 'x', 10, '#d6b27c', 'opamp'); // R_f
+      sc.addLine([-0.42, 0.96, 0], [-0.42, 0.42, 0], '#fbbf24', 2.0, 'opamp');
+      // Output bus through 3-Stage RC Network
+      sc.addLine([-0.88, 0.42, 0], [1.92, 0.42, 0], '#34d399', 2.8, 'rc1');
+      sc.addCyl(1.94, 0.42, 0, 0.09, 0.22, 'y', 10, '#34d399', 'vout');
+      [[-0.08, 'rc1'], [0.68, 'rc2'], [1.44, 'rc3']].forEach(([x, pid], i) => {
+        sc.addCyl(x, 0.42 + ex * 0.10, 0, 0.14, 0.44, 'x', 10, '#d6b27c', pid);
+        sc.addBox(x + 0.18, -0.18 - ex * 0.10, 0, 0.32, 0.26, 0.28, '#0284c7', pid);
+        sc.addLine([x + 0.18, 0.42, 0], [x + 0.18, -0.05, 0], '#94a3b8', 2.0, pid);
+        sc.addLine([x + 0.18, -0.31, 0], [x + 0.18, gndY + 0.06, 0], '#60a5fa', 2.0, pid);
+        sc.addSphere(x, 0.42, 0, 0.075, '#38bdf8', pid);
       });
-      // Positive feedback return rail
-      sc.addLine([1.45, 0.45, 0.35], [-1.7, 0.45, 0.35], '#fbbf24', 2.2, 'rc3');
-      sc.addSphere(-1.2 + p * 2.65, 0.45 + Math.sin(t * 4) * 0.14 * Math.min(1, ab), 0.35, 0.09, ab < 0.9 ? '#64748b' : '#34d399', 'vout');
+      // Solidly wired positive feedback return rail (with BOTH vertical drops connected!)
+      sc.addLine([1.62, 0.42, 0], [1.62, -0.60, 0], '#fbbf24', 2.2, 'rc3');
+      sc.addLine([1.62, -0.60, 0], [-1.76, -0.60, 0], '#fbbf24', 2.2, 'rc3');
+      sc.addLine([-1.76, -0.60, 0], [-1.76, 0.30, 0], '#fbbf24', 2.2, 'rc3');
+      sc.addSphere(1.62 - p * 3.38, -0.60, 0, 0.08, ab < 0.9 ? '#64748b' : '#34d399', 'vout');
+      // Labels
+      sc.addTag(-1.32, 0.98, 0, '+V', '#f87171', 'opamp');
+      sc.addTag(-1.08, 1.18, 0, 'R_f', '#fbbf24', 'opamp');
+      sc.addTag(-2.22, -0.44, 0, 'R₁', '#fbbf24', 'opamp');
+      sc.addTag(-1.32, 0.16, 0.25, 'Op-Amp', '#e2e8f0', 'opamp');
+      sc.addTag(-0.08, 0.72, 0, 'RC₁', '#38bdf8', 'rc1');
+      sc.addTag(0.68, 0.72, 0, 'RC₂', '#38bdf8', 'rc2');
+      sc.addTag(1.44, 0.72, 0, 'RC₃', '#38bdf8', 'rc3');
+      sc.addTag(1.94, 0.68, 0, 'V_out', '#34d399', 'vout');
+      sc.addTag(-0.1, -0.72, 0, '0°/360° FB', '#fbbf24', 'rc3');
+      sc.addTag(0.0, gndY - 0.20, 0, 'GND', '#94a3b8', 'vout');
       return `A·β = ${ab.toFixed(1)}× · ${ab < 0.9 ? 'Decaying' : ab > 1.25 ? 'Clipped (Needs AGC)' : 'Barkhausen Pure Sine (0° / 360°)'}`;
     }
     if (mid === 'm3d_opamp_amp') {
       const m = Math.round(v) % 3;
       const p = (t * 0.9) % 1;
-      sc.addLine([-2.0, 0.0, 0], [-0.35, 0.0, 0], '#60a5fa', 3, 'vin');
-      sc.addCyl(-0.98, 0.0, 0, 0.18, 0.72, 'x', 12, '#d6b27c', 'rin');
-      // Op-amp core block
-      sc.addBox(0.18, 0.0, 0, 0.95, 0.95, 0.46, m === 2 ? '#9a3412' : '#475569', 'opamp');
-      sc.addLine([0.18, -0.47, 0], [0.18, -0.85, 0], '#94a3b8', 2.2, 'opamp');
-      // Feedback overhead loop R_f
-      sc.addLine([-0.38, 0.0, 0], [-0.38, 0.85 + ex * 0.25, 0], '#fbbf24', 2.5, 'rf');
-      sc.addLine([-0.38, 0.85 + ex * 0.25, 0], [1.18, 0.85 + ex * 0.25, 0], '#fbbf24', 2.5, 'rf');
-      sc.addCyl(0.38, 0.85 + ex * 0.25, 0, 0.16, 0.68, 'x', 12, m === 2 ? '#f87171' : '#34d399', 'rf');
-      sc.addLine([1.18, 0.85 + ex * 0.25, 0], [1.18, 0.0, 0], '#fbbf24', 2.5, 'rf');
-      sc.addLine([0.66, 0.0, 0], [1.95, 0.0, 0], '#34d399', 3.2, 'vout');
-      sc.addSphere(-1.8 + p * 1.45, Math.sin(t * 3.2) * 0.16, 0, 0.09, '#60a5fa', 'vin');
-      const outY = m === 0 ? -Math.sin(t * 3.2) * 0.28 : m === 1 ? Math.sin(t * 3.2) * 0.28 : (Math.sin(t * 3.2) >= 0 ? 0.34 : -0.34);
-      sc.addSphere(0.75 + p * 1.15, outY, 0, 0.10, m === 2 ? '#f87171' : '#34d399', 'vout');
+      const gndY = -0.90 - ex * 0.24;
+      sc.addBox(0, gndY, 0, 4.4, 0.12, 0.56, '#1e3a8a', 'opamp');
+      // Inverting (−) input path with R_in
+      sc.addLine([-2.0, 0.22, 0], [-0.30, 0.22, 0], '#60a5fa', 2.8, 'vin');
+      sc.addCyl(-1.12, 0.22, 0, 0.16, 0.68, 'x', 12, '#d6b27c', 'rin');
+      // Non-inverting (+) input tied to GND (was completely missing!)
+      sc.addLine([-0.30, -0.22, 0], [-0.82, -0.22, 0], '#94a3b8', 2.4, 'opamp');
+      sc.addLine([-0.82, -0.22, 0], [-0.82, gndY + 0.06, 0], '#94a3b8', 2.4, 'opamp');
+      // Op-amp core + ±15 V supply pins
+      sc.addBox(0.18, 0.0, 0, 0.96, 0.96, 0.44, m === 2 ? '#9a3412' : '#475569', 'opamp');
+      sc.addLine([0.18, 0.48, 0], [0.18, 0.78, 0], '#f87171', 2.2, 'opamp');
+      sc.addLine([0.18, -0.48, 0], [0.18, -0.78, 0], '#60a5fa', 2.2, 'opamp');
+      // Overhead Feedback Loop R_f
+      sc.addLine([-0.54, 0.22, 0], [-0.54, 0.92 + ex * 0.22, 0], '#fbbf24', 2.4, 'rf');
+      sc.addLine([-0.54, 0.92 + ex * 0.22, 0], [1.14, 0.92 + ex * 0.22, 0], '#fbbf24', 2.4, 'rf');
+      sc.addCyl(0.32, 0.92 + ex * 0.22, 0, 0.15, 0.66, 'x', 12, m === 2 ? '#f87171' : '#34d399', 'rf');
+      sc.addLine([1.14, 0.92 + ex * 0.22, 0], [1.14, 0.0, 0], '#fbbf24', 2.4, 'rf');
+      // Output + Load Resistor R_L -> GND
+      sc.addLine([0.66, 0.0, 0], [1.96, 0.0, 0], '#34d399', 3.0, 'vout');
+      sc.addLine([1.56, 0.0, 0], [1.56, gndY + 0.06, 0], '#94a3b8', 2.2, 'vout');
+      sc.addCyl(1.56, -0.44, 0, 0.13, 0.42, 'y', 10, '#d6b27c', 'vout');
+      sc.addCyl(1.98, 0.0, 0, 0.10, 0.22, 'y', 10, '#34d399', 'vout');
+      sc.addSphere(-1.88 + p * 1.32, 0.22, 0, 0.085, '#60a5fa', 'vin');
+      sc.addSphere(0.75 + p * 1.15, 0.0, 0, 0.09, m === 2 ? '#f87171' : '#34d399', 'vout');
+      // Labels
+      sc.addTag(-1.98, 0.46, 0, 'V_in', '#60a5fa', 'vin');
+      sc.addTag(-1.12, 0.54, 0, 'R_in', '#fbbf24', 'rin');
+      sc.addTag(-0.14, 0.22, 0.26, '−', '#f87171', 'opamp');
+      sc.addTag(-0.14, -0.22, 0.26, '+', '#34d399', 'opamp');
+      sc.addTag(0.28, 0.0, 0.26, '741', '#e2e8f0', 'opamp');
+      sc.addTag(0.56, 0.64, 0, '+15V', '#f87171', 'opamp');
+      sc.addTag(0.58, -0.68, 0, '−15V', '#60a5fa', 'opamp');
+      sc.addTag(0.32, 1.20 + ex * 0.22, 0, 'R_f', '#34d399', 'rf');
+      sc.addTag(1.86, -0.44, 0, 'R_L', '#fbbf24', 'vout');
+      sc.addTag(1.98, 0.28, 0, 'V_out', '#34d399', 'vout');
+      sc.addTag(0.0, gndY - 0.20, 0, 'GND', '#94a3b8', 'opamp');
       return m === 0 ? 'Inverting · A_v = −R_f/R_in · 180° Phase Flip' : m === 1 ? 'Non-Inverting · A_v = 1 + R_f/R_in · High Z_in' : 'Schmitt / Comparator · ±V_sat Hysteresis Snap';
     }
     if (mid === 'm3d_rlc_series') {
       const r = Math.max(0.3, Number(v) || 1.0);
       const q = 1 / (1 + Math.pow((r - 1 / r) * 2.2, 2));
-      const p = (t * (0.45 + q * 0.9)) % 1;
-      sc.addBox(0, -0.82 - ex * 0.3, 0, 4.1, 0.12, 0.55, '#1e3a8a', 'loop');
+      const lp = (t * (0.35 + q * 0.55)) % 1;
+      const gndY = -0.82 - ex * 0.3;
+      sc.addBox(0, gndY, 0, 4.1, 0.12, 0.55, '#1e3a8a', 'loop');
       sc.addCyl(-1.72, -0.08, 0, 0.32, 0.24, 'z', 14, '#f87171', 'src');
       sc.addLine([-1.72, 0.24, 0], [-1.72, 0.58, 0], '#f87171', 3, 'src');
-      sc.addLine([-1.72, -0.40, 0], [-1.72, -0.78 - ex * 0.3, 0], '#60a5fa', 3, 'src');
+      sc.addLine([-1.72, -0.40, 0], [-1.72, gndY + 0.06, 0], '#60a5fa', 3, 'src');
       sc.addLine([-1.72, 0.58, 0], [1.65, 0.58, 0], '#e2e8f0', 2.5, 'loop');
-      // R, L, C in series
       sc.addCyl(-0.78, 0.58 + ex * 0.15, 0, 0.20, 0.68, 'x', 12, '#d6b27c', 'res');
       for (let i = 0; i < 4; i++) sc.addCyl(0.08 + i * 0.17, 0.58 + ex * 0.15, 0, 0.22, 0.09, 'x', 12, '#fbbf24', 'ind');
       sc.addBox(1.22, 0.58 + ex * 0.15, 0, 0.07, 0.52, 0.52, '#cbd5e1', 'cap');
       sc.addBox(1.36, 0.58 + ex * 0.15, 0, 0.16, 0.46, 0.46, '#38bdf8', 'cap');
       sc.addBox(1.50, 0.58 + ex * 0.15, 0, 0.07, 0.52, 0.52, '#cbd5e1', 'cap');
-      sc.addLine([1.65, 0.58, 0], [1.65, -0.78, 0], '#60a5fa', 3, 'loop');
-      sc.addSphere(-1.65 + p * 3.25, 0.58, 0, 0.06 + 0.07 * q, q > 0.85 ? '#34d399' : '#38bdf8', 'loop');
+      sc.addLine([1.65, 0.58, 0], [1.65, gndY + 0.06, 0], '#60a5fa', 3, 'loop');
+      // Animated current dot traces ALL 4 sides of the closed series loop!
+      let cx, cy;
+      if (lp < 0.45) { cx = -1.72 + (lp / 0.45) * 3.37; cy = 0.58; }
+      else if (lp < 0.62) { cx = 1.65; cy = 0.58 - ((lp - 0.45) / 0.17) * (0.58 - gndY); }
+      else if (lp < 0.88) { cx = 1.65 - ((lp - 0.62) / 0.26) * 3.37; cy = gndY + 0.06; }
+      else { cx = -1.72; cy = gndY + ((lp - 0.88) / 0.12) * (0.58 - gndY); }
+      sc.addSphere(cx, cy, 0, 0.06 + 0.06 * q, q > 0.85 ? '#34d399' : '#38bdf8', 'loop');
+      sc.addTag(-1.72, -0.08, 0.26, 'V_s ~', '#f87171', 'src');
+      sc.addTag(-0.78, 0.96 + ex * 0.15, 0, 'R', '#fbbf24', 'res');
+      sc.addTag(0.34, 0.96 + ex * 0.15, 0, 'L', '#fbbf24', 'ind');
+      sc.addTag(1.36, 0.98 + ex * 0.15, 0, 'C', '#38bdf8', 'cap');
+      sc.addTag(0.0, gndY - 0.20, 0, 'Return / GND (Same I)', '#94a3b8', 'loop');
       return `f/f₀ = ${r.toFixed(1)}× · ${r < 0.9 ? 'Capacitive (I leads V)' : r > 1.1 ? 'Inductive (I lags V)' : 'RESONANCE! Z = R · Peak I'}`;
     }
     if (mid === 'm3d_voltage_reg') {
@@ -5120,19 +5332,36 @@
       const vout = regOk ? 5.0 : Math.max(3.5, vin - 1.7);
       const heat = Math.min(1, Math.max(0, (vin - 6) / 9));
       const p = (t * 0.9) % 1;
-      sc.addBox(0, -0.82 - ex * 0.3, 0, 4.1, 0.12, 0.55, '#1e3a8a', 'reg');
-      sc.addLine([-1.9, 0.25, 0], [-0.45, 0.25, 0], '#f87171', 3.5, 'vin');
-      sc.addLine([-1.05, 0.25, 0], [-1.05, -0.78 - ex * 0.3, 0], '#94a3b8', 2.2, 'cin');
-      sc.addCyl(-1.05, -0.25, 0, 0.22, 0.68, 'y', 12, '#0284c7', 'cin');
-      // TO-220 Body + GND pin + Heatsink Fins
-      sc.addBox(0.0, 0.18, 0, 0.88, 0.72, 0.36, '#475569', 'reg');
-      sc.addLine([0.0, -0.18, 0], [0.0, -0.78 - ex * 0.3, 0], '#cbd5e1', 2.6, 'reg');
-      sc.addBox(0.0, 0.80 + ex * 0.25, 0, 1.18, 0.52, 0.28, heat > 0.65 ? '#ef4444' : heat > 0.35 ? '#f59e0b' : '#94a3b8', 'sink');
-      sc.addLine([0.45, 0.25, 0], [1.85, 0.25, 0], regOk ? '#34d399' : '#fbbf24', 3.5, 'vout');
-      sc.addLine([1.18, 0.25, 0], [1.18, -0.78 - ex * 0.3, 0], '#94a3b8', 2.2, 'vout');
-      sc.addCyl(1.18, -0.28, 0, 0.16, 0.54, 'y', 12, '#38bdf8', 'vout');
-      sc.addSphere(-1.8 + p * 1.35, 0.25, 0, 0.09, '#f87171', 'vin');
-      sc.addSphere(0.45 + p * 1.35, 0.25, 0, 0.09, regOk ? '#34d399' : '#fbbf24', 'vout');
+      const gndY = -0.82 - ex * 0.3;
+      sc.addBox(0, gndY, 0, 4.3, 0.12, 0.55, '#1e3a8a', 'reg');
+      // Grounded V_in terminal
+      sc.addLine([-1.92, 0.25, 0], [-0.45, 0.25, 0], '#f87171', 3.4, 'vin');
+      sc.addLine([-1.92, 0.25, 0], [-1.92, gndY + 0.06, 0], '#94a3b8', 2.0, 'vin');
+      sc.addCyl(-1.92, -0.25, 0, 0.14, 0.32, 'y', 10, '#ef4444', 'vin');
+      // Input cap C_in (0.33 µF)
+      sc.addLine([-1.12, 0.25, 0], [-1.12, gndY + 0.06, 0], '#94a3b8', 2.2, 'cin');
+      sc.addCyl(-1.12, -0.25, 0, 0.20, 0.62, 'y', 12, '#0284c7', 'cin');
+      // LM7805 TO-220 Body + GND Pin 2 + Heatsink Fins
+      sc.addBox(0.0, 0.18, 0, 0.90, 0.72, 0.36, '#475569', 'reg');
+      sc.addLine([0.0, -0.18, 0], [0.0, gndY + 0.06, 0], '#cbd5e1', 2.6, 'reg');
+      sc.addBox(0.0, 0.80 + ex * 0.25, 0, 1.18, 0.50, 0.28, heat > 0.65 ? '#ef4444' : heat > 0.35 ? '#f59e0b' : '#94a3b8', 'sink');
+      // Output + C_out (0.1 µF) + Load R_L -> GND + +5V terminal
+      sc.addLine([0.45, 0.25, 0], [1.96, 0.25, 0], regOk ? '#34d399' : '#fbbf24', 3.4, 'vout');
+      sc.addLine([1.06, 0.25, 0], [1.06, gndY + 0.06, 0], '#94a3b8', 2.2, 'vout');
+      sc.addCyl(1.06, -0.28, 0, 0.16, 0.52, 'y', 12, '#38bdf8', 'vout');
+      sc.addLine([1.68, 0.25, 0], [1.68, gndY + 0.06, 0], '#94a3b8', 2.2, 'vout');
+      sc.addCyl(1.68, -0.28, 0, 0.14, 0.50, 'y', 10, '#d6b27c', 'vout');
+      sc.addCyl(1.98, 0.25, 0, 0.10, 0.22, 'y', 10, regOk ? '#34d399' : '#fbbf24', 'vout');
+      sc.addSphere(-1.8 + p * 1.35, 0.25, 0, 0.085, '#f87171', 'vin');
+      sc.addSphere(0.45 + p * 1.48, 0.25, 0, 0.085, regOk ? '#34d399' : '#fbbf24', 'vout');
+      sc.addTag(-1.84, 0.52, 0, 'V_in', '#f87171', 'vin');
+      sc.addTag(-1.12, -0.58, 0, '0.33µF', '#38bdf8', 'cin');
+      sc.addTag(0.0, 0.18, 0.26, '7805', '#e2e8f0', 'reg');
+      sc.addTag(0.0, 1.18 + ex * 0.25, 0, 'Heatsink', '#fbbf24', 'sink');
+      sc.addTag(1.06, -0.58, 0, '0.1µF', '#38bdf8', 'vout');
+      sc.addTag(1.68, -0.58, 0, 'R_L', '#fbbf24', 'vout');
+      sc.addTag(1.98, 0.52, 0, '+5V Out', regOk ? '#34d399' : '#fbbf24', 'vout');
+      sc.addTag(0.0, gndY - 0.20, 0, '2:GND', '#94a3b8', 'reg');
       return `V_in = ${vin.toFixed(1)} V → V_out = ${vout.toFixed(2)} V · ${regOk ? 'Regulated (+5 V Locked)' : 'Dropout Warning!'}`;
     }
     if (mid === 'm3d_pcb_stackup') {
