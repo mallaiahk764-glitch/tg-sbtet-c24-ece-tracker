@@ -2811,26 +2811,39 @@
         <rect width="650" height="232" rx="10" fill="#0f172a"/>
         <text x="325" y="22" text-anchor="middle" font-size="12" font-weight="800" fill="#38bdf8">Colpitts LC Oscillator — f₀ = 1 / 2π√(L·C_eq)  ·  C_eq = C₁C₂/(C₁+C₂)</text>
         <g stroke="#94a3b8" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M90 42 H468" stroke="#ef4444"/><text x="48" y="46" fill="#ef4444" font-size="9.5" font-weight="800" stroke="none">+V_CC</text>
+          <path d="M88 42 H468" stroke="#ef4444"/><text x="44" y="46" fill="#ef4444" font-size="9.5" font-weight="800" stroke="none">+V_CC</text>
+          <!-- Voltage divider bias R1/R2 + base coupling -->
+          <path d="M138 42 V72 l-6 5 12 8 -12 8 12 8 -6 5 V196"/>
+          <path d="M138 148 l-6 5 12 8 -12 8 12 8 -6 5"/>
+          <path d="M138 126 H258"/><circle cx="138" cy="126" r="3" fill="#e2e8f0" stroke="none"/>
+          <!-- RFC choke to collector -->
           <path d="M266 42 V54 a7 6 0 0 1 0 12 a7 6 0 0 1 0 12 a7 6 0 0 1 0 12 V102" stroke="#38bdf8"/>
           <circle cx="266" cy="126" r="22" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
           <path d="M258 114 V138 M258 120 L272 108 V102 M258 132 L272 144 V196" stroke="#f8fafc"/>
-          <path d="M126 126 H258"/>
-          <!-- Split Capacitor Divider C1 & C2 -->
-          <path d="M358 102 V128 M346 128 H370 M346 136 H370 M358 136 V168 M346 168 H370 M346 176 H370 M358 176 V206" stroke="#38bdf8" stroke-width="2.4"/>
-          <path d="M272 152 H358" stroke="#34d399" stroke-dasharray="4 3"/><circle cx="358" cy="152" r="3.4" fill="#34d399" stroke="none"/>
-          <!-- Single Inductor L -->
-          <path d="M358 102 H446 V120 a8 8 0 0 1 0 16 a8 8 0 0 1 0 16 a8 8 0 0 1 0 16 V206 H358" stroke="#fbbf24" stroke-width="2.6"/>
-          <path d="M272 196 H358 M272 206 V214 M260 214 H284 M265 219 H279" stroke="#94a3b8"/>
-          <path d="M272 102 H358" stroke="#34d399"/>
+          <!-- Ground rail + emitter bypass -->
+          <path d="M138 196 H446"/>
+          <path d="M272 196 V212 M258 212 H286 M263 217 H281 M268 222 H276" stroke="#94a3b8"/>
+          <!-- Collector to Tank top & Split Capacitor Divider C1/C2 -->
+          <path d="M272 102 H446" stroke="#34d399"/>
+          <path d="M372 102 V122 M360 122 H384 M360 130 H384 M372 130 V162 M360 162 H384 M360 170 H384 M372 170 V196" stroke="#38bdf8" stroke-width="2.4"/>
+          <!-- Feedback tap from C1-C2 midpoint back to base (180° inverted) -->
+          <circle cx="372" cy="146" r="3.4" fill="#34d399" stroke="none"/>
+          <path d="M372 146 H312 V206 H196 V126" stroke="#34d399" stroke-dasharray="4 3"/>
+          <!-- Single Inductor L across C1+C2 -->
+          <path d="M446 102 V120 a8 8 0 0 1 0 16 a8 8 0 0 1 0 16 a8 8 0 0 1 0 16 V196" stroke="#fbbf24" stroke-width="2.6"/>
         </g>
         <g font-size="9.5" font-weight="700" fill="#e2e8f0">
-          <text x="288" y="76" fill="#38bdf8">RFC</text><text x="294" y="130" fill="#f8fafc">Q₁ (CE)</text>
-          <text x="336" y="134" text-anchor="end" fill="#38bdf8">C₁</text><text x="336" y="176" text-anchor="end" fill="#38bdf8">C₂</text>
-          <text x="466" y="146" fill="#fbbf24">L</text>
-          <text x="556" y="106" text-anchor="middle" font-size="9" fill="#34d399">VHF Pure Sine</text>
-          <path d="M510,128 Q522,106 534,128 T558,128 T582,128 T606,128" fill="none" stroke="#34d399" stroke-width="2.2"/>
-          <text x="556" y="156" text-anchor="middle" font-size="8" fill="#cbd5e1">C = Capacitor Tap (h_fe ≥ C₁/C₂)</text>
+          <text x="122" y="92" text-anchor="end" fill="#cbd5e1">R₁</text>
+          <text x="122" y="170" text-anchor="end" fill="#cbd5e1">R₂</text>
+          <text x="284" y="76" fill="#38bdf8">RFC</text>
+          <text x="234" y="114" text-anchor="end" fill="#f8fafc">Q₁ (CE)</text>
+          <text x="392" y="129" fill="#38bdf8">C₁</text>
+          <text x="392" y="171" fill="#38bdf8">C₂</text>
+          <text x="466" y="148" fill="#fbbf24">L</text>
+          <text x="256" y="205" text-anchor="middle" font-size="7.5" fill="#34d399">180° tap feedback</text>
+          <text x="560" y="106" text-anchor="middle" font-size="9" fill="#34d399">VHF Pure Sine</text>
+          <path d="M512,128 Q524,106 536,128 T560,128 T584,128 T608,128" fill="none" stroke="#34d399" stroke-width="2.2"/>
+          <text x="560" y="156" text-anchor="middle" font-size="8" fill="#cbd5e1">C = Capacitor Tap (h_fe ≥ C₁/C₂)</text>
         </g>
       </svg>`,
       notes: 'High-stability VHF/RF oscillator using a capacitive voltage divider (C₁, C₂) with one coil L — avoids mutual-inductance drift.',
@@ -3705,6 +3718,96 @@
         { id:'cap', n:4, name:'Shunt Capacitor C', pos:[0.45,-0.15,0], fn:'Passes high-frequency noise to GND while holding DC / low-f.', wp:'Reactance X_C = 1/(2πfC) falls sharply as frequency rises.', rel:'Connected vertically from V_out node down to GND rail.' },
         { id:'gnd', n:5, name:'Ground Bus (GND)', pos:[0.0,-0.85,0], fn:'Common 0 V reference return path.', wp:'Shunts attenuated high-frequency AC current safely back to source.', rel:'Bottom blue bus rail across the circuit.' }
       ]
+    },
+    {
+      model_id:'m3d_lc_oscillator', br:'EC', sid:'ec206', uid:'u5', ch:'ec206:ch5', tid:'ec206:u5:t1',
+      name:'Complete LC Tank Oscillator — Colpitts / Hartley (3D)', code:'OSCILLATORS', format:'Parametric WebGL/Canvas3D',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://topic-studio.vercel.app/#3d-lc-oscillator',
+      desc:'Full 3D RF LC Tank Oscillator showing active gain transistor Q₁, RF choke RFC, split capacitive divider (C₁, C₂ — Colpitts) or tapped coil (Hartley), tank inductor L, and 180° regenerative feedback tap.',
+      supportsExplode:true, supportsCutaway:true,
+      ctrl:{ label:'Loop Gain (A·β)', min:0.4, max:1.8, step:0.1, val:1.1, unit:'×' },
+      parts:[
+        { id:'q1', n:1, name:'Active Amplifier Q₁ (CE)', pos:[-1.35,0.05,0], fn:'Provides 180° phase inversion and gain to cancel tank losses.', wp:'Requires h_fe ≥ C₁/C₂ (Colpitts) or L₁/L₂ (Hartley).', rel:'Drives the LC tank through collector output.' },
+        { id:'rfc', n:2, name:'RF Choke Inductor (RFC)', pos:[-1.35,0.92,0], fn:'Blocks RF AC from leaking into +V_CC while passing DC bias.', wp:'High reactance X_L = 2πfL at VHF oscillation frequency.', rel:'Connects +V_CC supply rail to Q₁ collector.' },
+        { id:'c1', n:3, name:'Upper Tank Capacitor C₁', pos:[0.22,0.32,0], fn:'Top half of capacitive divider forming tank with L.', wp:'Stores electric energy ½ C₁ V₁² during peak swing.', rel:'Bridges collector node to feedback tap midpoint.' },
+        { id:'c2', n:4, name:'Lower Feedback Cap C₂', pos:[0.22,-0.45,0], fn:'Bottom half supplying inverted 180° feedback signal.', wp:'Together with C₁ sets C_eq = C₁C₂/(C₁+C₂).', rel:'Between feedback tap midpoint and GND rail.' },
+        { id:'ind', n:5, name:'Tank Coil Inductor L', pos:[1.35,-0.05,0], fn:'Exchanges energy magnetically with C₁/C₂ at f₀.', wp:'Resonates at f₀ = 1 / 2π√(L·C_eq) producing a pure sine wave.', rel:'Parallel across series pair C₁ + C₂.' }
+      ]
+    },
+    {
+      model_id:'m3d_rc_oscillator', br:'EC', sid:'ec206', uid:'u5', ch:'ec206:ch5', tid:'ec206:u5:t0',
+      name:'Complete RC Oscillator — Phase-Shift / Wien Bridge (3D)', code:'OSCILLATORS', format:'Parametric WebGL/Canvas3D',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://topic-studio.vercel.app/#3d-rc-oscillator',
+      desc:'Full 3D audio-frequency RC oscillator (Wien Bridge lead-lag network / 3-stage RC phase-shift ladder) with op-amp gain stage and Barkhausen loop stability control.',
+      supportsExplode:true, supportsCutaway:true,
+      ctrl:{ label:'Loop Gain (A·β)', min:0.5, max:1.8, step:0.1, val:1.0, unit:'×' },
+      parts:[
+        { id:'opamp', n:1, name:'Op-Amp Gain Stage', pos:[-1.2,0.15,0], fn:'Supplies minimum gain (Av = 3 Wien, Av = 29 Phase-Shift).', wp:'Balances loop loss so A·β = 1 exactly at f₀.', rel:'Drives the RC frequency-selective network.' },
+        { id:'rc1', n:2, name:'RC Stage 1 (−60° / Lead)', pos:[-0.1,0.52,0], fn:'Shifts phase and attenuates off-frequency harmonics.', wp:'f₀ = 1/(2πRC) for Wien, 1/(2πRC√6) for 3-stage RC ladder.', rel:'First frequency-selective section from output.' },
+        { id:'rc2', n:3, name:'RC Stage 2 (−60° / Lag)', pos:[0.72,0.52,0], fn:'Extends cumulative phase shift toward 180° / 0°.', wp:'Narrows bandwidth for low-THD sine wave output.', rel:'Series middle RC network.' },
+        { id:'rc3', n:4, name:'RC Stage 3 & Feedback Tap', pos:[1.45,0.05,0], fn:'Completes exact Barkhausen phase condition back to input.', wp:'Returns in-phase sinusoidal voltage to op-amp input.', rel:'Closes positive feedback loop.' },
+        { id:'vout', n:5, name:'Pure Sine Output Node', pos:[1.5,-0.65,0], fn:'Delivers clean audio-band sine wave output.', wp:'Clipped if A·β > 1; decays to zero if A·β < 1.', rel:'Output tap node.' }
+      ]
+    },
+    {
+      model_id:'m3d_opamp_amp', br:'EC', sid:'ec206', uid:'u3', ch:'ec206:ch3', tid:'ec206:u3:t0',
+      name:'Complete Op-Amp Amplifier & Schmitt Trigger (3D)', code:'ANALOG IC', format:'Parametric WebGL/Canvas3D',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://topic-studio.vercel.app/#3d-opamp-amp',
+      desc:'Full 3D operational amplifier closed-loop circuit showing input resistor R_in, differential op-amp core, feedback resistor R_f, virtual-ground node, and output stage across Inverting, Non-Inverting, and Schmitt/Comparator modes.',
+      supportsExplode:true, supportsCutaway:true,
+      ctrl:{ label:'Mode / Gain Ratio', min:0, max:2, step:1, val:0, unit:'' },
+      parts:[
+        { id:'vin', n:1, name:'Input Terminal (V_in)', pos:[-1.8,0.0,0], fn:'Applies small AC/DC sensor or signal voltage.', wp:'Drives either (−) inverting or (+) non-inverting terminal.', rel:'Left input turret.' },
+        { id:'rin', n:2, name:'Input Resistor (R_in)', pos:[-0.85,0.0,0], fn:'Sets input impedance Z_in and gain denominator.', wp:'Current I = (V_in − V_−)/R_in sets closed-loop gain.', rel:'Series path into virtual-ground node.' },
+        { id:'opamp', n:3, name:'Op-Amp Core (A_OL ≈ 10⁵)', pos:[0.15,0.0,0], fn:'Amplifies differential voltage V_d = V_+ − V_−.', wp:'Negative feedback forces V_− ≈ V_+ (virtual short).', rel:'Central triangular gain block.' },
+        { id:'rf', n:4, name:'Feedback Network (R_f)', pos:[0.15,0.85,0], fn:'Returns controlled fraction of V_out to input.', wp:'Determines closed-loop gain −R_f/R_in or 1+R_f/R_in.', rel:'Overhead loop bridging V_out to input.' },
+        { id:'vout', n:5, name:'Output & Load (V_out)', pos:[1.65,0.0,0], fn:'Drives load with low output impedance.', wp:'Swings between −V_sat and +V_sat in comparator/Schmitt mode.', rel:'Right output terminal.' }
+      ]
+    },
+    {
+      model_id:'m3d_rlc_series', br:'EE', sid:'ee102', uid:'u4', ch:'ee102:ch4', tid:'ee102:u4:t0',
+      name:'Complete Series RLC Resonant Circuit (3D)', code:'AC CIRCUITS', format:'Parametric WebGL/Canvas3D',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://topic-studio.vercel.app/#3d-rlc-series',
+      desc:'Full 3D Series RLC AC circuit showing AC source, resistor R, inductor L, and capacitor C in one loop. Slide frequency f/f₀ to watch X_L and X_C cancel cleanly at resonance (Z = R, current peaks!).',
+      supportsExplode:true, supportsCutaway:true,
+      ctrl:{ label:'Frequency Ratio (f / f₀)', min:0.3, max:2.5, step:0.1, val:1.0, unit:'×f₀' },
+      parts:[
+        { id:'src', n:1, name:'AC Source (V_s ∠0°)', pos:[-1.75,-0.1,0], fn:'Excites the series loop across frequency f.', wp:'Impedance Z = R + j(X_L − X_C).', rel:'Left supply terminal.' },
+        { id:'res', n:2, name:'Series Resistor (R)', pos:[-0.75,0.58,0], fn:'Dissipates real power P = I²R and sets bandwidth.', wp:'Limits peak current at resonance I_max = V_s / R.', rel:'Top-left axial element.' },
+        { id:'ind', n:3, name:'Inductor Coil (L)', pos:[0.35,0.58,0], fn:'Stores magnetic energy; reactance X_L = 2πfL rises with f.', wp:'Voltage V_L leads current I by +90°.', rel:'Top-center solenoid.' },
+        { id:'cap', n:4, name:'Capacitor (C)', pos:[1.35,0.58,0], fn:'Stores electric energy; reactance X_C = 1/(2πfC) falls with f.', wp:'Voltage V_C lags current I by −90°.', rel:'Top-right parallel plates.' },
+        { id:'loop', n:5, name:'Return Loop & GND', pos:[0.0,-0.82,0], fn:'Completes series current loop (same I through R, L, C).', wp:'At f = f₀ = 1/2π√(LC), V_L = −V_C cancel completely.', rel:'Bottom bus rail.' }
+      ]
+    },
+    {
+      model_id:'m3d_voltage_reg', br:'EC', sid:'ec105', uid:'u4', ch:'ec105:ch4', tid:'ec105:u4:t2',
+      name:'Complete IC 7805 Linear +5 V Power Supply (3D)', code:'POWER SUPPLY', format:'Parametric WebGL/Canvas3D',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://topic-studio.vercel.app/#3d-voltage-reg',
+      desc:'Full 3D linear DC voltage regulator circuit showing unregulated input, input decoupling capacitor C_in, IC 7805 TO-220 series pass regulator, aluminum heatsink, and ripple-free +5.0 V output.',
+      supportsExplode:true, supportsCutaway:true,
+      ctrl:{ label:'Input Voltage (V_in)', min:5.5, max:15, step:0.5, val:9.0, unit:'V' },
+      parts:[
+        { id:'vin', n:1, name:'Unregulated DC Input', pos:[-1.75,0.35,0], fn:'Receives filtered bridge-rectifier voltage (~8–12 V).', wp:'Needs ≥ 7 V (2 V dropout headroom) for +5.0 V regulation.', rel:'Left red rail input.' },
+        { id:'cin', n:2, name:'Input Filter Cap (C_in)', pos:[-0.95,-0.15,0], fn:'Stabilizes regulator against long input wire inductance.', wp:'Typical value 0.33 µF ceramic close to pin 1.', rel:'Shunted from pin 1 to GND.' },
+        { id:'reg', n:3, name:'IC 7805 TO-220 Regulator', pos:[0.0,0.18,0], fn:'Internal error amp + series pass BJT locks V_out = +5.0 V.', wp:'Drops excess (V_in − 5 V) as heat P = (V_in − 5)·I_L.', rel:'Center 3-pin package: IN / GND / OUT.' },
+        { id:'sink', n:4, name:'Aluminum Heatsink Tab', pos:[0.0,0.82,0], fn:'Radiates series-pass Joule heat safely to ambient air.', wp:'Thermal rise grows linearly with input voltage V_in.', rel:'Bolted onto TO-220 metal tab.' },
+        { id:'vout', n:5, name:'Regulated +5 V & C_out', pos:[1.35,0.2,0], fn:'Supplies clean ripple-free +5.0 V DC to digital loads.', wp:'Output cap 0.1 µF suppresses transient load spikes.', rel:'Right emerald output terminal.' }
+      ]
+    },
+    {
+      model_id:'m3d_pcb_stackup', br:'EC', sid:'ec305', uid:'u4', ch:'ec305:ch4', tid:'ec305:u4:t0',
+      name:'Complete 4-Layer FR-4 PCB Stack-Up & Via (3D)', code:'PCB DESIGN', format:'Parametric WebGL/Canvas3D',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://topic-studio.vercel.app/#3d-pcb-stackup',
+      desc:'Full 3D cross-section of a standard 1.6 mm 4-layer FR-4 PCB showing Top Signal (L1), solid GND Plane (L2), FR-4 Glass-Epoxy Core, Power Plane (L3), Bottom Signal (L4), and plated through-hole via.',
+      supportsExplode:true, supportsCutaway:true,
+      ctrl:{ label:'Layer Mode', min:0, max:2, step:1, val:0, unit:'' },
+      parts:[
+        { id:'l1', n:1, name:'L1 · Top Signal Copper', pos:[0,0.72,0], fn:'High-speed traces (1 oz Cu ≈ 35 µm) with controlled Z₀.', wp:'Closely coupled to L2 GND reduces loop inductance & EMI.', rel:'Top outer etched layer under solder mask.' },
+        { id:'l2', n:2, name:'L2 · Solid GND Plane', pos:[0,0.32,0], fn:'Unbroken low-impedance return path & EMI shield.', wp:'Image return currents flow directly beneath L1 traces.', rel:'First inner copper layer.' },
+        { id:'core', n:3, name:'FR-4 Glass-Epoxy Core', pos:[0,0.0,0], fn:'Provides mechanical rigidity (~1.1 mm, ε_r ≈ 4.3).', wp:'Insulates inner L2 GND and L3 Power planes cleanly.', rel:'Thick central dielectric substrate.' },
+        { id:'l3', n:4, name:'L3 · Power Plane (+3.3/5 V)', pos:[0,-0.32,0], fn:'Distributes low-resistance power rails across board.', wp:'Forms distributed decoupling capacitance with L2 GND.', rel:'Second inner copper plane.' },
+        { id:'via', n:5, name:'Plated Through-Hole Via', pos:[-0.95,0.0,0.5], fn:'Copper-plated barrel connecting signals/power vertically.', wp:'Links L1 ↔ L3 ↔ L4 through drilled FR-4 hole.', rel:'Vertical metallic cylinder.' }
+      ]
     }
   ];
 
@@ -4123,6 +4226,36 @@
       { id:'pass', label:'Passband (f = 0.1·f_c)', ctrlVal:0.1, cond:'f ≪ f_c (X_C ≫ R)', junctions:'|H| ≈ 0.995 (−0.04 dB)', state:'ON', path:'Signal passes through R straight to V_out; C blocks low frequency', desc:'Output amplitude nearly equals V_in with almost zero phase lag (~−5.7°).' },
       { id:'cut', label:'Cutoff (f = f_c)', ctrlVal:1.0, cond:'f = 1 / 2πRC (X_C = R)', junctions:'|H| = 0.707 (−3 dB)', state:'WARN', path:'Equal voltage drop across R and C; energy splits evenly', desc:'Half-power corner frequency: V_out = 70.7% of V_in with −45° phase lag.' },
       { id:'shunt', label:'Stopband (f = 5·f_c)', ctrlVal:5.0, cond:'f ≫ f_c (X_C ≪ R)', junctions:'|H| ≈ 0.196 (−14.2 dB)', state:'OFF', path:'C acts like low-impedance bypass shunting AC straight to GND', desc:'High-frequency noise drops at −20 dB/decade above f_c.' }
+    ],
+    m3d_lc_oscillator: [
+      { id:'decay', label:'Damped (A·β < 1)', ctrlVal:0.6, cond:'Insufficient gain', junctions:'Decay → 0 V', state:'OFF', path:'Tank losses exceed Q₁ feedback energy; oscillations die out', desc:'Below Barkhausen threshold (h_fe < C₁/C₂), sine amplitude shrinks each cycle.' },
+      { id:'sustain', label:'Sustained (A·β = 1)', ctrlVal:1.0, cond:'Barkhausen condition', junctions:'Pure VHF Sine', state:'ON', path:'Exact energy ping-pongs C₁/C₂ ↔ L at f₀ = 1/2π√(L·C_eq)', desc:'Ideal constant-amplitude RF sine wave with 0°/360° total loop phase.' },
+      { id:'grow', label:'Overdriven (A·β > 1)', ctrlVal:1.6, cond:'Startup / Clipping', junctions:'Growing / Limited', state:'WARN', path:'Q₁ drives extra current into tank; saturates toward V_CC', desc:'Used during startup so thermal noise builds quickly into steady oscillation.' }
+    ],
+    m3d_rc_oscillator: [
+      { id:'decay', label:'Below Threshold (A·β < 1)', ctrlVal:0.6, cond:'Av < 3 (Wien) / < 29', junctions:'Decaying Wave', state:'OFF', path:'Attenuation in RC ladder overcomes op-amp gain', desc:'Output waveform fades smoothly to 0 V.' },
+      { id:'sine', label:'Barkhausen (A·β = 1)', ctrlVal:1.0, cond:'f₀ = 1/2πRC (0° / 360°)', junctions:'Low-THD Sine', state:'ON', path:'Pure audio sine circulates smoothly through RC network & op-amp', desc:'Zero net phase shift produces distortion-free sinusoidal oscillation.' },
+      { id:'clip', label:'Over-Gained (A·β > 1)', ctrlVal:1.6, cond:'Excess loop gain', junctions:'Clipped Rails', state:'WARN', path:'Amplitude expands until hitting ±V_sat rails (needs AGC)', desc:'Demonstrates why Wien bridges include lamp or diode stabilization.' }
+    ],
+    m3d_opamp_amp: [
+      { id:'inv', label:'Inverting (−R_f/R_in)', ctrlVal:0, cond:'V_+ = 0 V (Virtual GND)', junctions:'180° Inverted', state:'ON', path:'Input current flows straight through R_in & R_f past virtual ground', desc:'Output equals −(R_f/R_in)·V_in with inverted phase and Z_in ≈ R_in.' },
+      { id:'noninv', label:'Non-Inverting (1+R_f/R_in)', ctrlVal:1, cond:'V_in → (+) Terminal', junctions:'0° In-Phase', state:'ON', path:'High-Z input feeds (+) directly; voltage divider sets feedback', desc:'In-phase amplification with very high input impedance.' },
+      { id:'schmitt', label:'Schmitt / Comparator', ctrlVal:2, cond:'Positive feedback', junctions:'±V_sat Hysteresis', state:'WARN', path:'Output snaps cleanly between +V_sat and −V_sat with noise immunity', desc:'Hysteresis thresholds eliminate false chatter on noisy analog edges.' }
+    ],
+    m3d_rlc_series: [
+      { id:'cap', label:'Capacitive (f < f₀)', ctrlVal:0.5, cond:'X_C > X_L', junctions:'Current Leads V', state:'WARN', path:'Capacitor reactance dominates; net impedance Z > R', desc:'Current is reduced below resonance peak and leads supply voltage.' },
+      { id:'res', label:'Resonance (f = f₀)', ctrlVal:1.0, cond:'X_L = X_C → Z = R', junctions:'Peak Current (I_max)', state:'ON', path:'Inductive & capacitive voltages cancel; maximum energy flows', desc:'Unity power factor (cos φ = 1); sharp peak governed by quality factor Q.' },
+      { id:'ind', label:'Inductive (f > f₀)', ctrlVal:2.0, cond:'X_L > X_C', junctions:'Current Lags V', state:'OFF', path:'Inductor chokes high-frequency current; Z rises with f', desc:'Circuit behaves inductively with lagging phase angle φ > 0°.' }
+    ],
+    m3d_voltage_reg: [
+      { id:'ok', label:'Regulated (V_in = 9 V)', ctrlVal:9.0, cond:'V_in ≥ 7.0 V headroom', junctions:'V_out = +5.00 V', state:'ON', path:'Error amp trims pass BJT drop to lock stable +5.0 V output', desc:'Excess 4 V drops smoothly across TO-220 heatsink; ripple strongly suppressed.' },
+      { id:'hot', label:'Heavy Heat (V_in = 14 V)', ctrlVal:14.0, cond:'High (V_in − V_out)', junctions:'P_loss High', state:'WARN', path:'Output remains +5 V but heatsink dissipates 9 V × I_L as heat', desc:'Use a larger heatsink or buck switching converter at high input voltages.' },
+      { id:'drop', label:'Dropout (V_in = 5.5 V)', ctrlVal:5.5, cond:'V_in < 7.0 V min', junctions:'V_out Drops ~3.8 V', state:'OFF', path:'Pass transistor saturates; loses regulation headroom', desc:'Unregulated ripple leaks directly into V_out rail.' }
+    ],
+    m3d_pcb_stackup: [
+      { id:'sig', label:'Signal Return (L1 → L2)', ctrlVal:0, cond:'High-speed microstrip', junctions:'Low Loop EMI', state:'ON', path:'Return current tracks tightly directly under L1 trace on L2 GND', desc:'Minimizes loop area, crosstalk, and radiated RF emissions.' },
+      { id:'pwr', label:'Power Via (L3 → L1)', ctrlVal:1, cond:'Vertical copper barrel', junctions:'Low-Z Rail Feed', state:'ON', path:'Via carries +3.3/+5 V cleanly from L3 plane up to IC pads', desc:'Internal L2/L3 planes form distributed high-frequency decoupling.' },
+      { id:'exp', label:'Exploded Stack-Up', ctrlVal:2, cond:'Full 1.6 mm cross-section', junctions:'4 Cu + FR-4 Core', state:'WARN', path:'Separates L1, L2, FR-4 core, L3, and L4 vertically for inspection', desc:'Visualizes exact plating, dielectric spacing, and solder mask order.' }
     ]
   };
 
@@ -4855,6 +4988,132 @@
       if (ratio >= 0.6) sc.addSphere(0.45, 0.50 - p * 1.25, 0, 0.06 + 0.05 * Math.min(1, ratio / 3), '#38bdf8', 'cap');
       return `f/f_c = ${ratio.toFixed(1)}× · |H| = ${gain.toFixed(3)} (${db.toFixed(1)} dB) · Phase = ${ph.toFixed(0)}°`;
     }
+    if (mid === 'm3d_lc_oscillator') {
+      const ab = Math.max(0.4, Number(v) || 1.0);
+      const amp = Math.min(1.0, ab >= 1 ? 0.6 + (ab - 1) * 0.45 : ab * 0.4);
+      const osc = Math.sin(t * 3.8);
+      // Supply & GND rails
+      sc.addLine([-2.0, 1.15 + ex * 0.25, 0], [1.6, 1.15 + ex * 0.25, 0], '#f87171', 3, 'rfc');
+      sc.addBox(0.0, -0.95 - ex * 0.3, 0, 4.1, 0.12, 0.55, '#1e3a8a', 'c2');
+      // RFC Choke (vertical coils)
+      for (let i = 0; i < 4; i++) sc.addCyl(-1.35, 0.96 - i * 0.15 + ex * 0.2, 0, 0.18, 0.08, 'y', 12, '#38bdf8', 'rfc');
+      // Q1 Transistor Package
+      sc.addCyl(-1.35, 0.04, 0, 0.32, 0.36, 'y', 14, '#1e293b', 'q1');
+      sc.addLine([-1.35, 0.22, 0], [-1.35, 0.42, 0], '#34d399', 3, 'q1');
+      sc.addLine([-1.35, -0.14, 0], [-1.35, -0.90, 0], '#94a3b8', 3, 'q1');
+      sc.addLine([-1.35, 0.42, 0], [1.35, 0.42, 0], '#34d399', 3, 'c1');
+      // Split Capacitors C1 (upper) & C2 (lower)
+      sc.addBox(0.22, 0.30 + ex * 0.1, 0, 0.62, 0.07, 0.52, '#cbd5e1', 'c1');
+      sc.addBox(0.22, 0.17 + ex * 0.1, 0, 0.56, 0.16, 0.48, osc > 0 ? '#38bdf8' : '#0284c7', 'c1');
+      sc.addBox(0.22, 0.04 + ex * 0.1, 0, 0.62, 0.07, 0.52, '#cbd5e1', 'c1');
+      sc.addBox(0.22, -0.28 - ex * 0.1, 0, 0.62, 0.07, 0.52, '#cbd5e1', 'c2');
+      sc.addBox(0.22, -0.41 - ex * 0.1, 0, 0.56, 0.16, 0.48, osc < 0 ? '#38bdf8' : '#0284c7', 'c2');
+      sc.addBox(0.22, -0.54 - ex * 0.1, 0, 0.62, 0.07, 0.52, '#cbd5e1', 'c2');
+      // Feedback tap line from midpoint back to Q1 base
+      sc.addSphere(0.22, -0.12, 0, 0.13, '#34d399', 'c2');
+      sc.addLine([0.22, -0.12, 0], [-1.05, -0.12, 0], '#34d399', 2.5, 'c2');
+      // Tank Inductor L (5 stacked glowing turns)
+      for (let i = 0; i < 5; i++) sc.addCyl(1.35, 0.28 - i * 0.20, 0, 0.26, 0.09, 'y', 14, Math.abs(osc) < 0.55 ? '#fbbf24' : '#d97706', 'ind');
+      sc.addLine([1.35, -0.62, 0], [1.35, -0.90, 0], '#fbbf24', 3, 'ind');
+      // Live LC energy ping-pong spheres
+      sc.addSphere(0.78 + osc * 0.55 * amp, 0.42, 0, 0.09 + 0.04 * amp, '#38bdf8', 'c1');
+      sc.addSphere(0.78 - osc * 0.55 * amp, -0.88, 0, 0.09 + 0.04 * amp, '#fbbf24', 'ind');
+      return `A·β = ${ab.toFixed(1)}× · ${ab < 0.9 ? 'Decaying (Below Barkhausen)' : ab > 1.25 ? 'Overdriven (Clips Rails)' : 'Sustained Pure VHF Sine'}`;
+    }
+    if (mid === 'm3d_rc_oscillator') {
+      const ab = Math.max(0.5, Number(v) || 1.0);
+      const p = (t * 0.95) % 1;
+      sc.addBox(0, -0.85 - ex * 0.3, 0, 4.2, 0.12, 0.55, '#1e3a8a', 'vout');
+      // Op-amp triangle block
+      sc.addBox(-1.25, 0.16, 0, 0.92, 0.72, 0.38, '#1e293b', 'opamp');
+      sc.addLine([-0.79, 0.45, 0], [1.5, 0.45, 0], '#34d399', 3, 'rc1');
+      // 3-Stage RC Network modules
+      [[-0.12, 'rc1'], [0.68, 'rc2'], [1.45, 'rc3']].forEach(([x, pid], i) => {
+        sc.addCyl(x, 0.45 + ex * 0.12, 0, 0.15, 0.46, 'x', 10, '#d6b27c', pid);
+        sc.addBox(x, -0.18 - ex * 0.12, 0, 0.36, 0.28, 0.32, '#0284c7', pid);
+        sc.addLine([x, 0.35, 0], [x, -0.05, 0], '#94a3b8', 2, pid);
+        sc.addLine([x, -0.32, 0], [x, -0.80, 0], '#60a5fa', 2, pid);
+        sc.addSphere(x, 0.45 + Math.sin(t * 4 + i * 1.05) * 0.12 * Math.min(1, ab), 0, 0.08, '#38bdf8', pid);
+      });
+      // Positive feedback return rail
+      sc.addLine([1.45, 0.45, 0.35], [-1.7, 0.45, 0.35], '#fbbf24', 2.2, 'rc3');
+      sc.addSphere(-1.2 + p * 2.65, 0.45 + Math.sin(t * 4) * 0.14 * Math.min(1, ab), 0.35, 0.09, ab < 0.9 ? '#64748b' : '#34d399', 'vout');
+      return `A·β = ${ab.toFixed(1)}× · ${ab < 0.9 ? 'Decaying' : ab > 1.25 ? 'Clipped (Needs AGC)' : 'Barkhausen Pure Sine (0° / 360°)'}`;
+    }
+    if (mid === 'm3d_opamp_amp') {
+      const m = Math.round(v) % 3;
+      const p = (t * 0.9) % 1;
+      sc.addLine([-2.0, 0.0, 0], [-0.35, 0.0, 0], '#60a5fa', 3, 'vin');
+      sc.addCyl(-0.98, 0.0, 0, 0.18, 0.72, 'x', 12, '#d6b27c', 'rin');
+      // Op-amp core block
+      sc.addBox(0.18, 0.0, 0, 0.95, 0.95, 0.46, m === 2 ? '#7c2d12' : '#1e293b', 'opamp');
+      // Feedback overhead loop R_f
+      sc.addLine([-0.38, 0.0, 0], [-0.38, 0.85 + ex * 0.25, 0], '#fbbf24', 2.5, 'rf');
+      sc.addLine([-0.38, 0.85 + ex * 0.25, 0], [1.18, 0.85 + ex * 0.25, 0], '#fbbf24', 2.5, 'rf');
+      sc.addCyl(0.38, 0.85 + ex * 0.25, 0, 0.16, 0.68, 'x', 12, m === 2 ? '#f87171' : '#34d399', 'rf');
+      sc.addLine([1.18, 0.85 + ex * 0.25, 0], [1.18, 0.0, 0], '#fbbf24', 2.5, 'rf');
+      sc.addLine([0.66, 0.0, 0], [1.95, 0.0, 0], '#34d399', 3.2, 'vout');
+      sc.addSphere(-1.8 + p * 1.45, Math.sin(t * 3.2) * 0.16, 0, 0.09, '#60a5fa', 'vin');
+      const outY = m === 0 ? -Math.sin(t * 3.2) * 0.28 : m === 1 ? Math.sin(t * 3.2) * 0.28 : (Math.sin(t * 3.2) >= 0 ? 0.34 : -0.34);
+      sc.addSphere(0.75 + p * 1.15, outY, 0, 0.10, m === 2 ? '#f87171' : '#34d399', 'vout');
+      return m === 0 ? 'Inverting · A_v = −R_f/R_in · 180° Phase Flip' : m === 1 ? 'Non-Inverting · A_v = 1 + R_f/R_in · High Z_in' : 'Schmitt / Comparator · ±V_sat Hysteresis Snap';
+    }
+    if (mid === 'm3d_rlc_series') {
+      const r = Math.max(0.3, Number(v) || 1.0);
+      const q = 1 / (1 + Math.pow((r - 1 / r) * 2.2, 2));
+      const p = (t * (0.45 + q * 0.9)) % 1;
+      sc.addBox(0, -0.82 - ex * 0.3, 0, 4.1, 0.12, 0.55, '#1e3a8a', 'loop');
+      sc.addCyl(-1.72, -0.08, 0, 0.32, 0.24, 'z', 14, '#f87171', 'src');
+      sc.addLine([-1.72, 0.25, 0], [-1.72, 0.58, 0], '#f87171', 3, 'src');
+      sc.addLine([-1.72, 0.58, 0], [1.65, 0.58, 0], '#e2e8f0', 2.5, 'loop');
+      // R, L, C in series
+      sc.addCyl(-0.78, 0.58 + ex * 0.15, 0, 0.20, 0.68, 'x', 12, '#d6b27c', 'res');
+      for (let i = 0; i < 4; i++) sc.addCyl(0.08 + i * 0.17, 0.58 + ex * 0.15, 0, 0.22, 0.09, 'x', 12, '#fbbf24', 'ind');
+      sc.addBox(1.22, 0.58 + ex * 0.15, 0, 0.07, 0.52, 0.52, '#cbd5e1', 'cap');
+      sc.addBox(1.36, 0.58 + ex * 0.15, 0, 0.16, 0.46, 0.46, '#38bdf8', 'cap');
+      sc.addBox(1.50, 0.58 + ex * 0.15, 0, 0.07, 0.52, 0.52, '#cbd5e1', 'cap');
+      sc.addLine([1.65, 0.58, 0], [1.65, -0.78, 0], '#60a5fa', 3, 'loop');
+      sc.addSphere(-1.65 + p * 3.25, 0.58, 0, 0.06 + 0.07 * q, q > 0.85 ? '#34d399' : '#38bdf8', 'loop');
+      return `f/f₀ = ${r.toFixed(1)}× · ${r < 0.9 ? 'Capacitive (I leads V)' : r > 1.1 ? 'Inductive (I lags V)' : 'RESONANCE! Z = R · Peak I'}`;
+    }
+    if (mid === 'm3d_voltage_reg') {
+      const vin = Math.max(5.5, Number(v) || 9.0);
+      const regOk = vin >= 7.0;
+      const vout = regOk ? 5.0 : Math.max(3.5, vin - 1.7);
+      const heat = Math.min(1, Math.max(0, (vin - 6) / 9));
+      const p = (t * 0.9) % 1;
+      sc.addBox(0, -0.82 - ex * 0.3, 0, 4.1, 0.12, 0.55, '#1e3a8a', 'reg');
+      sc.addLine([-1.9, 0.25, 0], [-0.45, 0.25, 0], '#f87171', 3.5, 'vin');
+      sc.addCyl(-1.05, -0.25, 0, 0.22, 0.68, 'y', 12, '#0284c7', 'cin');
+      // TO-220 Body + Heatsink Fins
+      sc.addBox(0.0, 0.18, 0, 0.88, 0.72, 0.36, '#1e293b', 'reg');
+      sc.addBox(0.0, 0.80 + ex * 0.25, 0, 1.18, 0.52, 0.28, heat > 0.65 ? '#ef4444' : heat > 0.35 ? '#f59e0b' : '#94a3b8', 'sink');
+      sc.addLine([0.45, 0.25, 0], [1.85, 0.25, 0], regOk ? '#34d399' : '#fbbf24', 3.5, 'vout');
+      sc.addCyl(1.18, -0.28, 0, 0.16, 0.54, 'y', 12, '#38bdf8', 'vout');
+      sc.addSphere(-1.8 + p * 1.35, 0.25, 0, 0.09, '#f87171', 'vin');
+      sc.addSphere(0.45 + p * 1.35, 0.25, 0, 0.09, regOk ? '#34d399' : '#fbbf24', 'vout');
+      return `V_in = ${vin.toFixed(1)} V → V_out = ${vout.toFixed(2)} V · ${regOk ? 'Regulated (+5 V Locked)' : 'Dropout Warning!'}`;
+    }
+    if (mid === 'm3d_pcb_stackup') {
+      const m = Math.round(v) % 3;
+      const sp = m === 2 ? 0.34 + ex * 0.35 : 0.0 + ex * 0.35;
+      // 4 copper layers + FR-4 core
+      sc.addBox(0, 0.66 + sp * 2, 0, 3.4, 0.10, 1.75, '#f59e0b', 'l1');
+      sc.addBox(0, 0.32 + sp, 0, 3.4, 0.10, 1.75, '#ea580c', 'l2');
+      sc.addBox(0, 0.0, 0, 3.4, 0.36, 1.75, st.cutaway ? '#334155' : '#64748b', 'core');
+      sc.addBox(0, -0.32 - sp, 0, 3.4, 0.10, 1.75, '#dc2626', 'l3');
+      sc.addBox(0, -0.66 - sp * 2, 0, 3.4, 0.10, 1.75, '#f59e0b', 'core');
+      // Plated Through-Hole Via Barrel
+      sc.addCyl(-0.95, 0.0, 0.58, 0.15, 1.48 + sp * 4, 'y', 14, '#cbd5e1', 'via');
+      const p = (t * 0.9) % 1;
+      if (m === 0) {
+        sc.addSphere(-1.4 + p * 2.8, 0.76 + sp * 2, 0, 0.09, '#38bdf8', 'l1');
+        sc.addSphere(1.4 - p * 2.8, 0.40 + sp, 0, 0.08, '#34d399', 'l2');
+      } else {
+        sc.addSphere(-0.95, -0.35 - sp + p * (1.05 + sp * 3), 0.58, 0.10, '#fbbf24', 'via');
+      }
+      return m === 0 ? 'L1 Signal Trace → L2 Solid GND Return Current' : m === 1 ? 'L3 Power Rail → Plated Through-Hole Via → L1' : 'Exploded 4-Layer FR-4 Stack-Up (1.6 mm Total)';
+    }
     return '';
   }
 
@@ -4862,6 +5121,12 @@
   function getLegendForModel(mid) {
     if (mid === 'm3d_capacitor') return [['v13-dot-e', 'Electric Field Flux (V/d)'], ['v13-dot-h', 'Charge Plates (+Q / −Q)'], ['v13-dot-b', 'Insulating Dielectric (ε_r)']];
     if (mid === 'm3d_rc_filter') return [['v13-dot-h', 'V_in / Resistor R Drop'], ['v13-dot-e', 'V_out Pass Signal'], ['v13-dot-b', 'High-f Shunt (C → GND)']];
+    if (mid === 'm3d_lc_oscillator') return [['v13-dot-e', 'Tank Energy (C₁/C₂)'], ['v13-dot-h', 'Magnetic Swing (L / RFC)'], ['v13-dot-b', '180° Feedback Tap']];
+    if (mid === 'm3d_rc_oscillator') return [['v13-dot-e', 'Sine Output / RC Shift'], ['v13-dot-h', 'Feedback Loop (A·β)'], ['v13-dot-b', 'GND Reference']];
+    if (mid === 'm3d_opamp_amp') return [['v13-dot-b', 'Input Signal (V_in)'], ['v13-dot-e', 'Amplified Output (V_out)'], ['v13-dot-h', 'Feedback Path (R_f)']];
+    if (mid === 'm3d_rlc_series') return [['v13-dot-h', 'Supply / Resistance (R)'], ['v13-dot-e', 'Resonant Current (I)'], ['v13-dot-b', 'Reactive Energy (L / C)']];
+    if (mid === 'm3d_voltage_reg') return [['v13-dot-h', 'Unregulated V_in / Heat'], ['v13-dot-e', 'Regulated +5.0 V Out'], ['v13-dot-b', 'Decoupling Cap (GND)']];
+    if (mid === 'm3d_pcb_stackup') return [['v13-dot-b', 'L1 High-Speed Signal'], ['v13-dot-e', 'L2 Solid GND Return'], ['v13-dot-h', 'L3 Power & Plated Via']];
     if (['m3d_resistor', 'm3d_heatsink'].includes(mid)) return [['v13-dot-h', 'Conventional Current (I)'], ['v13-dot-e', 'Drift Electrons (e⁻)'], ['v13-dot-b', 'Joule Heat (I²R)']];
     if (['m3d_inductor', 'm3d_transformer', 'm3d_toroid', 'm3d_relay', 'm3d_motor'].includes(mid)) return [['v13-dot-h', 'Coil Current (I)'], ['v13-dot-e', 'Magnetic Flux (B / Φ)'], ['v13-dot-b', 'Induced EMF / Force']];
     if (['m3d_em_wave', 'm3d_coax', 'm3d_dipole', 'm3d_waveguide', 'm3d_satellite', 'm3d_radar_dish', 'm3d_fiber'].includes(mid)) return [['v13-dot-e', 'E-Field / Light Ray'], ['v13-dot-h', 'H-Field / Cladding'], ['v13-dot-b', 'Wave Propagation (k)']];
@@ -4875,6 +5140,12 @@
     }
     if (mid === 'm3d_capacitor') return md.id === 'hi' || /high/i.test(md.label) ? 'High C' : /low/i.test(md.label) ? 'Low C' : 'Nominal';
     if (mid === 'm3d_rc_filter') return md.state === 'ON' ? 'Passband' : md.state === 'WARN' ? '−3 dB Cutoff' : 'Attenuated';
+    if (mid === 'm3d_lc_oscillator') return md.state === 'ON' ? 'Oscillating' : md.state === 'WARN' ? 'Overdriven' : 'Damped';
+    if (mid === 'm3d_rc_oscillator') return md.state === 'ON' ? 'Pure Sine' : md.state === 'WARN' ? 'Clipped' : 'Decaying';
+    if (mid === 'm3d_opamp_amp') return md.state === 'ON' ? 'Linear Gain' : 'Saturated';
+    if (mid === 'm3d_rlc_series') return md.state === 'ON' ? 'Resonance' : md.state === 'WARN' ? 'Capacitive' : 'Inductive';
+    if (mid === 'm3d_voltage_reg') return md.state === 'ON' ? '+5 V Locked' : md.state === 'WARN' ? 'High Heat' : 'Dropout';
+    if (mid === 'm3d_pcb_stackup') return md.state === 'ON' ? 'Coupled' : 'Exploded';
     if (['m3d_resistor', 'm3d_heatsink'].includes(mid)) return md.state === 'ON' ? 'Active' : md.state === 'WARN' ? 'Warm' : 'Nominal';
     if (['m3d_inductor', 'm3d_transformer', 'm3d_toroid'].includes(mid)) return md.state === 'ON' ? 'High Flux' : md.state === 'WARN' ? 'Nominal' : 'Low Flux';
     if (['m3d_relay', 'm3d_motor', 'm3d_shm'].includes(mid)) return md.state === 'ON' ? 'Energized' : md.state === 'WARN' ? 'Transition' : 'Idle';
