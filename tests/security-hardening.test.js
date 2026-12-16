@@ -845,4 +845,13 @@ test('Topic Studio Pro features: fuzzy typeahead, vs compare, calculators, live 
   assert.equal(colpittsHtml.includes('m3d_lc_oscillator'), true);
   assert.equal(colpittsHtml.includes('Full 3D Circuit Assembly'), true);
   assert.equal(colpittsHtml.includes('No physical 3D simulation exists'), false);
+
+  // Verify Colpitts 2D schematic physics fixes (C_c DC block, C_b DC block, grounded C2-C1 midpoint, NPN arrow) + 3D legend & autoRot defaults
+  const colpittsSvg = String(sandbox.V13_CIRCUITS.ckt_colpitts_osc.svg || '');
+  assert.equal(colpittsSvg.includes('C_c'), true, 'Colpitts SVG must isolate +V_CC from tank via C_c');
+  assert.equal(colpittsSvg.includes('C_b'), true, 'Colpitts SVG must block DC bias via C_b');
+  assert.equal(colpittsSvg.includes('Midpoint = GND'), true, 'Colpitts SVG must ground C2-C1 midpoint for 180° phase flip');
+  assert.equal(colpittsSvg.includes('polygon points="266,134'), true, 'Colpitts SVG must draw NPN emitter arrow');
+  assert.equal(src02.includes("['v13-dot-g', '180° Feedback Tap']"), true, 'Colpitts 3D legend must use emerald dot matching feedback wire');
+  assert.equal(fs.readFileSync(path.join(ROOT, 'assets/styles.css'), 'utf8').includes('.v13-dot-g'), true, 'styles.css must define .v13-dot-g');
 });

@@ -3673,10 +3673,11 @@ body.v13-simple .nav .nav-label.v13-extra-lbl { display: none !important; }
 /* 3D Carrier Flow Legend & Operating Mode Case Cards */
 .v13-3d-legend { display: flex; flex-wrap: wrap; gap: 12px; padding: 8px 12px; font-size: 11.5px; font-weight: 600; color: var(--text-2, #475569); background: rgba(15,23,42,.03); border-top: 1px solid rgba(148,163,184,.2); }
 .v13-3d-legend span { display: inline-flex; align-items: center; gap: 6px; }
-.v13-dot-e, .v13-dot-h, .v13-dot-b { display: inline-block; width: 9px; height: 9px; border-radius: 999px; }
+.v13-dot-e, .v13-dot-h, .v13-dot-b, .v13-dot-g { display: inline-block; width: 9px; height: 9px; border-radius: 999px; }
 .v13-dot-e { background: #38bdf8; box-shadow: 0 0 0 2px rgba(56,189,248,.22); }
 .v13-dot-h { background: #fbbf24; box-shadow: 0 0 0 2px rgba(251,191,36,.24); }
 .v13-dot-b { background: #94a3b8; border: 1.5px solid #f59e0b; }
+.v13-dot-g { background: #34d399; box-shadow: 0 0 0 2px rgba(52,211,153,.24); }
 .v13-3d-modes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 12px 6px; border-top: 1px solid rgba(148,163,184,.2); }
 .v13-modes-lbl { font-size: 11.5px; font-weight: 700; color: var(--text-2, #475569); margin-right: 4px; }
 .v13-mode-btn { appearance: none; border: 1px solid rgba(148,163,184,.4); background: var(--surface, #fff); color: var(--text, #0f172a); padding: 5px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 700; cursor: pointer; transition: all .15s; }
