@@ -132,7 +132,13 @@
       ['Colpitts Oscillator', 'Analog Circuits'],
       ['Buck Converter', 'Power Electronics'],
       ['Boost Converter', 'Power Electronics'],
-      ['Current Mirror', 'Analog Circuits']
+      ['Current Mirror', 'Analog Circuits'],
+      ['PID Controller', 'Control Systems'],
+      ['IC 7805 Voltage Regulator', 'Power Electronics'],
+      ['AM Modulator', 'Communications'],
+      ['Single-Phase H-Bridge Inverter', 'Power Electronics'],
+      ['Optocoupler Relay Driver', 'Embedded Hardware'],
+      ['L293D H-Bridge Motor Driver', 'Embedded Hardware']
     ].forEach(function (pair) { push(pair[0], 'core', pair[1]); });
 
     const bd = typeof W.__v13BookData === 'function' ? W.__v13BookData() : (W.BOOK_DATA || {});

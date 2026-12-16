@@ -857,33 +857,55 @@
       title: 'Four Negative Feedback Amplifier Topologies (Sampling–Mixing)',
       code: 'EC-206', cat: 'Analog',
       formula: 'A_f = A / (1 + Aβ)  |  BW_f = BW · (1 + Aβ)  |  THD_f = THD / (1 + Aβ)',
-      svg: `<svg viewBox="0 0 640 225" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="4 Negative Feedback Topologies">
-        <rect width="640" height="225" rx="10" fill="var(--bg2,#f8fafc)"/>
-        <g font-family="sans-serif">
-          <text x="320" y="24" text-anchor="middle" fill="#2563eb" font-size="12" font-weight="800">NEGATIVE FEEDBACK TOPOLOGIES &amp; IMPEDANCE EFFECT (D = 1 + Aβ)</text>
-          <g transform="translate(22,42)">
-            <rect width="286" height="76" rx="8" fill="var(--bg,#fff)" stroke="#2563eb" stroke-width="1.8"/>
-            <text x="14" y="24" fill="#2563eb" font-size="11.5" font-weight="800">1. Voltage–Series (Voltage Amp)</text>
-            <text x="14" y="44" fill="var(--text,#0f172a)" font-size="10.5">Sample: Output V (Shunt) · Mix: Series</text>
-            <text x="14" y="62" fill="#16a34a" font-size="10.5" font-weight="700">Z_if = Z_i · D ↑   |   Z_of = Z_o / D ↓</text>
+      svg: `<svg viewBox="0 0 650 250" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,sans-serif" class="v12-ckt-svg">
+        <rect width="650" height="250" rx="10" fill="#0f172a"/>
+        <text x="325" y="22" text-anchor="middle" fill="#38bdf8" font-size="12" font-weight="800">FOUR NEGATIVE FEEDBACK TOPOLOGIES  (D = 1 + Aβ · Series ↑ Z · Shunt ↓ Z)</text>
+        <g stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" font-size="8.6" font-weight="700">
+          <!-- 1 Voltage-Series -->
+          <g transform="translate(18,36)">
+            <rect width="300" height="94" rx="8" fill="#1e293b" stroke="#334155" stroke-width="1.2"/>
+            <text x="12" y="16" fill="#38bdf8" font-size="9.5" stroke="none">1. Voltage–Series (Voltage Amp)</text>
+            <path d="M16 40 H54 M82 40 H122 M182 40 H268 M228 40 V72 H178 M124 72 H68 V46" stroke="#94a3b8"/>
+            <circle cx="68" cy="40" r="10" fill="#0f172a" stroke="#38bdf8"/><text x="68" y="43" text-anchor="middle" fill="#f8fafc" stroke="none" font-size="8">Σ</text>
+            <polygon points="122,25 122,55 182,40" fill="#0f172a" stroke="#38bdf8"/><text x="143" y="43" text-anchor="middle" fill="#f8fafc" stroke="none">Aᵥ</text>
+            <rect x="124" y="61" width="54" height="22" rx="4" fill="#0f172a" stroke="#fbbf24"/><text x="151" y="75" text-anchor="middle" fill="#fbbf24" stroke="none">β</text>
+            <circle cx="228" cy="40" r="3" fill="#34d399" stroke="none"/><text x="272" y="43" fill="#34d399" stroke="none">Vₒ</text>
+            <text x="150" y="90" text-anchor="middle" fill="#34d399" stroke="none" font-size="7.8">Z_if = Z_i·D ↑   |   Z_of = Z_o / D ↓</text>
           </g>
-          <g transform="translate(332,42)">
-            <rect width="286" height="76" rx="8" fill="var(--bg,#fff)" stroke="#7c3aed" stroke-width="1.8"/>
-            <text x="14" y="24" fill="#7c3aed" font-size="11.5" font-weight="800">2. Voltage–Shunt (Transresistance)</text>
-            <text x="14" y="44" fill="var(--text,#0f172a)" font-size="10.5">Sample: Output V (Shunt) · Mix: Shunt</text>
-            <text x="14" y="62" fill="#7c3aed" font-size="10.5" font-weight="700">Z_if = Z_i / D ↓   |   Z_of = Z_o / D ↓</text>
+          <!-- 2 Voltage-Shunt -->
+          <g transform="translate(332,36)">
+            <rect width="300" height="94" rx="8" fill="#1e293b" stroke="#334155" stroke-width="1.2"/>
+            <text x="12" y="16" fill="#c084fc" font-size="9.5" stroke="none">2. Voltage–Shunt (Transresistance)</text>
+            <path d="M16 40 H122 M182 40 H268 M228 40 V72 H178 M124 72 H68 V40" stroke="#94a3b8"/>
+            <circle cx="68" cy="40" r="3.5" fill="#c084fc" stroke="none"/><circle cx="228" cy="40" r="3" fill="#34d399" stroke="none"/>
+            <polygon points="122,25 122,55 182,40" fill="#0f172a" stroke="#c084fc"/><text x="143" y="43" text-anchor="middle" fill="#f8fafc" stroke="none">Rₘ</text>
+            <rect x="124" y="61" width="54" height="22" rx="4" fill="#0f172a" stroke="#fbbf24"/><text x="151" y="75" text-anchor="middle" fill="#fbbf24" stroke="none">β</text>
+            <text x="272" y="43" fill="#34d399" stroke="none">Vₒ</text><text x="20" y="34" fill="#94a3b8" stroke="none" font-size="7.5">Iₛ</text>
+            <text x="150" y="90" text-anchor="middle" fill="#c084fc" stroke="none" font-size="7.8">Z_if = Z_i / D ↓   |   Z_of = Z_o / D ↓</text>
           </g>
-          <g transform="translate(22,132)">
-            <rect width="286" height="76" rx="8" fill="var(--bg,#fff)" stroke="#ea580c" stroke-width="1.8"/>
-            <text x="14" y="24" fill="#ea580c" font-size="11.5" font-weight="800">3. Current–Series (Transconductance)</text>
-            <text x="14" y="44" fill="var(--text,#0f172a)" font-size="10.5">Sample: Output I (Series) · Mix: Series</text>
-            <text x="14" y="62" fill="#ea580c" font-size="10.5" font-weight="700">Z_if = Z_i · D ↑   |   Z_of = Z_o · D ↑</text>
+          <!-- 3 Current-Series -->
+          <g transform="translate(18,142)">
+            <rect width="300" height="94" rx="8" fill="#1e293b" stroke="#334155" stroke-width="1.2"/>
+            <text x="12" y="16" fill="#fb923c" font-size="9.5" stroke="none">3. Current–Series (Transconductance)</text>
+            <path d="M16 40 H54 M82 40 H122 M182 40 H268 M248 40 V54 H228 V72 H178 M124 72 H68 V46" stroke="#94a3b8"/>
+            <circle cx="68" cy="40" r="10" fill="#0f172a" stroke="#fb923c"/><text x="68" y="43" text-anchor="middle" fill="#f8fafc" stroke="none" font-size="8">Σ</text>
+            <polygon points="122,25 122,55 182,40" fill="#0f172a" stroke="#fb923c"/><text x="143" y="43" text-anchor="middle" fill="#f8fafc" stroke="none">Gₘ</text>
+            <rect x="210" y="32" width="18" height="16" rx="2" fill="#0f172a" stroke="#fb923c"/><text x="219" y="43" text-anchor="middle" fill="#fb923c" stroke="none" font-size="6.8">Rₑ</text>
+            <rect x="124" y="61" width="54" height="22" rx="4" fill="#0f172a" stroke="#fbbf24"/><text x="151" y="75" text-anchor="middle" fill="#fbbf24" stroke="none">β</text>
+            <text x="272" y="43" fill="#34d399" stroke="none">Iₒ</text>
+            <text x="150" y="90" text-anchor="middle" fill="#fb923c" stroke="none" font-size="7.8">Z_if = Z_i·D ↑   |   Z_of = Z_o·D ↑</text>
           </g>
-          <g transform="translate(332,132)">
-            <rect width="286" height="76" rx="8" fill="var(--bg,#fff)" stroke="#0891b2" stroke-width="1.8"/>
-            <text x="14" y="24" fill="#0891b2" font-size="11.5" font-weight="800">4. Current–Shunt (Current Amp)</text>
-            <text x="14" y="44" fill="var(--text,#0f172a)" font-size="10.5">Sample: Output I (Series) · Mix: Shunt</text>
-            <text x="14" y="62" fill="#0891b2" font-size="10.5" font-weight="700">Z_if = Z_i / D ↓   |   Z_of = Z_o · D ↑</text>
+          <!-- 4 Current-Shunt -->
+          <g transform="translate(332,142)">
+            <rect width="300" height="94" rx="8" fill="#1e293b" stroke="#334155" stroke-width="1.2"/>
+            <text x="12" y="16" fill="#22d3ee" font-size="9.5" stroke="none">4. Current–Shunt (Current Amp)</text>
+            <path d="M16 40 H122 M182 40 H268 M248 40 V54 H228 V72 H178 M124 72 H68 V40" stroke="#94a3b8"/>
+            <circle cx="68" cy="40" r="3.5" fill="#22d3ee" stroke="none"/>
+            <polygon points="122,25 122,55 182,40" fill="#0f172a" stroke="#22d3ee"/><text x="143" y="43" text-anchor="middle" fill="#f8fafc" stroke="none">Aᵢ</text>
+            <rect x="210" y="32" width="18" height="16" rx="2" fill="#0f172a" stroke="#22d3ee"/><text x="219" y="43" text-anchor="middle" fill="#22d3ee" stroke="none" font-size="6.8">R_f</text>
+            <rect x="124" y="61" width="54" height="22" rx="4" fill="#0f172a" stroke="#fbbf24"/><text x="151" y="75" text-anchor="middle" fill="#fbbf24" stroke="none">β</text>
+            <text x="272" y="43" fill="#34d399" stroke="none">Iₒ</text><text x="20" y="34" fill="#94a3b8" stroke="none" font-size="7.5">Iₛ</text>
+            <text x="150" y="90" text-anchor="middle" fill="#22d3ee" stroke="none" font-size="7.8">Z_if = Z_i / D ↓   |   Z_of = Z_o·D ↑</text>
           </g>
         </g>
       </svg>`,
@@ -2194,41 +2216,32 @@
 
     ckt_pid_controller: {
       title: 'PID Closed-Loop Controller Block Diagram & Step Response',
-      svg: `<svg viewBox="0 0 640 205" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,sans-serif">
-        <rect width="640" height="205" rx="8" fill="#f8fafc"/>
-        <text x="320" y="20" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">Parallel PID Controller — u(t) = K_p·e(t) + K_i·∫e(t)dt + K_d·de/dt</text>
-        <g stroke-width="1.5" font-size="9" font-weight="700">
-          <text x="20" y="88" fill="#0f172a">R(s)</text>
-          <circle cx="72" cy="84" r="14" fill="#dbeafe" stroke="#2563eb"/>
-          <text x="72" y="88" text-anchor="middle" font-size="12" fill="#1e3a8a">Σ</text>
-          <text x="54" y="76" font-size="10" fill="#16a34a">+</text>
-          <text x="78" y="109" font-size="11" fill="#dc2626">−</text>
-          <rect x="132" y="34" width="110" height="28" rx="6" fill="#fef3c7" stroke="#d97706"/>
-          <text x="187" y="52" text-anchor="middle" fill="#92400e">P: K_p (Fast)</text>
-          <rect x="132" y="70" width="110" height="28" rx="6" fill="#dcfce7" stroke="#16a34a"/>
-          <text x="187" y="88" text-anchor="middle" fill="#166534">I: K_i / s (0 e_ss)</text>
-          <rect x="132" y="106" width="110" height="28" rx="6" fill="#ede9fe" stroke="#7c3aed"/>
-          <text x="187" y="124" text-anchor="middle" fill="#5b21b6">D: K_d·s (Damping)</text>
-          <circle cx="290" cy="84" r="14" fill="#e0f2fe" stroke="#0284c7"/>
-          <text x="290" y="88" text-anchor="middle" font-size="12" fill="#075985">Σ</text>
-          <rect x="336" y="64" width="110" height="40" rx="6" fill="#ffedd5" stroke="#ea580c"/>
-          <text x="391" y="82" text-anchor="middle" fill="#9a3412">Plant G(s)</text>
-          <text x="391" y="95" text-anchor="middle" font-size="7.8" fill="#c2410c">Motor / Oven / Drone</text>
-          <rect x="240" y="146" width="120" height="28" rx="6" fill="#f1f5f9" stroke="#64748b"/>
-          <text x="300" y="164" text-anchor="middle" fill="#334155">Sensor H(s)</text>
-          <text x="488" y="76" fill="#0f172a">C(s)</text>
-          <path d="M42 84 H58 M86 84 H132 M108 84 V48 H132 M108 84 V120 H132 M242 48 H290 V70 M242 84 H276 M242 120 H290 V98 M304 84 H336 M446 84 H504 M470 84 V160 H360 M240 160 H72 V98" fill="none" stroke="#0f172a" stroke-width="1.6"/>
+      svg: `<svg viewBox="0 0 650 220" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,sans-serif" class="v12-ckt-svg">
+        <rect width="650" height="220" rx="10" fill="#0f172a"/>
+        <text x="325" y="22" text-anchor="middle" font-size="12" font-weight="800" fill="#38bdf8">PID Controller — u(t) = Kₚ·e(t) + Kᵢ·∫e(t)dt + K_d·de/dt</text>
+        <g stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" font-size="9" font-weight="700">
+          <path d="M36 90 H58 M86 90 H130 M106 90 V50 H130 M106 90 V130 H130 M238 50 H282 V76 M238 90 H268 M238 130 H282 V104 M296 90 H326 M426 90 H486 M456 90 V172 H346 M228 172 H72 V104" stroke="#94a3b8"/>
+          <circle cx="106" cy="90" r="3.2" fill="#38bdf8" stroke="none"/><circle cx="456" cy="90" r="3.2" fill="#34d399" stroke="none"/>
+          <circle cx="72" cy="90" r="14" fill="#1e293b" stroke="#38bdf8"/><text x="72" y="94" text-anchor="middle" font-size="12" fill="#f8fafc" stroke="none">Σ</text>
+          <text x="51" y="80" fill="#34d399" stroke="none">+</text><text x="79" y="116" fill="#f87171" stroke="none">−</text>
+          <rect x="130" y="36" width="108" height="28" rx="6" fill="#1e293b" stroke="#fbbf24"/><text x="184" y="54" text-anchor="middle" fill="#fbbf24" stroke="none">P: Kₚ (Speed)</text>
+          <rect x="130" y="76" width="108" height="28" rx="6" fill="#1e293b" stroke="#34d399"/><text x="184" y="94" text-anchor="middle" fill="#34d399" stroke="none">I: Kᵢ/s (0 e_ss)</text>
+          <rect x="130" y="116" width="108" height="28" rx="6" fill="#1e293b" stroke="#c084fc"/><text x="184" y="134" text-anchor="middle" fill="#c084fc" stroke="none">D: K_d·s (Damp)</text>
+          <circle cx="282" cy="90" r="14" fill="#1e293b" stroke="#38bdf8"/><text x="282" y="94" text-anchor="middle" font-size="12" fill="#f8fafc" stroke="none">Σ</text>
+          <rect x="326" y="68" width="100" height="44" rx="6" fill="#1e293b" stroke="#fb923c"/><text x="376" y="88" text-anchor="middle" fill="#fb923c" stroke="none">Plant G(s)</text><text x="376" y="102" text-anchor="middle" font-size="7.6" fill="#cbd5e1" stroke="none">Motor / Oven</text>
+          <rect x="228" y="158" width="118" height="28" rx="6" fill="#1e293b" stroke="#94a3b8"/><text x="287" y="176" text-anchor="middle" fill="#e2e8f0" stroke="none">Sensor H(s)</text>
+          <text x="16" y="94" fill="#f8fafc" stroke="none">R(s)</text><text x="466" y="80" fill="#34d399" stroke="none">C(s)</text>
+          <!-- Step response panel -->
+          <rect x="498" y="38" width="136" height="148" rx="8" fill="#1e293b" stroke="#334155" stroke-width="1.2"/>
+          <text x="566" y="56" text-anchor="middle" font-size="9" fill="#f8fafc" stroke="none">Step Response</text>
+          <line x1="510" y1="88" x2="624" y2="88" stroke="#64748b" stroke-width="1" stroke-dasharray="3 3"/>
+          <line x1="510" y1="158" x2="624" y2="158" stroke="#94a3b8" stroke-width="1.2"/>
+          <path d="M510,158 Q525,58 545,68 T580,86 L624,88" stroke="#34d399" stroke-width="2.4"/>
+          <path d="M510,158 Q522,42 542,112 T575,80 T605,91 L624,88" stroke="#fbbf24" stroke-width="1.3" stroke-dasharray="3 2"/>
+          <text x="566" y="146" text-anchor="middle" font-size="7.5" fill="#34d399" stroke="none">PID: fast, damped</text>
+          <text x="566" y="174" text-anchor="middle" font-size="7.3" fill="#fbbf24" stroke="none">dashed = P only</text>
         </g>
-        <g>
-          <rect x="520" y="38" width="104" height="128" rx="6" fill="#ffffff" stroke="#cbd5e1"/>
-          <text x="572" y="54" text-anchor="middle" font-size="8.5" font-weight="800" fill="#0f172a">Step Response</text>
-          <line x1="532" y1="84" x2="614" y2="84" stroke="#94a3b8" stroke-dasharray="3 2"/>
-          <line x1="532" y1="150" x2="614" y2="150" stroke="#334155" stroke-width="1"/>
-          <path d="M532,150 Q545,62 560,72 T592,84 L614,84" fill="none" stroke="#2563eb" stroke-width="2"/>
-          <text x="572" y="140" text-anchor="middle" font-size="7.2" font-weight="700" fill="#16a34a">PID settles fast</text>
-          <text x="572" y="159" text-anchor="middle" font-size="7" fill="#64748b">Low overshoot</text>
-        </g>
-        <text x="320" y="196" text-anchor="middle" font-size="8.3" font-weight="700" fill="#334155">P reduces rise time  ·  I eliminates steady-state error  ·  D reduces overshoot &amp; improves stability</text>
+        <text x="325" y="206" text-anchor="middle" font-size="8.4" font-weight="700" fill="#cbd5e1">P cuts rise time · I eliminates steady-state error · D cuts overshoot &amp; rings</text>
       </svg>`,
       notes: 'Combines Proportional, Integral, and Derivative error actions to drive plant output accurately to the setpoint.',
       current_flow: 'Error e(t) = r(t) − y(t) feeds parallel P, I, D branches summed to actuator drive u(t).',
@@ -2399,31 +2412,39 @@
 
     ckt_motor_dc_ac: {
       title: 'DC Motor & 3-Phase Induction Motor Construction Cutaway',
-      svg: `<svg viewBox="0 0 640 205" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,sans-serif">
-        <rect width="640" height="205" rx="8" fill="#f8fafc"/>
-        <text x="165" y="20" text-anchor="middle" font-size="11" font-weight="800" fill="#0f172a">DC Motor (Brushed Commutator)</text>
-        <text x="475" y="20" text-anchor="middle" font-size="11" font-weight="800" fill="#0f172a">3-Phase Induction Motor (Squirrel Cage)</text>
-        <line x1="320" y1="14" x2="320" y2="195" stroke="#cbd5e1" stroke-dasharray="4 3"/>
-        <g>
-          <rect x="42" y="66" width="54" height="72" rx="6" fill="#fecaca" stroke="#dc2626" stroke-width="1.6"/>
-          <text x="69" y="106" text-anchor="middle" font-size="15" font-weight="900" fill="#991b1b">N</text>
-          <rect x="234" y="66" width="54" height="72" rx="6" fill="#bfdbfe" stroke="#2563eb" stroke-width="1.6"/>
-          <text x="261" y="106" text-anchor="middle" font-size="15" font-weight="900" fill="#1e3a8a">S</text>
-          <circle cx="165" cy="102" r="42" fill="#e2e8f0" stroke="#475569" stroke-width="2"/>
-          <circle cx="165" cy="102" r="14" fill="#fbbf24" stroke="#b45309" stroke-width="1.6"/>
-          <rect x="138" y="96" width="12" height="12" fill="#334155"/><rect x="180" y="96" width="12" height="12" fill="#334155"/>
-          <text x="165" y="164" text-anchor="middle" font-size="8.6" font-weight="700" fill="#334155">Split-ring commutator + carbon brushes</text>
-          <text x="165" y="180" text-anchor="middle" font-size="8.2" fill="#1d4ed8">N ∝ (V − I_a·R_a) / Φ   |   τ ∝ Φ·I_a</text>
+      svg: `<svg viewBox="0 0 650 222" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,sans-serif" class="v12-ckt-svg">
+        <rect width="650" height="222" rx="10" fill="#0f172a"/>
+        <text x="160" y="22" text-anchor="middle" font-size="11.5" font-weight="800" fill="#38bdf8">DC Motor (Brushed Commutator)</text>
+        <text x="485" y="22" text-anchor="middle" font-size="11.5" font-weight="800" fill="#34d399">3-Φ Induction Motor &amp; Torque–Slip</text>
+        <line x1="322" y1="14" x2="322" y2="208" stroke="#334155" stroke-dasharray="4 4"/>
+        <!-- DC Motor flux + commutator + coil -->
+        <g stroke-width="2" fill="none">
+          <path d="M88 74 H232 M88 94 H232 M88 114 H232 M88 134 H232" stroke="#38bdf8" stroke-width="0.9" stroke-dasharray="3 4" opacity="0.6"/>
+          <rect x="34" y="64" width="52" height="80" rx="6" fill="#7f1d1d" stroke="#ef4444"/><text x="60" y="110" text-anchor="middle" font-size="16" font-weight="900" fill="#fecaca" stroke="none">N</text>
+          <rect x="234" y="64" width="52" height="80" rx="6" fill="#1e3a8a" stroke="#38bdf8"/><text x="260" y="110" text-anchor="middle" font-size="16" font-weight="900" fill="#bfdbfe" stroke="none">S</text>
+          <circle cx="160" cy="104" r="44" fill="#1e293b" stroke="#94a3b8" stroke-width="2.2"/>
+          <rect x="128" y="88" width="64" height="32" rx="4" stroke="#fbbf24" stroke-width="2.4"/>
+          <path d="M148 104 A12 12 0 1 1 172 104" stroke="#34d399" stroke-width="3"/><path d="M172 104 A12 12 0 1 1 148 104" stroke="#f472b6" stroke-width="3"/>
+          <rect x="130" y="98" width="12" height="12" fill="#fbbf24" stroke="none"/><rect x="178" y="98" width="12" height="12" fill="#fbbf24" stroke="none"/>
+          <text x="160" y="172" text-anchor="middle" font-size="8.6" font-weight="700" fill="#e2e8f0" stroke="none">Split-ring reverses coil I every 180°</text>
+          <text x="160" y="190" text-anchor="middle" font-size="8.5" font-weight="700" fill="#fbbf24" stroke="none">E_b = V − I_a·R_a   |   τ ∝ Φ·I_a</text>
         </g>
-        <g>
-          <circle cx="475" cy="102" r="56" fill="#cbd5e1" stroke="#334155" stroke-width="2.2"/>
-          <circle cx="475" cy="102" r="42" fill="#ffffff" stroke="#475569" stroke-width="1.5"/>
-          <circle cx="475" cy="102" r="32" fill="#e2e8f0" stroke="#2563eb" stroke-width="2.5" stroke-dasharray="6 4"/>
-          <circle cx="475" cy="102" r="10" fill="#64748b"/>
-          <text x="475" y="39" text-anchor="middle" font-size="8.5" font-weight="700" fill="#b45309">3-Φ Stator Winding (Rotating Field N_s)</text>
-          <text x="475" y="106" text-anchor="middle" font-size="7.8" font-weight="800" fill="#1e3a8a">Rotor</text>
-          <text x="475" y="170" text-anchor="middle" font-size="8.4" font-weight="700" fill="#334155">N_s = 120·f / P   |   Slip s = (N_s − N_r) / N_s</text>
-          <text x="475" y="184" text-anchor="middle" font-size="8" fill="#15803d">Brushless, rugged, self-starting workhorse!</text>
+        <!-- 3-Phase Induction Motor + Torque-Slip Curve -->
+        <g stroke-width="2" fill="none">
+          <circle cx="408" cy="104" r="52" fill="#1e293b" stroke="#34d399" stroke-width="2.4"/>
+          <circle cx="408" cy="104" r="36" fill="#0f172a" stroke="#38bdf8" stroke-width="1.8" stroke-dasharray="6 4"/>
+          <circle cx="408" cy="104" r="10" fill="#94a3b8" stroke="none"/>
+          <path d="M408 46 A58 58 0 0 1 464 88" stroke="#fbbf24" stroke-width="2"/>
+          <text x="408" y="108" text-anchor="middle" font-size="7.5" font-weight="800" fill="#38bdf8" stroke="none">Cage</text>
+          <text x="408" y="176" text-anchor="middle" font-size="8.2" font-weight="700" fill="#e2e8f0" stroke="none">N_s = 120f / P</text>
+          <!-- Torque-Slip Curve -->
+          <rect x="488" y="52" width="142" height="110" rx="8" fill="#1e293b" stroke="#334155" stroke-width="1.2"/>
+          <line x1="504" y1="142" x2="618" y2="142" stroke="#94a3b8" stroke-width="1.2"/>
+          <line x1="504" y1="68" x2="504" y2="142" stroke="#94a3b8" stroke-width="1.2"/>
+          <path d="M504,142 Q522,68 538,76 Q568,94 616,126" stroke="#34d399" stroke-width="2.4"/>
+          <text x="560" y="65" text-anchor="middle" font-size="8" font-weight="800" fill="#f8fafc" stroke="none">Torque vs Slip (s)</text>
+          <text x="606" y="155" text-anchor="end" font-size="7.3" fill="#cbd5e1" stroke="none">s = 1 (Start) → 0</text>
+          <text x="498" y="190" text-anchor="middle" font-size="8.2" font-weight="700" fill="#34d399" stroke="none">s = (N_s − N_r)/N_s</text>
         </g>
       </svg>`,
       notes: 'Compares brushed DC motor commutation against brushless 3-phase induction motor rotating magnetic field.',
@@ -2563,36 +2584,43 @@
 
     ckt_wien_osc: {
       title: 'Wien Bridge Oscillator (Audio Sine-Wave Generator)',
-      svg: `<svg viewBox="0 0 640 218" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,sans-serif">
-        <rect width="640" height="218" rx="8" fill="#f8fafc"/>
-        <text x="320" y="20" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">Wien Bridge Sine-Wave Oscillator  (f₀ = 1 / 2πRC  ·  Closed-Loop Gain Aᵥ ≥ 3)</text>
-        <g stroke="#0f172a" stroke-width="2" fill="none">
-          <polygon points="315,62 315,134 388,98" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2.2"/>
-          <line x1="315" y1="80" x2="262" y2="80"/><line x1="262" y1="80" x2="262" y2="38"/><line x1="262" y1="38" x2="310" y2="38"/>
-          <rect x="310" y="30" width="52" height="16" fill="#fef3c7" stroke="#d97706"/><line x1="362" y1="38" x2="418" y2="38"/><line x1="418" y1="38" x2="418" y2="98"/>
-          <line x1="262" y1="80" x2="232" y2="80"/><rect x="190" y="72" width="42" height="16" fill="#e0f2fe" stroke="#0284c7"/>
-          <line x1="190" y1="80" x2="174" y2="80"/><line x1="174" y1="80" x2="174" y2="108"/><line x1="164" y1="108" x2="184" y2="108"/>
-          <line x1="388" y1="98" x2="482" y2="98"/>
-          <line x1="315" y1="116" x2="210" y2="116"/><line x1="210" y1="116" x2="210" y2="152"/>
-          <line x1="210" y1="152" x2="112" y2="152"/><line x1="112" y1="152" x2="112" y2="168"/>
-          <rect x="104" y="168" width="16" height="26" fill="#e0f2fe" stroke="#0284c7"/><line x1="112" y1="194" x2="112" y2="204"/>
-          <line x1="156" y1="152" x2="156" y2="174"/><line x1="146" y1="174" x2="166" y2="174"/><line x1="146" y1="181" x2="166" y2="181"/><line x1="156" y1="181" x2="156" y2="204"/>
-          <line x1="100" y1="204" x2="168" y2="204"/>
-          <line x1="210" y1="152" x2="288" y2="152"/><rect x="288" y="144" width="44" height="16" fill="#dcfce7" stroke="#16a34a"/>
-          <line x1="332" y1="152" x2="366" y2="152"/><line x1="366" y1="142" x2="366" y2="162" stroke="#16a34a" stroke-width="2.6"/><line x1="373" y1="142" x2="373" y2="162" stroke="#16a34a" stroke-width="2.6"/>
-          <line x1="373" y1="152" x2="418" y2="152"/><line x1="418" y1="152" x2="418" y2="98"/>
+      svg: `<svg viewBox="0 0 650 232" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,sans-serif" class="v12-ckt-svg">
+        <rect width="650" height="232" rx="10" fill="#0f172a"/>
+        <text x="325" y="22" text-anchor="middle" font-size="12" font-weight="800" fill="#38bdf8">Wien Bridge Sine-Wave Oscillator  (f₀ = 1 / 2πRC  ·  Aᵥ = 1 + R_f / R₁ ≥ 3)</text>
+        <g stroke="#94a3b8" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <!-- Op-Amp -->
+          <polygon points="318,64 318,142 396,103" fill="#1e293b" stroke="#38bdf8" stroke-width="2.4"/>
+          <!-- Negative feedback R_f (IEEE zigzag) & R1 -->
+          <path d="M318 82 H260 V42 H316 l5 -7 l8 14 l8 -14 l8 14 l8 -14 l5 7 H426 V103" stroke="#fbbf24"/>
+          <path d="M260 82 H228 l-4 -7 l-8 14 l-8 -14 l-8 14 l-4 -7 H176 V110 m-11 0 h22 m-17 4 h12 m-8 4 h4" stroke="#fbbf24"/>
+          <circle cx="260" cy="82" r="3.4" fill="#fbbf24" stroke="none"/>
+          <!-- Output -->
+          <line x1="396" y1="103" x2="480" y2="103" stroke="#34d399" stroke-width="2.4"/>
+          <circle cx="426" cy="103" r="3.4" fill="#34d399" stroke="none"/><circle cx="480" cy="103" r="4" fill="#0f172a" stroke="#34d399" stroke-width="2"/>
+          <!-- Positive feedback Lead-Lag RC Bridge -->
+          <path d="M318 124 H210 V158"/>
+          <circle cx="210" cy="158" r="3.4" fill="#38bdf8" stroke="none"/>
+          <!-- Series R-C feedback from output -->
+          <path d="M210 158 H274 l5 -7 l8 14 l8 -14 l8 14 l5 -7 H350" stroke="#fbbf24"/>
+          <path d="M350 146 V170 M360 146 V170" stroke="#38bdf8" stroke-width="2.8"/>
+          <path d="M360 158 H426 V103"/>
+          <!-- Parallel R || C to GND -->
+          <path d="M210 158 H118 V168 l-7 5 l14 8 l-14 8 l14 8 l-7 5 V210" stroke="#fbbf24"/>
+          <path d="M168 158 V182 M156 182 H180 M156 190 H180 M168 190 V210" stroke="#38bdf8" stroke-width="2.4"/>
+          <path d="M108 210 H178 M132 215 H154 M138 220 H148" stroke="#94a3b8"/>
         </g>
-        <g font-size="9.5" font-weight="700" fill="#0f172a">
-          <text x="322" y="84">−</text><text x="322" y="120">+</text>
-          <text x="336" y="42" text-anchor="middle" fill="#b45309">R_f = 2R₁</text>
-          <text x="211" y="66" text-anchor="middle" fill="#0369a1">R₁</text>
-          <text x="310" y="139" text-anchor="middle" fill="#15803d">R</text><text x="370" y="136" text-anchor="middle" fill="#15803d">C</text>
-          <text x="90" y="185" fill="#0369a1">R</text><text x="172" y="182" fill="#0369a1">C</text>
-          <text x="488" y="102" fill="#7c3aed">V_out (Sine)</text>
+        <g font-size="9.5" font-weight="700" fill="#e2e8f0">
+          <text x="326" y="86" fill="#f87171">−</text><text x="326" y="128" fill="#34d399">+</text>
+          <text x="338" y="34" text-anchor="middle" fill="#fbbf24">R_f = 2R₁ (diode limit)</text>
+          <text x="208" y="68" text-anchor="middle" fill="#fbbf24">R₁</text>
+          <text x="296" y="146" text-anchor="middle" fill="#fbbf24">R</text><text x="355" y="140" text-anchor="middle" fill="#38bdf8">C</text>
+          <text x="102" y="188" fill="#fbbf24">R</text><text x="184" y="190" fill="#38bdf8">C</text>
+          <text x="488" y="107" fill="#34d399">V_out (Sine)</text>
         </g>
-        <path d="M475,152 Q488,128 501,152 T527,152 T553,152 T579,152" fill="none" stroke="#7c3aed" stroke-width="2.4"/>
-        <text x="528" y="176" text-anchor="middle" font-size="8.6" font-weight="700" fill="#475569">β = ⅓ ∠0° at f₀ ⇒ Need Aᵥ = 1 + R_f/R₁ ≥ 3</text>
-        <text x="528" y="191" text-anchor="middle" font-size="8.2" fill="#64748b">Low-distortion audio (10 Hz – 1 MHz)</text>
+        <rect x="466" y="132" width="166" height="82" rx="8" fill="#1e293b" stroke="#334155"/>
+        <path d="M480,174 Q496,144 512,174 T544,174 T576,174 T608,174" fill="none" stroke="#34d399" stroke-width="2.6"/>
+        <line x1="478" y1="174" x2="620" y2="174" stroke="#475569" stroke-width="1" stroke-dasharray="3 3"/>
+        <text x="549" y="203" text-anchor="middle" font-size="8.2" font-weight="700" fill="#cbd5e1">β = ⅓ ∠0° at f₀ ⇒ |Aᵥβ| = 1</text>
       </svg>`,
       notes: 'Lead-lag RC bridge oscillator giving very pure low-distortion sine waves across the audio band without bulky inductors.',
       current_flow: 'At f₀, series R–C and parallel R–C form a 0°-phase divider returning exactly ⅓ of V_out to the non-inverting (+) pin.',
@@ -2606,39 +2634,41 @@
 
     ckt_sallen_key: {
       title: 'Sallen-Key 2nd-Order Active Low-Pass Filter (−40 dB/dec)',
-      svg: `<svg viewBox="0 0 640 218" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,sans-serif">
-        <rect width="640" height="218" rx="8" fill="#f8fafc"/>
-        <text x="320" y="20" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">Sallen-Key 2nd-Order Active Low-Pass Filter (Butterworth Q = 0.707)</text>
-        <g stroke="#0f172a" stroke-width="2" fill="none">
-          <line x1="36" y1="108" x2="76" y2="108"/>
-          <rect x="76" y="100" width="44" height="16" fill="#e0f2fe" stroke="#0284c7"/>
-          <line x1="120" y1="108" x2="176" y2="108"/>
-          <rect x="176" y="100" width="44" height="16" fill="#e0f2fe" stroke="#0284c7"/>
-          <line x1="220" y1="108" x2="270" y2="108"/>
-          <polygon points="270,84 270,152 336,118" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2.2"/>
-          <line x1="336" y1="118" x2="394" y2="118"/>
-          <line x1="270" y1="132" x2="250" y2="132"/><line x1="250" y1="132" x2="250" y2="168"/><line x1="250" y1="168" x2="366" y2="168"/><line x1="366" y1="168" x2="366" y2="118"/>
-          <line x1="148" y1="108" x2="148" y2="54"/><line x1="148" y1="54" x2="248" y2="54"/>
-          <line x1="248" y1="44" x2="248" y2="64" stroke="#16a34a" stroke-width="2.6"/><line x1="255" y1="44" x2="255" y2="64" stroke="#16a34a" stroke-width="2.6"/>
-          <line x1="255" y1="54" x2="366" y2="54"/><line x1="366" y1="54" x2="366" y2="118"/>
-          <line x1="240" y1="108" x2="240" y2="148"/><line x1="230" y1="148" x2="250" y2="148" stroke="#dc2626" stroke-width="2.4"/><line x1="230" y1="155" x2="250" y2="155" stroke="#dc2626" stroke-width="2.4"/><line x1="240" y1="155" x2="240" y2="184"/><line x1="228" y1="184" x2="252" y2="184"/>
+      svg: `<svg viewBox="0 0 650 232" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,sans-serif" class="v12-ckt-svg">
+        <rect width="650" height="232" rx="10" fill="#0f172a"/>
+        <text x="325" y="22" text-anchor="middle" font-size="12" font-weight="800" fill="#38bdf8">Sallen-Key 2nd-Order Active Low-Pass Filter (Butterworth Q = 0.707)</text>
+        <g stroke="#94a3b8" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <!-- Input -> R1 -> node A -> R2 -> (+) pin -->
+          <path d="M40 118 H68 l5 -7 l8 14 l8 -14 l8 14 l5 -7 H156 l5 -7 l8 14 l8 -14 l8 14 l5 -7 H260" stroke="#fbbf24"/>
+          <circle cx="40" cy="118" r="4" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+          <circle cx="136" cy="118" r="3.4" fill="#38bdf8" stroke="none"/><circle cx="236" cy="118" r="3.4" fill="#38bdf8" stroke="none"/>
+          <!-- Op-Amp voltage follower -->
+          <polygon points="260,90 260,158 332,124" fill="#1e293b" stroke="#38bdf8" stroke-width="2.4"/>
+          <line x1="332" y1="124" x2="394" y2="124" stroke="#34d399" stroke-width="2.4"/>
+          <circle cx="362" cy="124" r="3.4" fill="#34d399" stroke="none"/><circle cx="394" cy="124" r="4" fill="#0f172a" stroke="#34d399" stroke-width="2"/>
+          <path d="M260 140 H242 V176 H362 V124" stroke="#94a3b8"/>
+          <!-- Bootstrap C1 -->
+          <path d="M136 118 V60 H238 M248 60 H362 V124" stroke="#38bdf8"/>
+          <path d="M238 48 V72 M248 48 V72" stroke="#38bdf8" stroke-width="2.8"/>
+          <!-- Shunt C2 to GND -->
+          <path d="M236 118 V162 M224 162 H248 M224 170 H248 M236 170 V196" stroke="#38bdf8"/>
+          <path d="M224 196 H248 M229 201 H243 M233 206 H239" stroke="#94a3b8"/>
         </g>
-        <g font-size="9.2" font-weight="700" fill="#0f172a">
-          <text x="20" y="112" fill="#0284c7">V_in</text><text x="98" y="94" text-anchor="middle" fill="#0369a1">R₁</text>
-          <text x="198" y="94" text-anchor="middle" fill="#0369a1">R₂</text>
-          <text x="252" y="38" text-anchor="middle" fill="#15803d">C₁ (2C)</text>
-          <text x="218" y="156" text-anchor="end" fill="#dc2626">C₂ (C)</text>
-          <text x="277" y="112">+</text><text x="277" y="136">−</text>
-          <text x="398" y="122" fill="#7c3aed">V_out</text>
+        <g font-size="9.5" font-weight="700" fill="#e2e8f0">
+          <text x="16" y="122" fill="#38bdf8">V_in</text><text x="86" y="102" text-anchor="middle" fill="#fbbf24">R₁</text><text x="178" y="102" text-anchor="middle" fill="#fbbf24">R₂</text>
+          <text x="243" y="42" text-anchor="middle" fill="#38bdf8">C₁ (2C)</text><text x="216" y="168" text-anchor="end" fill="#38bdf8">C₂ (C)</text>
+          <text x="268" y="122" fill="#34d399">+</text><text x="268" y="144" fill="#f87171">−</text><text x="402" y="128" fill="#34d399">V_out</text>
         </g>
-        <g>
-          <line x1="454" y1="168" x2="612" y2="168" stroke="#334155" stroke-width="1.3"/>
-          <line x1="454" y1="54" x2="454" y2="168" stroke="#334155" stroke-width="1.3"/>
-          <path d="M454,72 L512,72 Q534,72 544,96 L598,162" fill="none" stroke="#1d4ed8" stroke-width="2.5"/>
-          <path d="M454,72 L512,72 Q536,74 556,102 L608,136" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4 3"/>
-          <text x="530" y="184" text-anchor="middle" font-size="8.2" font-weight="700" fill="#1d4ed8">2nd-Order: −40 dB/decade</text>
-          <text x="530" y="198" text-anchor="middle" font-size="7.8" fill="#64748b">dashed = 1st-Order (−20 dB/dec)</text>
-        </g>
+        <!-- Bode roll-off inset -->
+        <rect x="444" y="46" width="190" height="162" rx="8" fill="#1e293b" stroke="#334155"/>
+        <text x="539" y="64" text-anchor="middle" font-size="9" font-weight="800" fill="#f8fafc">Magnitude Bode Response</text>
+        <line x1="462" y1="168" x2="620" y2="168" stroke="#94a3b8" stroke-width="1.2"/>
+        <line x1="462" y1="76" x2="462" y2="168" stroke="#94a3b8" stroke-width="1.2"/>
+        <line x1="530" y1="78" x2="530" y2="168" stroke="#475569" stroke-dasharray="3 3"/>
+        <path d="M462,86 L516,86 Q536,86 546,112 L594,166" fill="none" stroke="#34d399" stroke-width="2.6"/>
+        <path d="M462,86 L516,86 Q540,89 560,114 L616,144" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4 3"/>
+        <text x="530" y="182" text-anchor="middle" font-size="8.2" font-weight="700" fill="#34d399">2nd-Order: −40 dB/decade</text>
+        <text x="530" y="196" text-anchor="middle" font-size="7.6" fill="#94a3b8">dashed = 1st-Order (−20 dB/dec)</text>
       </svg>`,
       notes: 'Most popular unity-gain 2nd-order active low-pass filter using one op-amp, two resistors, and two capacitors.',
       current_flow: 'Bootstrap capacitor C₁ injects positive feedback near f_c to sharpen the −3 dB corner and achieve Butterworth flatness.',
@@ -2647,6 +2677,405 @@
       components: [
         { id:'C1', label:'Feedback Cap C₁', role:'Controls Q-factor / damping', connection:'Mid-node → V_out', working:'For Butterworth Q=0.707, set C₁ = 2·C₂ (equal R).' }
       ]
+    },
+
+    ckt_l293d_hbridge: {
+      title: 'L293D H-Bridge Bidirectional DC Motor Driver',
+      svg: `<svg viewBox="0 0 650 236" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,sans-serif" class="v12-ckt-svg">
+        <rect width="650" height="236" rx="10" fill="#0f172a"/>
+        <text x="325" y="22" text-anchor="middle" font-size="12" font-weight="800" fill="#38bdf8">L293D H-Bridge DC Motor Driver (Forward / Reverse / Brake + Flyback Diodes)</text>
+        <g stroke="#94a3b8" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <!-- +Vs rail & GND rail -->
+          <path d="M90 48 H356" stroke="#ef4444" stroke-width="2.4"/><path d="M90 202 H356" stroke="#94a3b8" stroke-width="2.4"/>
+          <path d="M223 202 V214 M211 214 H235 M216 219 H230 M220 224 H226" stroke="#94a3b8"/>
+          <!-- Left & Right legs -->
+          <path d="M138 48 V70 M138 110 V142 M138 182 V202"/>
+          <path d="M308 48 V70 M308 110 V142 M308 182 V202"/>
+          <!-- 4 switches -->
+          <rect x="118" y="70" width="40" height="40" rx="5" fill="#1e293b" stroke="#34d399"/><rect x="118" y="142" width="40" height="40" rx="5" fill="#1e293b" stroke="#fbbf24"/>
+          <rect x="288" y="70" width="40" height="40" rx="5" fill="#1e293b" stroke="#fbbf24"/><rect x="288" y="142" width="40" height="40" rx="5" fill="#1e293b" stroke="#34d399"/>
+          <!-- Motor across bridge -->
+          <path d="M138 126 H192 M254 126 H308" stroke="#34d399" stroke-width="2.4"/>
+          <circle cx="223" cy="126" r="30" fill="#1e293b" stroke="#38bdf8" stroke-width="2.6"/>
+          <circle cx="138" cy="126" r="3.6" fill="#34d399" stroke="none"/><circle cx="308" cy="126" r="3.6" fill="#34d399" stroke="none"/>
+          <!-- Flyback arrows -->
+          <path d="M168 106 L168 74 M163 82 H173 M163 98 H173" stroke="#f472b6" stroke-width="1.4"/>
+          <path d="M278 178 L278 146 M273 154 H283 M273 170 H283" stroke="#f472b6" stroke-width="1.4"/>
+        </g>
+        <g font-size="9.5" font-weight="800" fill="#f8fafc">
+          <text x="58" y="52" fill="#ef4444">+V_s (12V)</text><text x="64" y="206" fill="#94a3b8">GND</text>
+          <text x="138" y="94" text-anchor="middle" fill="#34d399">S1</text><text x="138" y="166" text-anchor="middle" fill="#fbbf24">S2</text>
+          <text x="308" y="94" text-anchor="middle" fill="#fbbf24">S3</text><text x="308" y="166" text-anchor="middle" fill="#34d399">S4</text>
+          <text x="223" y="131" text-anchor="middle" font-size="14" fill="#38bdf8">M</text>
+          <text x="223" y="106" text-anchor="middle" font-size="8" fill="#34d399">Fwd: S1+S4 ──►</text>
+        </g>
+        <!-- Truth table -->
+        <rect x="386" y="48" width="246" height="158" rx="8" fill="#1e293b" stroke="#334155"/>
+        <text x="509" y="68" text-anchor="middle" font-size="10" font-weight="800" fill="#38bdf8">L293D Logic Truth Table (EN = 1)</text>
+        <g font-size="9" font-weight="700" fill="#e2e8f0">
+          <text x="404" y="92" fill="#94a3b8">IN1</text><text x="444" y="92" fill="#94a3b8">IN2</text><text x="488" y="92" fill="#94a3b8">Active</text><text x="556" y="92" fill="#94a3b8">Motor</text>
+          <line x1="398" y1="98" x2="620" y2="98" stroke="#334155"/>
+          <text x="408" y="118">1</text><text x="448" y="118">0</text><text x="488" y="118" fill="#34d399">S1 + S4</text><text x="556" y="118" fill="#34d399">Forward ↻</text>
+          <text x="408" y="140">0</text><text x="448" y="140">1</text><text x="488" y="140" fill="#fbbf24">S3 + S2</text><text x="556" y="140" fill="#fbbf24">Reverse ↺</text>
+          <text x="408" y="162">0</text><text x="448" y="162">0</text><text x="488" y="162">S2 + S4</text><text x="556" y="162">Fast Brake</text>
+          <text x="408" y="184">1</text><text x="448" y="184">1</text><text x="488" y="184">S1 + S3</text><text x="556" y="184">Active Brake</text>
+        </g>
+        <text x="509" y="199" text-anchor="middle" font-size="7.6" fill="#f472b6">EN = PWM pin controls speed · 600 mA/ch</text>
+      </svg>`,
+      notes: 'Dual H-bridge driver IC allowing a 5 V microcontroller to reverse direction and PWM-control two DC motors (or one bipolar stepper).',
+      current_flow: 'Closing diagonal pair S1+S4 drives current left→right (forward); S3+S2 reverses polarity right→left (reverse).',
+      voltage_notes: 'Separate V_CC1 (5 V logic) from V_CC2 (4.5–36 V motor rail); never close S1+S2 together (shoot-through!).',
+      working_principle: 'Internal flyback clamp diodes protect transistors from inductive voltage spikes when PWM switches off.',
+      components: [{ id:'HBR', label:'S1–S4 H-Bridge Pair', role:'Polarity reversal & PWM', connection:'V_s → Motor → GND', working:'Diagonal switching sets direction.' }]
+    },
+
+    ckt_schmitt_hyst: {
+      title: 'Op-Amp Schmitt Trigger & Hysteresis Transfer Curve',
+      svg: `<svg viewBox="0 0 650 232" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,sans-serif" class="v12-ckt-svg">
+        <rect width="650" height="232" rx="10" fill="#0f172a"/>
+        <text x="325" y="22" text-anchor="middle" font-size="12" font-weight="800" fill="#38bdf8">Op-Amp Schmitt Trigger (Positive Feedback Comparator &amp; Hysteresis Loop)</text>
+        <g stroke="#94a3b8" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="186,68 186,148 264,108" fill="#1e293b" stroke="#38bdf8" stroke-width="2.4"/>
+          <path d="M56 88 H186" stroke="#38bdf8"/><circle cx="56" cy="88" r="4" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+          <path d="M186 128 H148 V176 H224 l6 -7 l8 14 l8 -14 l8 14 l6 -7 H306 V108" stroke="#fbbf24"/>
+          <path d="M148 176 H120 l-4 -7 l-8 14 l-8 -14 l-8 14 l-4 -7 H70 V198 M58 198 H82 M63 203 H77 M67 208 H73" stroke="#fbbf24"/>
+          <circle cx="148" cy="176" r="3.4" fill="#fbbf24" stroke="none"/>
+          <line x1="264" y1="108" x2="342" y2="108" stroke="#34d399" stroke-width="2.4"/><circle cx="306" cy="108" r="3.4" fill="#34d399" stroke="none"/>
+        </g>
+        <g font-size="9.5" font-weight="700" fill="#f8fafc">
+          <text x="26" y="92" fill="#38bdf8">V_in</text><text x="194" y="92" fill="#f87171">−</text><text x="194" y="132" fill="#34d399">+</text>
+          <text x="242" y="164" text-anchor="middle" fill="#fbbf24">R₂</text><text x="98" y="164" text-anchor="middle" fill="#fbbf24">R₁</text>
+          <text x="348" y="112" fill="#34d399">V_out</text>
+          <text x="195" y="212" text-anchor="middle" font-size="8.4" fill="#cbd5e1">V_UTP / V_LTP = ± V_sat · R₁ / (R₁ + R₂)</text>
+        </g>
+        <!-- Hysteresis Loop -->
+        <rect x="404" y="42" width="224" height="172" rx="8" fill="#1e293b" stroke="#334155"/>
+        <text x="516" y="60" text-anchor="middle" font-size="9.5" font-weight="800" fill="#f8fafc">Hysteresis Transfer Curve</text>
+        <line x1="428" y1="126" x2="604" y2="126" stroke="#64748b" stroke-width="1.2"/>
+        <line x1="516" y1="74" x2="516" y2="180" stroke="#64748b" stroke-width="1.2"/>
+        <path d="M436,88 H544 V166 H598 M598,166 H488 V88 H436" stroke="#34d399" stroke-width="2.4"/>
+        <text x="544" y="182" text-anchor="middle" font-size="8" fill="#fbbf24">V_UTP</text><text x="488" y="84" text-anchor="middle" font-size="8" fill="#f472b6">V_LTP</text>
+        <text x="516" y="202" text-anchor="middle" font-size="8" fill="#cbd5e1">Hysteresis V_H = V_UTP − V_LTP (Noise-Immune!)</text>
+      </svg>`,
+      notes: 'Regenerative positive-feedback comparator converting noisy analog sine/ramp signals into crisp, bounce-free square waves.',
+      current_flow: 'Divider R₁–R₂ sets upper (+V_UTP) and lower (−V_LTP) thresholds directly from the saturated output rail ±V_sat.',
+      voltage_notes: 'Dual thresholds create a dead-band hysteresis window V_H = V_UTP − V_LTP that completely rejects small noise spikes.',
+      working_principle: 'Output snaps sharply between +V_sat and −V_sat only when V_in crosses the active threshold.',
+      components: [{ id:'FB', label:'Positive Divider (R₁, R₂)', role:'Creates hysteresis band', connection:'V_out → (+) input', working:'β = R₁ / (R₁ + R₂).' }]
+    },
+
+    ckt_hartley_osc: {
+      title: 'Hartley RF LC Oscillator (Tapped Inductor Tank)',
+      svg: `<svg viewBox="0 0 650 232" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,sans-serif" class="v12-ckt-svg">
+        <rect width="650" height="232" rx="10" fill="#0f172a"/>
+        <text x="325" y="22" text-anchor="middle" font-size="12" font-weight="800" fill="#38bdf8">Hartley LC Oscillator — f₀ = 1 / 2π√((L₁ + L₂ + 2M)·C)  ·  h_fe ≥ L₁/L₂</text>
+        <g stroke="#94a3b8" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M90 42 H468" stroke="#ef4444"/><text x="48" y="46" fill="#ef4444" font-size="9.5" font-weight="800" stroke="none">+V_CC</text>
+          <!-- RFC Choke -->
+          <path d="M270 42 V54 a7 6 0 0 1 0 12 a7 6 0 0 1 0 12 a7 6 0 0 1 0 12 V102" stroke="#38bdf8"/>
+          <!-- NPN BJT -->
+          <circle cx="270" cy="126" r="22" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+          <path d="M262 114 V138 M262 120 L276 108 V102 M262 132 L276 144 V188" stroke="#f8fafc"/>
+          <path d="M242 126 H262 M242 126 H162"/>
+          <!-- Base coupling cap + tank -->
+          <path d="M162 126 H150 M142 114 V138 M150 114 V138 M142 126 H112 V190 H412 V126"/>
+          <!-- Tank L1, L2 & C -->
+          <path d="M412 102 V126" stroke="#38bdf8"/>
+          <path d="M412 102 H352 V114 a8 7 0 0 1 0 14 a8 7 0 0 1 0 14 a8 7 0 0 1 0 14 V162" stroke="#fbbf24" stroke-width="2.4"/>
+          <path d="M352 162 V170 a8 7 0 0 1 0 14 a8 7 0 0 1 0 14 V206" stroke="#fbbf24" stroke-width="2.4"/>
+          <path d="M276 188 H352" stroke="#34d399" stroke-dasharray="4 3"/>
+          <circle cx="352" cy="188" r="3.4" fill="#34d399" stroke="none"/>
+          <!-- Tuning Cap C -->
+          <path d="M412 102 H470 V142 M458 142 H482 M458 150 H482 M470 150 V206 H352" stroke="#38bdf8" stroke-width="2.4"/>
+          <path d="M276 206 V214 M264 214 H288 M269 219 H283" stroke="#94a3b8"/>
+        </g>
+        <g font-size="9.5" font-weight="700" fill="#e2e8f0">
+          <text x="292" y="76" fill="#38bdf8">RFC</text><text x="298" y="130" fill="#f8fafc">Q₁ (CE)</text>
+          <text x="332" y="136" text-anchor="end" fill="#fbbf24">L₁</text><text x="332" y="186" text-anchor="end" fill="#fbbf24">L₂</text>
+          <text x="490" y="150" fill="#38bdf8">C (tune)</text>
+          <text x="556" y="106" text-anchor="middle" font-size="9" fill="#34d399">RF Sine Out</text>
+          <path d="M510,128 Q522,106 534,128 T558,128 T582,128 T606,128" fill="none" stroke="#34d399" stroke-width="2.2"/>
+          <text x="556" y="156" text-anchor="middle" font-size="8" fill="#cbd5e1">H = Henry (Tapped L)</text>
+        </g>
+      </svg>`,
+      notes: 'Classic RF LC oscillator using a tapped inductor (L₁ + L₂) and single variable capacitor C for 100 kHz – 30 MHz tuning.',
+      current_flow: 'Tap between L₁ and L₂ splits tank phase 180° opposite collector; CE transistor adds 180° for 360° Barkhausen feedback.',
+      voltage_notes: 'Mutual coupling adds +2M when coils wind in series aiding: L_eq = L₁ + L₂ + 2M.',
+      working_principle: 'RFC choke blocks RF from entering the +V_CC supply while allowing DC bias current cleanly.',
+      components: [{ id:'TANK', label:'Tapped Tank (L₁, L₂, C)', role:'RF frequency selection', connection:'Collector → Base', working:'Sets f₀ = 1/(2π√(L_eq·C)).' }]
+    },
+
+    ckt_colpitts_osc: {
+      title: 'Colpitts RF LC Oscillator (Split-Capacitor Tank)',
+      svg: `<svg viewBox="0 0 650 232" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,sans-serif" class="v12-ckt-svg">
+        <rect width="650" height="232" rx="10" fill="#0f172a"/>
+        <text x="325" y="22" text-anchor="middle" font-size="12" font-weight="800" fill="#38bdf8">Colpitts LC Oscillator — f₀ = 1 / 2π√(L·C_eq)  ·  C_eq = C₁C₂/(C₁+C₂)</text>
+        <g stroke="#94a3b8" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M90 42 H468" stroke="#ef4444"/><text x="48" y="46" fill="#ef4444" font-size="9.5" font-weight="800" stroke="none">+V_CC</text>
+          <path d="M266 42 V54 a7 6 0 0 1 0 12 a7 6 0 0 1 0 12 a7 6 0 0 1 0 12 V102" stroke="#38bdf8"/>
+          <circle cx="266" cy="126" r="22" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+          <path d="M258 114 V138 M258 120 L272 108 V102 M258 132 L272 144 V196" stroke="#f8fafc"/>
+          <path d="M126 126 H258"/>
+          <!-- Split Capacitor Divider C1 & C2 -->
+          <path d="M358 102 V128 M346 128 H370 M346 136 H370 M358 136 V168 M346 168 H370 M346 176 H370 M358 176 V206" stroke="#38bdf8" stroke-width="2.4"/>
+          <path d="M272 152 H358" stroke="#34d399" stroke-dasharray="4 3"/><circle cx="358" cy="152" r="3.4" fill="#34d399" stroke="none"/>
+          <!-- Single Inductor L -->
+          <path d="M358 102 H446 V120 a8 8 0 0 1 0 16 a8 8 0 0 1 0 16 a8 8 0 0 1 0 16 V206 H358" stroke="#fbbf24" stroke-width="2.6"/>
+          <path d="M272 196 H358 M272 206 V214 M260 214 H284 M265 219 H279" stroke="#94a3b8"/>
+          <path d="M272 102 H358" stroke="#34d399"/>
+        </g>
+        <g font-size="9.5" font-weight="700" fill="#e2e8f0">
+          <text x="288" y="76" fill="#38bdf8">RFC</text><text x="294" y="130" fill="#f8fafc">Q₁ (CE)</text>
+          <text x="336" y="134" text-anchor="end" fill="#38bdf8">C₁</text><text x="336" y="176" text-anchor="end" fill="#38bdf8">C₂</text>
+          <text x="466" y="146" fill="#fbbf24">L</text>
+          <text x="556" y="106" text-anchor="middle" font-size="9" fill="#34d399">VHF Pure Sine</text>
+          <path d="M510,128 Q522,106 534,128 T558,128 T582,128 T606,128" fill="none" stroke="#34d399" stroke-width="2.2"/>
+          <text x="556" y="156" text-anchor="middle" font-size="8" fill="#cbd5e1">C = Capacitor Tap (h_fe ≥ C₁/C₂)</text>
+        </g>
+      </svg>`,
+      notes: 'High-stability VHF/RF oscillator using a capacitive voltage divider (C₁, C₂) with one coil L — avoids mutual-inductance drift.',
+      current_flow: 'Mid-node between C₁ and C₂ feeds back an exact 180° inverted tap voltage to satisfy Barkhausen loop phase.',
+      voltage_notes: 'Series tank capacitance: C_eq = C₁·C₂ / (C₁ + C₂).',
+      working_principle: 'Used widely in RF local oscillators, crystal clocks, and wireless transmitters.',
+      components: [{ id:'CDIV', label:'Capacitive Tap (C₁, C₂)', role:'Feedback ratio & phase flip', connection:'Parallel across L', working:'Ratio C₁/C₂ sets required gain.' }]
+    },
+
+    ckt_boost_conv: {
+      title: 'Boost (Step-Up) Switch-Mode DC–DC Converter',
+      svg: `<svg viewBox="0 0 650 232" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,sans-serif" class="v12-ckt-svg">
+        <rect width="650" height="232" rx="10" fill="#0f172a"/>
+        <text x="325" y="22" text-anchor="middle" font-size="12" font-weight="800" fill="#38bdf8">Boost (Step-Up) DC–DC Converter — V_out = V_in / (1 − D)  (Always ≥ V_in)</text>
+        <g stroke="#94a3b8" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <!-- DC Input source -->
+          <path d="M68 78 V116 M48 116 H88 M58 128 H78 M68 128 V184 H532" stroke="#38bdf8"/>
+          <!-- Series Inductor L -->
+          <path d="M68 78 H134 a12 10 0 0 1 24 0 a12 10 0 0 1 24 0 a12 10 0 0 1 24 0 H290" stroke="#fbbf24" stroke-width="2.6"/>
+          <!-- MOSFET Switch to GND -->
+          <circle cx="290" cy="78" r="4" fill="#34d399" stroke="none"/>
+          <path d="M290 78 V114 L274 146 M290 150 V184" stroke="#f472b6" stroke-width="2.4"/>
+          <text x="242" y="138" fill="#f472b6" font-size="8.6" font-weight="800" stroke="none">PWM Q</text>
+          <!-- Schottky Diode D -->
+          <path d="M290 78 H344 M376 78 H532" stroke="#34d399"/>
+          <polygon points="344,62 344,94 374,78" fill="#1e293b" stroke="#34d399"/><line x1="374" y1="62" x2="374" y2="94" stroke="#34d399" stroke-width="2.8"/>
+          <!-- Output Filter Cap C -->
+          <path d="M446 78 V120 M430 120 H462 M430 130 H462 M446 130 V184" stroke="#38bdf8"/>
+          <!-- Load R_L -->
+          <path d="M532 78 V104 l-7 6 l14 10 l-14 10 l14 10 l-14 10 l7 6 V184" stroke="#fbbf24"/>
+          <circle cx="446" cy="78" r="3.6" fill="#34d399" stroke="none"/><circle cx="532" cy="78" r="3.6" fill="#34d399" stroke="none"/>
+        </g>
+        <g font-size="9.5" font-weight="700" fill="#e2e8f0">
+          <text x="36" y="125" fill="#38bdf8">V_in</text><text x="170" y="56" text-anchor="middle" fill="#fbbf24">Inductor L</text>
+          <text x="360" y="54" text-anchor="middle" fill="#34d399">Schottky D</text><text x="466" y="130" fill="#38bdf8">C</text>
+          <text x="548" y="136" fill="#fbbf24">R_L</text><text x="580" y="84" fill="#34d399">V_out ↑</text>
+          <text x="325" y="210" text-anchor="middle" font-size="8.6" fill="#cbd5e1">Switch ON: L stores energy from V_in  ·  Switch OFF: V_in + L·dI/dt boosts output above V_in!</text>
+        </g>
+      </svg>`,
+      notes: 'Steps DC voltage upward (e.g., 3.7 V Li-ion → 5 V USB) at 88–94% efficiency by adding inductive flyback voltage onto V_in.',
+      current_flow: 'During ON time (D·T), Q shorts L to ground storing magnetic energy. During OFF time, D conducts pushing energy to C + R_L.',
+      voltage_notes: 'Ideal CCM gain: V_out / V_in = 1 / (1 − D). Never run near D → 100% due to parasitic loss collapse.',
+      working_principle: 'Volt-second balance across L gives V_in·D = (V_out − V_in)·(1 − D).',
+      components: [{ id:'IND', label:'Boost Inductor L', role:'Energy storage / voltage kick', connection:'V_in → Q / D node', working:'Adds +V_L in series with V_in when Q opens.' }]
+    },
+
+    ckt_diff_amp: {
+      title: 'Dual-Input Balanced BJT Differential Amplifier',
+      svg: `<svg viewBox="0 0 650 234" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,sans-serif" class="v12-ckt-svg">
+        <rect width="650" height="234" rx="10" fill="#0f172a"/>
+        <text x="325" y="22" text-anchor="middle" font-size="12" font-weight="800" fill="#38bdf8">Matched BJT Differential Amplifier — V_out = A_d (V₁ − V₂)  ·  CMRR = |A_d / A_cm|</text>
+        <g stroke="#94a3b8" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M120 42 H420" stroke="#ef4444" stroke-width="2.4"/><text x="430" y="46" fill="#ef4444" font-size="9.5" font-weight="800" stroke="none">+V_CC</text>
+          <!-- Collector resistors Rc1, Rc2 -->
+          <path d="M196 42 V54 l-7 5 l14 8 l-14 8 l14 8 l-7 5 V106" stroke="#fbbf24"/>
+          <path d="M344 42 V54 l-7 5 l14 8 l-14 8 l14 8 l-7 5 V106" stroke="#fbbf24"/>
+          <!-- Q1 & Q2 -->
+          <circle cx="196" cy="126" r="22" fill="#1e293b" stroke="#38bdf8"/><path d="M188 114 V138 M188 120 L204 106 M188 132 L204 146 V164" stroke="#f8fafc"/>
+          <circle cx="344" cy="126" r="22" fill="#1e293b" stroke="#38bdf8"/><path d="M352 114 V138 M352 120 L336 106 M352 132 L336 146 V164" stroke="#f8fafc"/>
+          <!-- Inputs V1, V2 & Outputs -->
+          <path d="M120 126 H188 M352 126 H420" stroke="#38bdf8"/>
+          <path d="M196 96 H120 M344 96 H420" stroke="#34d399"/><circle cx="196" cy="96" r="3.4" fill="#34d399" stroke="none"/><circle cx="344" cy="96" r="3.4" fill="#34d399" stroke="none"/>
+          <!-- Tail current source I_EE -->
+          <path d="M204 164 H336 M270 164 V178"/><circle cx="270" cy="190" r="12" fill="#1e293b" stroke="#fbbf24"/>
+          <path d="M270 183 V197 M265 192 L270 198 L275 192" stroke="#fbbf24"/><path d="M270 202 V216" stroke="#94a3b8"/>
+        </g>
+        <g font-size="9.2" font-weight="700" fill="#e2e8f0">
+          <text x="176" y="74" text-anchor="end" fill="#fbbf24">R_C1</text><text x="364" y="74" fill="#fbbf24">R_C2</text>
+          <text x="114" y="130" text-anchor="end" fill="#38bdf8">V₁</text><text x="428" y="130" fill="#38bdf8">V₂</text>
+          <text x="114" y="100" text-anchor="end" fill="#34d399">V_o1</text><text x="428" y="100" fill="#34d399">V_o2</text>
+          <text x="270" y="226" text-anchor="middle" fill="#f87171">−V_EE (Tail I_EE)</text>
+          <rect x="466" y="64" width="164" height="122" rx="8" fill="#1e293b" stroke="#334155"/>
+          <text x="548" y="88" text-anchor="middle" fill="#38bdf8">Why High CMRR?</text>
+          <text x="548" y="110" text-anchor="middle" font-size="8.2" fill="#cbd5e1">Matched Q₁=Q₂ cancel</text>
+          <text x="548" y="124" text-anchor="middle" font-size="8.2" fill="#cbd5e1">50 Hz hum &amp; temp drift</text>
+          <text x="548" y="148" text-anchor="middle" font-size="8.6" fill="#34d399">A_d = gₘ · R_C</text>
+          <text x="548" y="168" text-anchor="middle" font-size="8.6" fill="#fbbf24">Core input stage of 741!</text>
+        </g>
+      </svg>`,
+      notes: 'Input stage of virtually every op-amp: amplifies only the difference (V₁ − V₂) while rejecting common-mode noise.',
+      current_flow: 'Constant tail current I_EE splits equally when V₁ = V₂; differential input shifts current toward the higher-base transistor.',
+      voltage_notes: 'Differential gain A_d = g_m·R_C; higher tail impedance boosts CMRR sharply.',
+      working_principle: 'Symmetrical matched transistors reject common-mode voltage variations identically.',
+      components: [{ id:'TAIL', label:'Tail Current I_EE', role:'Stabilizes DC bias & rejects CM', connection:'Shared emitters → −V_EE', working:'High R_EE pushes A_cm → 0.' }]
+    },
+
+    ckt_7805_reg: {
+      title: 'IC 7805 Linear +5 V Regulated DC Power Supply',
+      svg: `<svg viewBox="0 0 650 226" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,sans-serif" class="v12-ckt-svg">
+        <rect width="650" height="226" rx="10" fill="#0f172a"/>
+        <text x="325" y="22" text-anchor="middle" font-size="12" font-weight="800" fill="#38bdf8">IC 7805 Fixed +5 V Linear Regulated Power Supply (AC Mains → Clean DC)</text>
+        <g stroke="#94a3b8" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <!-- Transformer -->
+          <rect x="28" y="66" width="66" height="82" rx="6" fill="#1e293b" stroke="#fbbf24"/>
+          <text x="61" y="102" text-anchor="middle" font-size="9" font-weight="800" fill="#fbbf24" stroke="none">230→9V</text>
+          <text x="61" y="118" text-anchor="middle" font-size="7.6" fill="#cbd5e1" stroke="none">Xformer</text>
+          <!-- Bridge block -->
+          <rect x="124" y="66" width="76" height="82" rx="6" fill="#1e293b" stroke="#38bdf8"/>
+          <polygon points="162,80 184,107 162,134 140,107" stroke="#34d399" fill="none"/>
+          <text x="162" y="111" text-anchor="middle" font-size="7.6" font-weight="800" fill="#f8fafc" stroke="none">4×D</text>
+          <!-- Wires across -->
+          <path d="M94 86 H124 M94 128 H124 M200 86 H330 M200 128 V172 H578"/>
+          <!-- Filter Cap C1 -->
+          <path d="M244 86 V122 M228 122 H260 M228 130 H260 M244 130 V172" stroke="#38bdf8"/>
+          <!-- Bypass Cin -->
+          <path d="M294 86 V126 M284 126 H304 M284 133 H304 M294 133 V172" stroke="#c084fc"/>
+          <!-- IC 7805 -->
+          <rect x="330" y="68" width="96" height="58" rx="6" fill="#1e293b" stroke="#34d399" stroke-width="2.4"/>
+          <path d="M378 126 V172" stroke="#94a3b8"/>
+          <path d="M426 86 H578" stroke="#34d399" stroke-width="2.4"/>
+          <!-- Output bypass Cout -->
+          <path d="M484 86 V126 M474 126 H494 M474 133 H494 M484 133 V172" stroke="#38bdf8"/>
+          <!-- Output LED + R -->
+          <path d="M540 86 V104 l-6 5 l12 8 l-12 8 l6 5 V172" stroke="#fbbf24"/>
+          <circle cx="578" cy="86" r="4" fill="#34d399" stroke="none"/><circle cx="578" cy="172" r="4" fill="#94a3b8" stroke="none"/>
+        </g>
+        <g font-size="8.6" font-weight="700" fill="#e2e8f0">
+          <text x="378" y="92" text-anchor="middle" font-size="11" fill="#34d399">LM7805</text>
+          <text x="342" y="114" fill="#fbbf24">1:IN</text><text x="378" y="118" text-anchor="middle" fill="#cbd5e1">2:GND</text><text x="414" y="114" text-anchor="end" fill="#34d399">3:OUT</text>
+          <text x="244" y="152" text-anchor="middle" fill="#38bdf8">1000µF</text><text x="294" y="152" text-anchor="middle" fill="#c084fc">0.33µF</text>
+          <text x="484" y="152" text-anchor="middle" fill="#38bdf8">0.1µF</text><text x="588" y="90" fill="#34d399">+5.0 V</text>
+          <text x="588" y="176" fill="#94a3b8">GND</text>
+          <text x="325" y="206" text-anchor="middle" fill="#cbd5e1">Headroom: V_in ≥ 7 V (dropout ~2 V) · Efficiency = V_out / V_in · Heat P_D = (V_in − 5)·I_L</text>
+        </g>
+      </svg>`,
+      notes: 'Classic 3-pin fixed linear regulator delivering clean +5 V (up to 1 A with heatsink) from a rectified 9–12 V DC rail.',
+      current_flow: 'Bridge rectifier charges 1000 µF reservoir capacitor; 7805 pass transistor drops excess voltage into heat.',
+      voltage_notes: 'Requires ≥ 7 V DC input (~2 V dropout headroom); 0.33 µF and 0.1 µF caps prevent high-frequency oscillation.',
+      working_principle: 'Internal bandgap reference + error amplifier continuously adjusts series pass transistor resistance.',
+      components: [{ id:'REG', label:'LM7805 (TO-220)', role:'Fixed +5 V regulator', connection:'1:IN, 2:GND, 3:OUT', working:'Needs heatsink above ~1 W dissipation.' }]
+    },
+
+    ckt_hbridge_inv: {
+      title: 'Single-Phase Full-Bridge (H-Bridge) DC→AC Inverter',
+      svg: `<svg viewBox="0 0 650 232" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,sans-serif" class="v12-ckt-svg">
+        <rect width="650" height="232" rx="10" fill="#0f172a"/>
+        <text x="325" y="22" text-anchor="middle" font-size="12" font-weight="800" fill="#38bdf8">Single-Phase Full-Bridge Inverter (DC Link → Bipolar ±V_DC AC Output)</text>
+        <g stroke="#94a3b8" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M88 48 H350" stroke="#ef4444"/><path d="M88 198 H350" stroke="#94a3b8"/>
+          <path d="M88 48 V116 M74 116 H102 M80 126 H96 M88 126 V198" stroke="#38bdf8"/>
+          <path d="M150 48 V70 M150 108 V140 M150 178 V198 M296 48 V70 M296 108 V140 M296 178 V198"/>
+          <rect x="130" y="70" width="40" height="38" rx="4" fill="#1e293b" stroke="#34d399"/><rect x="130" y="140" width="40" height="38" rx="4" fill="#1e293b" stroke="#fbbf24"/>
+          <rect x="276" y="70" width="40" height="38" rx="4" fill="#1e293b" stroke="#fbbf24"/><rect x="276" y="140" width="40" height="38" rx="4" fill="#1e293b" stroke="#34d399"/>
+          <!-- AC Inductive Load -->
+          <path d="M150 124 H188 l5 -7 l8 14 l8 -14 l8 14 l5 -7 H232 a6 6 0 0 1 12 0 a6 6 0 0 1 12 0 a6 6 0 0 1 12 0 H296" stroke="#38bdf8" stroke-width="2.3"/>
+        </g>
+        <g font-size="9" font-weight="800" fill="#f8fafc">
+          <text x="58" y="126" fill="#38bdf8">V_DC</text>
+          <text x="150" y="93" text-anchor="middle" fill="#34d399">Q₁</text><text x="150" y="163" text-anchor="middle" fill="#fbbf24">Q₂</text>
+          <text x="296" y="93" text-anchor="middle" fill="#fbbf24">Q₃</text><text x="296" y="163" text-anchor="middle" fill="#34d399">Q₄</text>
+          <text x="223" y="114" text-anchor="middle" fill="#38bdf8">AC Load (R–L)</text>
+        </g>
+        <!-- Square wave + SPWM inset -->
+        <rect x="386" y="48" width="244" height="154" rx="8" fill="#1e293b" stroke="#334155"/>
+        <text x="508" y="68" text-anchor="middle" font-size="9.5" font-weight="800" fill="#f8fafc">Output Voltage v_o(t)</text>
+        <line x1="406" y1="124" x2="612" y2="124" stroke="#64748b" stroke-dasharray="3 3"/>
+        <path d="M408,124 V86 H468 V162 H528 V86 H588 V162 H610" fill="none" stroke="#34d399" stroke-width="2.6"/>
+        <text x="438" y="80" text-anchor="middle" font-size="7.6" fill="#34d399">Q₁+Q₄ (+V_DC)</text>
+        <text x="498" y="176" text-anchor="middle" font-size="7.6" fill="#fbbf24">Q₃+Q₂ (−V_DC)</text>
+        <text x="508" y="194" text-anchor="middle" font-size="8" fill="#cbd5e1">V_rms = V_DC (Square) · Fundamental = 4V_DC/π</text>
+      </svg>`,
+      notes: 'Converts DC battery/solar bus into alternating ±V_DC AC power via complementary MOSFET/IGBT switching pairs.',
+      current_flow: 'Pairs Q₁+Q₄ apply +V_DC across the load; half a cycle later Q₃+Q₂ invert polarity to −V_DC.',
+      voltage_notes: 'Fundamental RMS: V₁ = 0.9·V_DC. SPWM modulation cuts low-order harmonics sharply for sine-wave output.',
+      working_principle: 'Dead-time insertion between top and bottom switches prevents destructive DC-link shoot-through.',
+      components: [{ id:'SW', label:'Q₁–Q₄ IGBT/MOSFET Bridge', role:'DC→AC commutation', connection:'With anti-parallel freewheeling diodes', working:'Carries inductive reactive current.' }]
+    },
+
+    ckt_am_modulator: {
+      title: 'AM Amplitude Modulator & Envelope Waveform',
+      svg: `<svg viewBox="0 0 650 232" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,sans-serif" class="v12-ckt-svg">
+        <rect width="650" height="232" rx="10" fill="#0f172a"/>
+        <text x="325" y="22" text-anchor="middle" font-size="12" font-weight="800" fill="#38bdf8">Amplitude Modulation (AM) — s(t) = A_c [1 + μ·cos(ω_m t)] cos(ω_c t)</text>
+        <!-- Left block -->
+        <g stroke="#94a3b8" stroke-width="2" fill="none" stroke-linecap="round">
+          <circle cx="150" cy="112" r="24" fill="#1e293b" stroke="#34d399" stroke-width="2.4"/>
+          <path d="M138 100 L162 124 M162 100 L138 124" stroke="#34d399"/>
+          <path d="M40 88 H126 M40 136 H126 M174 112 H250" stroke="#38bdf8"/>
+        </g>
+        <g font-size="9" font-weight="700" fill="#e2e8f0">
+          <text x="40" y="78" fill="#fbbf24">m(t) Audio</text><text x="40" y="156" fill="#38bdf8">c(t) Carrier</text>
+          <text x="150" y="154" text-anchor="middle" font-size="8.2" fill="#34d399">Multiplier</text>
+          <text x="210" y="102" text-anchor="middle" font-size="8.2" fill="#34d399">s(t) AM</text>
+          <text x="140" y="192" text-anchor="middle" font-size="8.2" fill="#cbd5e1">μ = (E_max − E_min)/(E_max + E_min)</text>
+          <text x="140" y="208" text-anchor="middle" font-size="8" fill="#fbbf24">BW = 2·f_m  ·  η_max = 33.3% (μ=1)</text>
+        </g>
+        <!-- AM Wave Envelope -->
+        <rect x="266" y="46" width="364" height="162" rx="8" fill="#1e293b" stroke="#334155"/>
+        <line x1="286" y1="126" x2="612" y2="126" stroke="#475569" stroke-dasharray="3 3"/>
+        <path d="M286,98 Q366,56 446,98 T606,98" fill="none" stroke="#fbbf24" stroke-width="1.8" stroke-dasharray="4 3"/>
+        <path d="M286,154 Q366,196 446,154 T606,154" fill="none" stroke="#fbbf24" stroke-width="1.8" stroke-dasharray="4 3"/>
+        <path d="M286,126 L296,98 L306,156 L316,90 L326,166 L336,82 L346,174 L356,78 L366,176 L376,78 L386,174 L396,84 L406,166 L416,92 L426,156 L436,98 L446,150 L456,104 L466,144 L476,108 L486,140 L496,110 L506,140 L516,108 L526,144 L536,104 L546,152 L556,96 L566,158 L576,90 L586,166 L596,84 L606,172" fill="none" stroke="#34d399" stroke-width="1.8"/>
+        <text x="366" y="66" text-anchor="middle" font-size="8" font-weight="800" fill="#fbbf24">E_max (1 + μ)</text>
+        <text x="506" y="158" text-anchor="middle" font-size="8" font-weight="800" fill="#fbbf24">E_min (1 − μ)</text>
+      </svg>`,
+      notes: 'Standard DSB-FC amplitude modulation where the carrier peak envelope linearly tracks the baseband message m(t).',
+      current_flow: 'Product modulator shifts m(t) spectrum to upper (f_c + f_m) and lower (f_c − f_m) sidebands.',
+      voltage_notes: 'Keep modulation index 0 < μ ≤ 1; μ > 1 causes overmodulation and envelope distortion.',
+      working_principle: 'Carrier alone holds ≥ 66.7% of transmitted power; sidebands carry 100% of information.',
+      components: [{ id:'MUL', label:'Balanced/Envelope Modulator', role:'Multiplies m(t) with carrier', connection:'Baseband + RF LO → Antenna', working:'Outputs f_c and f_c ± f_m.' }]
+    },
+
+    ckt_optocoupler_relay: {
+      title: 'PC817 Optocoupler Galvanically Isolated Relay Driver',
+      svg: `<svg viewBox="0 0 650 232" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,sans-serif" class="v12-ckt-svg">
+        <rect width="650" height="232" rx="10" fill="#0f172a"/>
+        <text x="325" y="22" text-anchor="middle" font-size="12" font-weight="800" fill="#38bdf8">PC817 Optocoupler Isolated Relay Driver (Safe 3.3/5 V MCU ↔ 230 V AC Mains)</text>
+        <g stroke="#94a3b8" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <!-- MCU + R_in -->
+          <rect x="28" y="88" width="76" height="62" rx="6" fill="#1e293b" stroke="#38bdf8"/>
+          <path d="M104 106 H122 l5 -7 l8 14 l8 -14 l8 14 l5 -7 H198 V112 M104 138 H198 V130" stroke="#fbbf24"/>
+          <!-- Optocoupler package + optical barrier -->
+          <rect x="184" y="68" width="136" height="106" rx="8" fill="#1e293b" stroke="#34d399" stroke-width="2.2"/>
+          <line x1="252" y1="68" x2="252" y2="174" stroke="#f472b6" stroke-dasharray="5 4" stroke-width="1.6"/>
+          <!-- IR LED -->
+          <polygon points="196,104 222,104 209,128" fill="#0f172a" stroke="#ef4444"/><line x1="196" y1="128" x2="222" y2="128" stroke="#ef4444"/>
+          <path d="M226 112 L246 112 M226 124 L246 124" stroke="#fbbf24" stroke-width="1.8"/>
+          <!-- Phototransistor -->
+          <path d="M276 104 V134 M276 112 L298 96 V86 M276 126 L298 142 V160" stroke="#38bdf8"/>
+          <!-- Relay coil + flyback diode -->
+          <path d="M298 86 H444" stroke="#ef4444"/><path d="M298 160 H350" stroke="#94a3b8"/>
+          <circle cx="378" cy="146" r="20" fill="#1e293b" stroke="#38bdf8"/>
+          <path d="M350 160 H378 M378 126 V100 H444" stroke="#94a3b8"/>
+          <path d="M444 86 V106 a7 7 0 0 1 0 14 a7 7 0 0 1 0 14 a7 7 0 0 1 0 14 V166" stroke="#fbbf24" stroke-width="2.4"/>
+          <!-- Flyback 1N4007 -->
+          <path d="M484 166 V86 H444 M444 166 H484" stroke="#f472b6"/>
+          <polygon points="472,134 496,134 484,114" fill="#0f172a" stroke="#f472b6"/><line x1="472" y1="114" x2="496" y2="114" stroke="#f472b6"/>
+          <!-- Isolated 230V AC load contacts -->
+          <path d="M530 100 H558 L592 84 M596 100 H620 M530 154 H620" stroke="#34d399" stroke-width="2.4"/>
+        </g>
+        <g font-size="8.6" font-weight="700" fill="#e2e8f0">
+          <text x="66" y="116" text-anchor="middle" fill="#38bdf8">MCU</text><text x="66" y="130" text-anchor="middle" font-size="7.5" fill="#cbd5e1">3.3V / 5V</text>
+          <text x="150" y="92" text-anchor="middle" fill="#fbbf24">330 Ω</text>
+          <text x="252" y="58" text-anchor="middle" fill="#f472b6">5 kV Isolation</text>
+          <text x="378" y="150" text-anchor="middle" font-size="7.6" fill="#38bdf8">Q1</text>
+          <text x="414" y="132" text-anchor="middle" fill="#fbbf24">Coil</text><text x="498" y="128" fill="#f472b6">1N4007</text>
+          <text x="576" y="76" text-anchor="middle" fill="#34d399">230V AC Load</text>
+          <text x="325" y="206" text-anchor="middle" fill="#cbd5e1">Light replaces copper wire — zero ground loops, protects MCU from mains surges &amp; inductive kickback!</text>
+        </g>
+      </svg>`,
+      notes: 'Uses infrared light inside a sealed IC package to achieve up to 5 kV galvanic isolation between sensitive logic and mains loads.',
+      current_flow: 'MCU GPIO drives the IR LED through 330 Ω; light turns on the phototransistor driving the transistor + relay coil.',
+      voltage_notes: 'Always connect a reverse-biased 1N4007 flyback diode across the relay coil to clamp −L·dI/dt turn-off spikes.',
+      working_principle: 'Zero electrical path connects low-voltage control side to high-voltage AC load.',
+      components: [{ id:'OPTO', label:'PC817 + 1N4007', role:'Isolation + spike clamping', connection:'MCU ↔ Relay coil', working:'5 kV dielectric isolation.' }]
     }
   };
 

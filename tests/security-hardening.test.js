@@ -715,10 +715,10 @@ test('Topic Studio Pro features: fuzzy typeahead, vs compare, calculators, live 
   sandbox.topicStudioSearch('Optical Fiber', 'tsInlineResults');
   assert.equal(/class="ts-res-title">Complete Summary/.test(makeEl('tsInlineResults').innerHTML), false);
 
-  // Full-site audit locks: 74 V13 SVGs (all wired), 36 rich 3D models, 36/36 multi-mode (95 cases), clean SVGs, enrichments, favicon.svg & CORS
+  // Full-site audit locks: 84 V13 SVGs (all wired), 36 rich 3D models, 36/36 multi-mode (95 cases), clean SVGs, enrichments, favicon.svg & CORS
   const E = sandbox.EDU_3D_ENGINE;
   assert.equal(E.MODELS.length, 36);
-  assert.equal(Object.keys(sandbox.V13_CIRCUITS || {}).length, 74);
+  assert.equal(Object.keys(sandbox.V13_CIRCUITS || {}).length, 84);
   assert.ok(E.MODELS.every((m) => Array.isArray(m.parts) && m.parts.length >= 3), 'Every 3D model must have >= 3 inspectable parts');
   assert.ok(E.MODELS.every((m) => !/tg-sbtet/i.test(m.source_url || '')), '3D source URLs must not leak legacy domain');
   for (const [id, v] of Object.entries(sandbox.V13_CIRCUITS || {})) {
@@ -777,4 +777,25 @@ test('Topic Studio Pro features: fuzzy typeahead, vs compare, calculators, live 
   assert.ok(sandbox.__topicStudioSearchAll('buck converter').topics[0].sec.title.includes('Buck'));
   assert.ok(sandbox.__topicStudioSearchAll('boost converter').topics[0].sec.title.includes('Boost'));
   assert.ok(sandbox.__topicStudioSearchAll('current mirror').topics[0].sec.title.includes('Current Mirror'));
+
+  // Task 14 (PR #18) IEEE blueprint schematic locks: verify all 10 new SVGs + 5 new curated topics render real SVGs
+  for (const [q, marker] of [
+    ['l293d h-bridge motor driver', 'L293D Logic Truth Table'],
+    ['schmitt trigger', 'Hysteresis Transfer Curve'],
+    ['hartley oscillator', 'Hartley LC Oscillator'],
+    ['colpitts oscillator', 'Colpitts LC Oscillator'],
+    ['boost converter', 'Boost (Step-Up) DC–DC Converter'],
+    ['differential amplifier', 'Matched BJT Differential Amplifier'],
+    ['7805 regulator', 'LM7805'],
+    ['single phase inverter', 'Single-Phase Full-Bridge Inverter'],
+    ['am modulator', 'E_max (1 + μ)'],
+    ['optocoupler relay driver', '5 kV Isolation'],
+    ['pid controller', 'Step Response'],
+    ['lcd interfacing', '16×2 LCD']
+  ]) {
+    sandbox.topicStudioSearch(q, 'tsInlineResults');
+    const h = makeEl('tsInlineResults').innerHTML;
+    assert.ok(h.includes('Circuit / Diagram Available'), `Query "${q}" must display a real SVG schematic`);
+    assert.ok(h.includes(marker), `Query "${q}" must render expected schematic marker "${marker}"`);
+  }
 });
