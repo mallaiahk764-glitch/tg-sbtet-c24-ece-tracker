@@ -974,7 +974,7 @@
       if (nav.appendChild) nav.appendChild(tg);
     }
 
-    const tb = document.querySelector && (document.querySelector('.topbar-right') || document.querySelector('.topbar'));
+    const tb = document.querySelector && (document.querySelector('.topbar-right') || document.querySelector('.topbar-actions') || document.querySelector('.topbar'));
     if (tb && !document.getElementById('v13AiPill')) {
       const aiP = document.createElement('button');
       aiP.id = 'v13AiPill'; aiP.type = 'button'; aiP.className = 'v13-top-pill ai-on';

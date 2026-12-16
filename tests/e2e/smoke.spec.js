@@ -317,4 +317,162 @@ test.describe('Topic Studio Hard E2E & Protection Suite', () => {
     expect(errors).toEqual([]);
     expect(await page.evaluate(() => window.__cspViolations)).toEqual([]);
   });
+
+  test('Task 27: topic classification, honest diagram badges, 3D guards, and zero topbar overlap on desktop & mobile', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', (err) => errors.push(err.message));
+    await page.addInitScript(() => {
+      window.__cspViolations = [];
+      document.addEventListener('securitypolicyviolation', (e) => {
+        window.__cspViolations.push(`${e.violatedDirective}: ${e.blockedURI}`);
+      });
+    });
+
+    // Desktop check: sticky topbar opaque, legacy pills hidden, zero overlap after scroll
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.goto('/');
+    for (const sel of ['#v13AiPill', '#v13SimplePill', '#t4CtxBar', '#v13MobNav']) {
+      await expect(page.locator(sel)).toBeHidden();
+    }
+    const desktopLayout = await page.evaluate(() => {
+      const tb = document.querySelector('.topbar');
+      const inp = document.getElementById('tsHomeInput');
+      const tbRect = tb.getBoundingClientRect();
+      const inpRect = inp.getBoundingClientRect();
+      const tbStyle = getComputedStyle(tb);
+      const htmlStyle = getComputedStyle(document.documentElement);
+      return {
+        tbBg: tbStyle.backgroundColor,
+        tbHeight: tbRect.height,
+        inpTop: inpRect.top,
+        tbBottom: tbRect.bottom,
+        scrollPadTop: parseFloat(htmlStyle.scrollPaddingTop) || 0,
+        overflow: document.documentElement.scrollWidth - window.innerWidth
+      };
+    });
+    expect(desktopLayout.overflow).toBeLessThanOrEqual(1);
+    expect(desktopLayout.inpTop).toBeGreaterThanOrEqual(desktopLayout.tbBottom - 1);
+    expect(desktopLayout.scrollPadTop).toBeGreaterThanOrEqual(56);
+    expect(desktopLayout.tbBg).not.toMatch(/rgba\([^)]*,\s*0?\.[0-8]/);
+
+    // Search specific circuit, circuit family, and block-diagram system topics
+    await page.locator('#tsHomeInput').fill('Op-Amp Instrumentation Amplifier');
+    await page.locator('#tsHomeInput').press('Enter');
+    await expect(page.locator('#tsInlineResults .ts-result-shell')).toHaveAttribute('data-topic-class', 'specific_circuit');
+    await expect(page.locator('#tsInlineResults .ts-result-shell')).toHaveAttribute('data-diagram-kind', 'schematic');
+    await expect(page.locator('#tsInlineResults .ts-result-shell')).toHaveAttribute('data-bundle-valid', 'true');
+    await expect(page.locator('#tsInlineResults')).toContainText('No physical 3D simulation exists');
+
+    await page.locator('#tsHomeInput').fill('Astable Multivibrator');
+    await page.locator('#tsHomeInput').press('Enter');
+    await expect(page.locator('#tsInlineResults .ts-result-shell')).toHaveAttribute('data-topic-class', 'circuit_family');
+    await expect(page.locator('#tsInlineResults .ts-class-bar')).toContainText(/two-transistor BJT astable/i);
+
+    await page.locator('#tsHomeInput').fill('IC 555 Astable Multivibrator');
+    await page.locator('#tsHomeInput').press('Enter');
+    await expect(page.locator('#tsInlineResults .ts-result-shell')).toHaveAttribute('data-topic-class', 'specific_circuit');
+
+    await page.locator('#tsHomeInput').fill('SCR');
+    await page.locator('#tsHomeInput').press('Enter');
+    await expect(page.locator('#tsInlineResults [data-model-id="m3d_scr"]')).toBeVisible();
+    expect(await page.evaluate(() => document.querySelectorAll('#tsInlineResults [data-model-id="m3d_crt_tube"]').length)).toBe(0);
+
+    await page.locator('#tsHomeInput').fill('Full-Wave Bridge Rectifier');
+    await page.locator('#tsHomeInput').press('Enter');
+    await expect(page.locator('#tsInlineResults .v21-page')).toHaveAttribute('data-kind', 'rectifierFW');
+    await expect(page.locator('#tsInlineResults .ts-res-title')).not.toContainText(/Three-Phase|M3|B6/i);
+
+    for (const q of ['PID Controller', 'Phase-Locked Loop', 'Superheterodyne Receiver', 'Feedback Control System']) {
+      await page.locator('#tsHomeInput').fill(q);
+      await page.locator('#tsHomeInput').press('Enter');
+      await expect(page.locator('#tsInlineResults .ts-result-shell')).toHaveAttribute('data-diagram-kind', 'block_diagram');
+      await expect(page.locator('#tsInlineResults .ts-result-shell')).toHaveAttribute('data-bundle-valid', 'true');
+      const badgeTexts = await page.locator('#tsInlineResults .ts-fig-badge').allTextContents();
+      expect(badgeTexts).toContain('Conceptual Block Diagram');
+      expect(badgeTexts.some((t) => /Vector Schematic|Schematic Diagram/.test(t))).toBe(false);
+    }
+
+    // Scroll check on desktop: topbar stays pinned at 0, no second bar overlaps it
+    const scrollCheck = await page.evaluate(() => {
+      window.scrollTo(0, 480);
+      const tb = document.querySelector('.topbar').getBoundingClientRect();
+      const hitBelow = document.elementFromPoint(Math.round(window.innerWidth / 2), Math.round(tb.bottom + 8));
+      const hitCls = hitBelow ? (hitBelow.id + ' ' + hitBelow.className) : '';
+      return { tbTop: tb.top, hitCls };
+    });
+    expect(Math.abs(scrollCheck.tbTop)).toBeLessThanOrEqual(2);
+    expect(scrollCheck.hitCls).not.toMatch(/t4-ctx-bar|v13MobNav/);
+
+    // Mobile check (375x812): single-row topbar, no overflow, zero bottom padding, honest ANC via mocked /api/learn
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.route('**/api/learn**', async (route) => {
+      if (route.request().method() === 'GET') {
+        await route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ ok: false, found: false }) });
+        return;
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          ok: true,
+          persisted: 'instance',
+          cached: false,
+          entry: {
+            slug: 'active-noise-cancellation-circuit',
+            circuitId: 'ckt_auto_active_noise_cancellation_circuit',
+            title: 'Active Noise Cancellation',
+            code: 'WEB',
+            courseName: 'Engineering Reference',
+            branch: 'EC',
+            unitTitle: 'Auto-Fetched Reference',
+            why: 'Cancels unwanted ambient sound via destructive interference.',
+            body: 'Uses a reference mic, inverting or adaptive filter, and speaker driver.',
+            formula: '',
+            table: null,
+            example: '',
+            qa: [],
+            modelHint: 'm3d_rc_filter',
+            topicClass: 'system_or_application',
+            diagramType: 'conceptual_block',
+            architectureNote: 'Analog feedforward/feedback op-amp vs digital DSP/MCU adaptive LMS.',
+            needsInfo: 'Specify analog vs digital (DSP/MCU) architecture, mic placement, driver, and power supply.',
+            svg: '<svg viewBox="0 0 650 220" width="100%" xmlns="http://www.w3.org/2000/svg"><rect width="650" height="220" rx="10" fill="#0f172a"/><text x="325" y="110" text-anchor="middle" fill="#38bdf8">Conceptual ANC Block Diagram</text></svg>',
+            sourceUrl: 'https://en.wikipedia.org/wiki/Active_noise_control',
+            provider: 'wikipedia',
+            learnedAt: '2026-12-15T00:00:00.000Z'
+          }
+        })
+      });
+    });
+
+    await page.goto('/');
+    const mobileLayout = await page.evaluate(() => {
+      const tb = document.querySelector('.topbar').getBoundingClientRect();
+      const inp = document.getElementById('tsHomeInput').getBoundingClientRect();
+      return {
+        overflow: document.documentElement.scrollWidth - window.innerWidth,
+        tbHeight: tb.height,
+        inpTop: inp.top,
+        tbBottom: tb.bottom,
+        bodyPadBottom: parseFloat(getComputedStyle(document.body).paddingBottom) || 0
+      };
+    });
+    expect(mobileLayout.overflow).toBeLessThanOrEqual(1);
+    expect(mobileLayout.tbHeight).toBeLessThanOrEqual(72);
+    expect(mobileLayout.inpTop).toBeGreaterThanOrEqual(mobileLayout.tbBottom - 1);
+    expect(mobileLayout.bodyPadBottom).toBe(0);
+
+    await page.locator('#tsHomeInput').fill('Active Noise Cancellation Circuit');
+    await page.locator('#tsHomeInput').press('Enter');
+    await expect(page.locator('#tsInlineResults .ts-result-shell')).toHaveAttribute('data-topic-class', 'system_or_application');
+    await expect(page.locator('#tsInlineResults .ts-result-shell')).toHaveAttribute('data-diagram-kind', 'conceptual_block');
+    await expect(page.locator('#tsInlineResults .ts-result-shell')).toHaveAttribute('data-bundle-valid', 'true');
+    await expect(page.locator('#tsInlineResults .ts-fig-badge')).toHaveText(['Conceptual Block Diagram']);
+    await expect(page.locator('#tsInlineResults .ts-class-bar')).toContainText(/Needed for a full electrical schematic/i);
+    await expect(page.locator('#tsInlineResults')).toContainText('No physical 3D simulation exists');
+    expect(await page.evaluate(() => document.querySelectorAll('#tsInlineResults [data-model-id="m3d_rc_filter"]').length)).toBe(0);
+
+    expect(errors).toEqual([]);
+    expect(await page.evaluate(() => window.__cspViolations)).toEqual([]);
+  });
 });

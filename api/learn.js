@@ -128,14 +128,68 @@ function sanitizeSvg(raw) {
   return m ? m[0] : '';
 }
 
+function classifyTopicServer(query, title) {
+  const hay = String((query || '') + ' ' + (title || '')).trim();
+  if (/active\s+noise\s+cancell|noise[- ]?cancell\w*|\banc\b/i.test(hay)) {
+    return {
+      topicClass: 'system_or_application',
+      diagramType: 'conceptual_block',
+      architectureNote: 'Active Noise Cancellation is a system/application with multiple valid architectures (analog feedforward/feedback op-amp inversion vs digital DSP/MCU adaptive LMS/FIR filtering).',
+      needsInfo: 'Specify analog vs digital (DSP/MCU) architecture, feedforward vs feedback mic placement, anti-noise speaker driver stage, and power supply before drawing a complete electrical schematic.'
+    };
+  }
+  if (/digital\s+filter|\bfir\b|\biir\b|kalman|adaptive\s+filter/i.test(hay)) {
+    return {
+      topicClass: 'system_or_application',
+      diagramType: 'conceptual_block',
+      architectureNote: 'Digital/adaptive filters are discrete-time signal-processing algorithms (implemented in DSP, FPGA, or MCU software) rather than fixed passive RC/analog schematics.',
+      needsInfo: 'Specify FIR vs IIR topology, filter order, sampling rate, coefficient design method, and target hardware (DSP/FPGA/MCU).'
+    };
+  }
+  if (/sigma[- ]?delta|delta[- ]?sigma/i.test(hay)) {
+    return {
+      topicClass: 'specific_circuit',
+      diagramType: 'conceptual_block',
+      architectureNote: 'Mixed-signal oversampling converter architecture combining an analog loop modulator and digital decimation filter.',
+      needsInfo: 'Specify modulator order (1st/2nd), oversampling ratio (OSR), and switched-capacitor vs continuous-time loop implementation for transistor-level schematics.'
+    };
+  }
+  if (/phase[- ]?locked|\bpll\b|superhet|radar|transceiver|feedback\s+control|pid\s+control|control\s+system|audio\s+system|iot\s+/i.test(hay)) {
+    return {
+      topicClass: 'system_or_application',
+      diagramType: 'conceptual_block',
+      architectureNote: 'Multi-stage electronic system or closed-loop architecture; a block diagram summarizes signal flow rather than a single component-level schematic.',
+      needsInfo: 'Specify subsystem IC/topology (analog vs digital), operating frequency/bandwidth, supply rails, and interface stages.'
+    };
+  }
+  if (/\b(?:adc|dac|analog[- ]?to[- ]?digital|digital[- ]?to[- ]?analog|oscillator|rectifier|amplifier|multivibrator|voltage\s+regulator|converter|filter|modulator)\b/i.test(hay) &&
+      !/\b(?:555|sallen[- ]?key|wien|hartley|colpitts|rc\s+phase|bridge\s+rectifier|half[- ]?wave|full[- ]?wave|buck|boost|7805|lm317|instrumentation|inverting|non[- ]?inverting|logarithmic|antilog|class[- ]?[abcd]|common[- ]?emitter|sar|flash|r[- ]?2r)\b/i.test(hay)) {
+    return {
+      topicClass: 'circuit_family',
+      diagramType: 'conceptual_block',
+      architectureNote: 'Broad circuit family with multiple distinct implementations and topologies.',
+      needsInfo: 'Specify the exact topology (for example, passive vs active, analog vs digital, or specific IC/transistor family) to get a verified component-level schematic.'
+    };
+  }
+  return {
+    topicClass: 'conceptual_topic',
+    diagramType: 'conceptual_block',
+    architectureNote: 'Auto-fetched reference overview — not a verified component-level electrical schematic.',
+    needsInfo: 'Verify exact architecture, pinout, and component values against the reference source or datasheet before building hardware.'
+  };
+}
+
 function guessModelHint(text) {
   const hay = String(text || '');
   if (/sigma[- ]?delta|delta[- ]?sigma/i.test(hay)) return 'm3d_sigma_delta_adc';
+  if (/active\s+noise\s+cancell|noise[- ]?cancell|\banc\b/i.test(hay)) return '';
+  if (/digital\s+filter|\bfir\b|\biir\b|kalman|adaptive\s+filter/i.test(hay)) return '';
   if (/analog[- ]?to[- ]?digital|digital[- ]?to[- ]?analog|\badc\b|\bdac\b/i.test(hay)) return '';
-  if (/op-?amp|operational amplifier|sallen[- ]?key|integrator|differentiator|comparator|schmitt|gyrator|logarithmic|antilog|instrumentation/i.test(hay)) return 'm3d_opamp_amp';
+  if (/instrumentation\s*(?:amp|amplifier)/i.test(hay)) return '';
+  if (/op-?amp|operational amplifier|sallen[- ]?key|integrator|differentiator|comparator|schmitt|gyrator|logarithmic|antilog/i.test(hay)) return 'm3d_opamp_amp';
   if (/colpitts|hartley|lc oscillator|clapp|tank circuit|armstrong/i.test(hay)) return 'm3d_lc_oscillator';
   if (/phase[- ]?shift|wien[- ]?bridge|rc oscillator/i.test(hay)) return 'm3d_rc_oscillator';
-  if (/low[- ]?pass|high[- ]?pass|band[- ]?pass|rc filter|butterworth|chebyshev/i.test(hay)) return 'm3d_rc_filter';
+  if (/(?:low[- ]?pass|high[- ]?pass|band[- ]?pass|rc filter|butterworth|chebyshev)/i.test(hay) && !/waveguide|microwave|optical/i.test(hay)) return 'm3d_rc_filter';
   if (/cascode|darlington|bjt|npn|pnp|emitter follower|common emitter|common base/i.test(hay)) return 'm3d_bjt_npn';
   if (/mosfet|cmos|nmos|pmos|igbt|finfet/i.test(hay)) return 'm3d_mosfet';
   if (/jfet|pinch[- ]?off/i.test(hay)) return 'm3d_jfet';
@@ -146,7 +200,7 @@ function guessModelHint(text) {
   if (/transformer|mutual inductance/i.test(hay)) return 'm3d_transformer';
   if (/inductor|solenoid|choke/i.test(hay)) return 'm3d_inductor';
   if (/capacitor|dielectric/i.test(hay)) return 'm3d_capacitor';
-  if (/modulation|pll|phase[- ]?locked|superhet|demodulat|rf\b/i.test(hay)) return 'm3d_em_wave';
+  if (/\b(?:am|fm)\s+modulat|\bamplitude\s+modulat|\bfrequency\s+modulat|\bem\s+wave|\belectromagnetic\s+wave/i.test(hay)) return 'm3d_em_wave';
   if (/optical fiber|fibre/i.test(hay)) return 'm3d_fiber';
   if (/antenna|dipole|yagi/i.test(hay)) return 'm3d_dipole';
   if (/radar/i.test(hay)) return 'm3d_radar_dish';
@@ -161,7 +215,26 @@ function buildConceptualBlockSvg(title, hay) {
   const h = String(hay || '');
   let blocks;
   let caption;
-  if (/sigma[- ]?delta|delta[- ]?sigma/i.test(h)) {
+  let subtitle = 'Conceptual Block Diagram (Not a Complete Electrical Schematic)';
+  if (/active\s+noise\s+cancell|noise[- ]?cancell|\banc\b/i.test(h)) {
+    blocks = [
+      { top: 'Ref Mic', sub: 'Ambient Noise x(t)' },
+      { top: 'Filter / Invert', sub: 'Analog or DSP LMS' },
+      { top: 'Anti-Noise Out', sub: '180° Out of Phase' },
+      { top: 'Acoustic Sum', sub: 'Speaker + Error Mic' }
+    ];
+    subtitle = 'Conceptual System Block Diagram — Choose Analog vs Digital DSP/LMS Architecture';
+    caption = 'Not a complete schematic: real designs require mic preamp, ADC/DAC or op-amp stage, amp & supply.';
+  } else if (/digital\s+filter|\bfir\b|\biir\b|adaptive\s+filter/i.test(h)) {
+    blocks = [
+      { top: 'Input x[n]', sub: 'Sampled Signal' },
+      { top: 'Delay Line', sub: 'z⁻¹ Registers' },
+      { top: 'Weights / Coeff', sub: 'FIR bₖ / IIR aₖ' },
+      { top: 'Σ Accumulator', sub: 'Filtered y[n]' }
+    ];
+    subtitle = 'Conceptual DSP Block Flow — Discrete-Time Algorithm (Not a Passive RC Schematic)';
+    caption = 'Requires filter order, sampling rate f_s, coefficient precision & target DSP/FPGA/MCU.';
+  } else if (/sigma[- ]?delta|delta[- ]?sigma/i.test(h)) {
     blocks = [
       { top: 'Analog In', sub: 'x(t) · Oversampled' },
       { top: 'Σ Subtractor', sub: 'x(t) − y_fb(t)' },
@@ -204,11 +277,12 @@ function buildConceptualBlockSvg(title, hay) {
     caption = 'Conceptual Frequency-Selective Filter Flow (Auto-Generated Reference Block Diagram)';
   } else {
     blocks = [
-      { top: 'Input Stage', sub: 'Source Signal' },
-      { top: 'Core Network', sub: cleanText(title, 18) },
-      { top: 'Output Stage', sub: 'Processed Signal' }
+      { top: 'Input / Stimulus', sub: 'Source Signal' },
+      { top: 'Core Function', sub: cleanText(title, 18) },
+      { top: 'Output / Response', sub: 'Result / Load' }
     ];
-    caption = 'Conceptual System Block Flow — Verify Exact Pinouts & Component Values via Source Link';
+    subtitle = 'Conceptual Overview Only — No Verified Circuit Schematic Available Yet';
+    caption = 'Verify exact architecture, pinouts & component values from the reference source before building.';
   }
 
   const n = blocks.length;
@@ -221,7 +295,7 @@ function buildConceptualBlockSvg(title, hay) {
     `<svg viewBox="0 0 650 220" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${safeTitle} conceptual block diagram">`,
     `<rect x="2" y="2" width="646" height="216" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>`,
     `<text x="325" y="28" text-anchor="middle" fill="#38bdf8" font-size="12" font-weight="800" font-family="system-ui,sans-serif">${safeTitle}</text>`,
-    `<text x="325" y="45" text-anchor="middle" fill="#94a3b8" font-size="9.5" font-family="system-ui,sans-serif">Conceptual Block Diagram (Auto-Generated from Reference)</text>`
+    `<text x="325" y="45" text-anchor="middle" fill="#94a3b8" font-size="9.5" font-family="system-ui,sans-serif">${escXml(subtitle)}</text>`
   ];
   const palette = ['#38bdf8', '#fbbf24', '#34d399', '#a78bfa', '#38bdf8'];
   blocks.forEach((b, idx) => {
@@ -240,14 +314,17 @@ function buildConceptualBlockSvg(title, hay) {
       parts.push(`<polygon points="${ax1 - 4},${ay - 4} ${ax1 + 4},${ay} ${ax1 - 4},${ay + 4}" fill="#cbd5e1"/>`);
     }
   });
-  // Add negative-feedback loop arrow for Sigma-Delta & PLL topologies
-  if (/sigma[- ]?delta|delta[- ]?sigma|phase[- ]?locked|\bpll\b/i.test(h) && n >= 4) {
-    const fbStartIdx = /sigma[- ]?delta|delta[- ]?sigma/i.test(h) ? 3 : 3;
-    const fbEndIdx = /sigma[- ]?delta|delta[- ]?sigma/i.test(h) ? 1 : 1;
+  // Add negative-feedback loop arrow for Sigma-Delta, PLL & Active Noise Cancellation topologies
+  if (/sigma[- ]?delta|delta[- ]?sigma|phase[- ]?locked|\bpll\b|active\s+noise\s+cancell|noise[- ]?cancell|\banc\b/i.test(h) && n >= 4) {
+    const isAnc = /active\s+noise\s+cancell|noise[- ]?cancell|\banc\b/i.test(h);
+    const fbStartIdx = 3;
+    const fbEndIdx = 1;
     const xStart = padX + fbStartIdx * (boxW + gap) + Math.round(boxW / 2);
     const xEnd = padX + fbEndIdx * (boxW + gap) + Math.round(boxW / 2);
     const yBot = boxY + boxH + 26;
-    const fbLabel = /sigma[- ]?delta|delta[- ]?sigma/i.test(h) ? '1-Bit DAC Negative Feedback (−)' : '÷N Feedback Path';
+    const fbLabel = /sigma[- ]?delta|delta[- ]?sigma/i.test(h)
+      ? '1-Bit DAC Negative Feedback (−)'
+      : (isAnc ? 'Error Mic Residual Noise Feedback e(t)' : '÷N Feedback Path');
     parts.push(`<path d="M${xStart},${boxY + boxH} V${yBot} H${xEnd} V${boxY + boxH + 4}" fill="none" stroke="#f87171" stroke-width="2" stroke-dasharray="5 3"/>`);
     parts.push(`<polygon points="${xEnd - 4},${boxY + boxH + 8} ${xEnd},${boxY + boxH} ${xEnd + 4},${boxY + boxH + 8}" fill="#f87171"/>`);
     parts.push(`<text x="${Math.round((xStart + xEnd) / 2)}" y="${yBot + 14}" text-anchor="middle" fill="#fca5a5" font-size="9" font-weight="700" font-family="system-ui,sans-serif">${escXml(fbLabel)}</text>`);
@@ -293,6 +370,13 @@ function sanitizeEntry(raw, fallbackQuery) {
 
   const modelHintRaw = cleanText(raw.modelHint || '', 40);
   const modelHint = ALLOWED_MODEL_IDS.has(modelHintRaw) ? modelHintRaw : '';
+  const cls = classifyTopicServer(fallbackQuery || title, title);
+  const allowedClasses = new Set(['specific_circuit', 'system_or_application', 'conceptual_topic', 'circuit_family']);
+  const topicClass = allowedClasses.has(raw.topicClass) ? raw.topicClass : cls.topicClass;
+  const allowedDiagrams = new Set(['conceptual_block', 'verified_schematic', 'reference_overview']);
+  const diagramType = allowedDiagrams.has(raw.diagramType) ? raw.diagramType : cls.diagramType;
+  const architectureNote = cleanText(raw.architectureNote || cls.architectureNote, 400);
+  const needsInfo = cleanText(raw.needsInfo || cls.needsInfo, 400);
 
   return {
     slug,
@@ -310,6 +394,10 @@ function sanitizeEntry(raw, fallbackQuery) {
     qa,
     svg: sanitizeSvg(raw.svg || ''),
     modelHint,
+    topicClass,
+    diagramType,
+    architectureNote,
+    needsInfo,
     sourceUrl: isAllowedSourceUrl(raw.sourceUrl) ? String(raw.sourceUrl).slice(0, 240) : '',
     provider: cleanText(raw.provider || 'web-learned', 32),
     learnedAt: cleanText(raw.learnedAt || new Date().toISOString(), 40)
@@ -412,7 +500,8 @@ function extractJsonObject(text) {
 function buildLearnPrompt(query) {
   return [
     'Return ONLY valid JSON (no markdown commentary) describing the engineering/electronics topic "' + query + '" for diploma & B.Tech students.',
-    'Schema: {"title":"...","code":"ANALOG|DIGITAL|POWER|RF|COMM|CIRCUITS|CONTROL|GENERAL","courseName":"...","branch":"EC|EE|CS|AI|ME|CE|General","unitTitle":"...","why":"1-2 sentences","body":"Step-by-step construction, working, exact carrier/current flow direction, operating modes","formula":"Key equation(s) with SI units","table":{"headers":["Parameter","Value/Formula","Meaning"],"rows":[["...","...","..."]]},"example":"Short solved numerical example","qa":[{"m":2,"q":"...","a":"..."}],"modelHint":"m3d_opamp_amp|m3d_lc_oscillator|m3d_rc_oscillator|m3d_rc_filter|m3d_rlc_series|m3d_voltage_reg|m3d_bridge_rect|m3d_pn_junction|m3d_bjt_npn|m3d_mosfet|m3d_jfet|m3d_scr|m3d_em_wave|","svg":"<svg viewBox=\\"0 0 650 240\\" width=\\"100%\\" xmlns=\\"http://www.w3.org/2000/svg\\"><rect width=\\"650\\" height=\\"240\\" rx=\\"10\\" fill=\\"#0f172a\\"/>...</svg>"}'
+    'Classification rule: Classify honestly as specific_circuit, system_or_application, conceptual_topic, or circuit_family. Never fabricate a pin-level electrical schematic for an ambiguous system/application (such as Active Noise Cancellation) without explicitly identifying the architecture (e.g. analog feedforward/feedback vs digital DSP/LMS) — use diagramType "conceptual_block" instead and list missing design choices in needsInfo.',
+    'Schema: {"title":"...","code":"ANALOG|DIGITAL|POWER|RF|COMM|CIRCUITS|CONTROL|GENERAL","courseName":"...","branch":"EC|EE|CS|AI|ME|CE|General","unitTitle":"...","topicClass":"specific_circuit|system_or_application|conceptual_topic|circuit_family","diagramType":"conceptual_block|reference_overview","architectureNote":"...","needsInfo":"...","why":"1-2 sentences","body":"Step-by-step construction, working, exact carrier/current flow direction, operating modes","formula":"Key equation(s) with SI units","table":{"headers":["Parameter","Value/Formula","Meaning"],"rows":[["...","...","..."]]},"example":"Short solved numerical example","qa":[{"m":2,"q":"...","a":"..."}],"modelHint":"m3d_opamp_amp|m3d_lc_oscillator|m3d_rc_oscillator|m3d_rc_filter|m3d_rlc_series|m3d_voltage_reg|m3d_bridge_rect|m3d_pn_junction|m3d_bjt_npn|m3d_mosfet|m3d_jfet|m3d_scr|m3d_em_wave|m3d_sigma_delta_adc|","svg":"<svg viewBox=\\"0 0 650 220\\" width=\\"100%\\" xmlns=\\"http://www.w3.org/2000/svg\\"><rect width=\\"650\\" height=\\"220\\" rx=\\"10\\" fill=\\"#0f172a\\"/>...</svg>"}'
   ].join('\n');
 }
 
@@ -726,6 +815,26 @@ async function handler(req, res) {
     });
   }
 
+  // Normalize AI modelHint & prevent fabricated schematics for ambiguous/DSP/system topics
+  if (rawObj.modelHint && !ALLOWED_MODEL_IDS.has(rawObj.modelHint)) rawObj.modelHint = '';
+  const serverCls = classifyTopicServer(query, rawObj.title || '');
+  const mustBeConceptualBlock = /active\s+noise\s+cancell|noise[- ]?cancell\w*|\banc\b|digital\s+filter|\bfir\b|\biir\b|adaptive\s+filter|kalman/i.test(query + ' ' + (rawObj.title || ''));
+  const mustStripModelHint = mustBeConceptualBlock || /instrumentation\s*(?:amp|amplifier)|\bpll\b|phase[- ]?locked|superhet(?:erodyne)?/i.test(query + ' ' + (rawObj.title || ''));
+  if (mustStripModelHint) {
+    rawObj.modelHint = '';
+  }
+  if (mustBeConceptualBlock) {
+    rawObj.topicClass = serverCls.topicClass;
+    rawObj.diagramType = 'conceptual_block';
+    rawObj.architectureNote = serverCls.architectureNote;
+    rawObj.needsInfo = serverCls.needsInfo;
+    rawObj.svg = buildConceptualBlockSvg(rawObj.title || query, query + ' ' + (rawObj.title || ''));
+  } else if (/instrumentation\s*(?:amp|amplifier)/i.test(query + ' ' + (rawObj.title || ''))) {
+    if (!rawObj.topicClass) rawObj.topicClass = serverCls.topicClass;
+    rawObj.diagramType = 'conceptual_block';
+    if (!rawObj.architectureNote) rawObj.architectureNote = serverCls.architectureNote;
+    if (!rawObj.needsInfo) rawObj.needsInfo = serverCls.needsInfo;
+  }
   rawObj.slug = slug;
   rawObj.provider = provider;
   rawObj.learnedAt = new Date().toISOString();
@@ -745,6 +854,7 @@ handler._internal = {
   sanitizeEntry,
   extractJsonObject,
   guessModelHint,
+  classifyTopicServer,
   buildConceptualBlockSvg,
   fetchWikipediaBest,
   resolveAllowedOrigin,
