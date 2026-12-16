@@ -387,7 +387,7 @@
     if (q && typeof W.topicStudioSearch === 'function') {
       if (typeof W.switchTab === 'function') W.switchTab('home');
       setTimeout(() => {
-        const inp = document.getElementById('tsSearchInput') || document.getElementById('tsInlineInput');
+        const inp = document.getElementById('tsHomeInput') || document.getElementById('tsSearchInput') || document.getElementById('tsInlineInput');
         if (inp) inp.value = q;
         W.topicStudioSearch(q, 'tsInlineResults');
         const out = document.getElementById('tsInlineResults');

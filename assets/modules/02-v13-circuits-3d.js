@@ -5711,6 +5711,8 @@
     return md.state === 'ON' ? 'Active' : md.state === 'BRK' ? 'Peak' : md.state === 'WARN' ? 'Caution' : 'Standby';
   }
 
+  let _mountSeq = 0;
+
   // Lazy-mount a 3D model INSIDE a specific DOM container (with progress bar & full cleanup)
   function mount(containerId, modelId, opts){
     const m = BY_ID[modelId];
@@ -5720,8 +5722,19 @@
     // Dispose any existing instance in same container
     dispose(containerId);
 
+    const mountSeq = ++_mountSeq;
+    const searchId = (opts && typeof opts.searchId === 'string') ? opts.searchId.slice(0, 80) : '';
+    try {
+      if (host.setAttribute) {
+        host.setAttribute('data-model-id', modelId);
+        host.setAttribute('data-mount-seq', String(mountSeq));
+        if (searchId) host.setAttribute('data-search-id', searchId);
+        else if (host.removeAttribute) host.removeAttribute('data-search-id');
+      }
+    } catch (_) {}
+
     // Progressive loading bar (Part 3 #13, Part 8 lazy loading)
-    host.innerHTML = `<div class="v13-3d-shell" data-model-id="${esc(modelId)}">
+    host.innerHTML = `<div class="v13-3d-shell" data-model-id="${esc(modelId)}" data-mount-seq="${mountSeq}">
       <div class="v13-3d-load" id="${esc(containerId)}_load">
         <div style="font-size:12px;font-weight:700;color:var(--text);">Loading 3D Model: ${esc(m.name)}…</div>
         <div class="v13-prog-track"><div class="v13-prog-fill" id="${esc(containerId)}_pf" style="width:35%"></div></div>
@@ -5744,7 +5757,7 @@
       : null;
     const startCtrlVal = (requestedIdx !== null && modes) ? modes[requestedIdx].ctrlVal : (m.ctrl ? m.ctrl.val : 0);
     const st = {
-      containerId, modelId, model: m,
+      containerId, modelId, model: m, mountSeq, searchId,
       yaw: ['m3d_lc_oscillator','m3d_rc_filter','m3d_rc_oscillator','m3d_opamp_amp','m3d_sigma_delta_adc','m3d_rlc_series','m3d_voltage_reg','m3d_bridge_rect'].includes(modelId) ? 0.14 : 0.55,
       pitch: ['m3d_lc_oscillator','m3d_rc_filter','m3d_rc_oscillator','m3d_opamp_amp','m3d_sigma_delta_adc','m3d_rlc_series','m3d_voltage_reg','m3d_bridge_rect'].includes(modelId) ? 0.22 : 0.36,
       zoom: 1.0, panX: 0, panY: 0,
@@ -5890,7 +5903,12 @@
       bind(cv, 'touchend', onTouchEnd);
 
       const draw = () => {
-        if (st.disposed) return;
+        if (st.disposed || ACTIVE.get(containerId) !== st) return;
+        const liveHost = document.getElementById(containerId);
+        if (!liveHost || liveHost.isConnected === false || (liveHost.contains && !liveHost.contains(cv))) {
+          dispose(containerId);
+          return;
+        }
         const cw = Math.max(300, cv.clientWidth || 560);
         const ch = Math.max(240, cv.clientHeight || 310);
         const dpr = Math.min(2, W.devicePixelRatio || 1);
@@ -5957,8 +5975,14 @@
   }
 
   function unloadToPreview(containerId, modelId){
-    dispose(containerId);
     const host = document.getElementById(containerId);
+    const active = ACTIVE.get(containerId);
+    if (active && modelId && active.modelId && active.modelId !== modelId) return;
+    if (host && host.getAttribute) {
+      const domModel = host.getAttribute('data-model-id');
+      if (domModel && modelId && domModel !== modelId) return;
+    }
+    dispose(containerId);
     const m = BY_ID[modelId];
     if (host && m) host.innerHTML = buildPreviewCardHtml(containerId, m);
   }
@@ -5980,9 +6004,18 @@
     </div>`;
   }
 
+  function isLiveInstance(containerId, st){
+    if (!st || st.disposed || ACTIVE.get(containerId) !== st) return false;
+    const host = document.getElementById(containerId);
+    if (!host) return false;
+    const domModel = host.getAttribute ? host.getAttribute('data-model-id') : '';
+    if (domModel && domModel !== st.modelId) { dispose(containerId); return false; }
+    return true;
+  }
+
   function selectPart(containerId, partId){
     const st = ACTIVE.get(containerId);
-    if (!st) return;
+    if (!isLiveInstance(containerId, st)) return;
     st.selectedPart = partId || null;
     const shell = document.getElementById(containerId + '_shell');
     if (shell && shell.querySelectorAll) {
@@ -6005,7 +6038,7 @@
 
   function act(containerId, action){
     const st = ACTIVE.get(containerId);
-    if (!st) return;
+    if (!isLiveInstance(containerId, st)) return;
     if (action==='zoomIn') st.zoom = Math.min(2.6, st.zoom*1.18);
     else if (action==='zoomOut') st.zoom = Math.max(0.45, st.zoom/1.18);
     else if (action==='pan') { st.panMode=!st.panMode; const b=document.getElementById(containerId+'_panBtn'); if(b) b.classList.toggle('active',st.panMode); }
@@ -6031,7 +6064,7 @@
   }
 
   function setMode(containerId, idx){
-    const st = ACTIVE.get(containerId); if (!st) return;
+    const st = ACTIVE.get(containerId); if (!isLiveInstance(containerId, st)) return;
     const modes = MODEL_MODES[st.modelId]; if (!modes || !modes[idx]) return;
     st.modeIdx = Number(idx);
     st.ctrlVal = modes[st.modeIdx].ctrlVal;
@@ -6043,7 +6076,7 @@
   }
 
   function setCtrl(containerId, val){
-    const st = ACTIVE.get(containerId); if (!st) return;
+    const st = ACTIVE.get(containerId); if (!isLiveInstance(containerId, st)) return;
     st.ctrlVal = parseFloat(val);
     const modes = MODEL_MODES[st.modelId];
     if (modes) {
@@ -6060,7 +6093,7 @@
     if (el) el.textContent = val + (st.model.ctrl && st.model.ctrl.unit ? st.model.ctrl.unit : '');
   }
   function setExplode(containerId, val){
-    const st = ACTIVE.get(containerId); if (!st) return;
+    const st = ACTIVE.get(containerId); if (!isLiveInstance(containerId, st)) return;
     st.explode = Math.max(0, Math.min(1, parseFloat(val)/100));
     const el = document.getElementById(containerId + '_exv');
     if (el) el.textContent = Math.round(st.explode*100) + '%';
@@ -6076,6 +6109,14 @@
     }
     st.listeners = [];
     ACTIVE.delete(containerId);
+  }
+
+  function disposeByPrefix(prefix){
+    const p = String(prefix || '');
+    if (!p) return;
+    for (const cid of Array.from(ACTIVE.keys())) {
+      if (cid.startsWith(p)) dispose(cid);
+    }
   }
 
   function disposeAll(){
@@ -6098,6 +6139,7 @@
     setCtrl,
     setExplode,
     dispose,
+    disposeByPrefix,
     disposeAll
   };
 })();

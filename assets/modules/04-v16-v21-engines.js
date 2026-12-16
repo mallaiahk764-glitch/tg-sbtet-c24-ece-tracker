@@ -2804,15 +2804,21 @@ window.v18Coverage = function(rows){
     const has = function (re) { return re.test(n); };
 
     /* ---- branch-scoped rules: a CS topic never gets a rectifier ---- */
+    const tLow = ' ' + norm(ctx.title) + ' ';
+    if (bk === 'ec' || bk === 'ee') {
+      if (/\b(?:sigma[- ]?delta|delta[- ]?sigma|adc|dac|pll|phase[- ]?locked|pid|uart|spi|i2c|can bus|rs[- ]?232|modbus|buck|boost|flyback|chopper|colpitts|hartley|wien|phase[- ]?shift oscillator|sallen[- ]?key|schmitt|comparator|logarithmic|log amp|antilog|differential amp|instrumentation amp)\b/.test(tLow)) return null;
+      if (/\b(?:scr|thyristor|triac|diac|ujt|gto|lascr|mosfet|jfet|cmos|igbt|finfet)\b/.test(tLow)) return null;
+      if (/\b(?:fm|am|ask|fsk|bpsk|qpsk|qam|pcm|pwm|modulation|demodulation|antenna|waveguide|radar|optical fib|fiber optic|superhet|mixer|discriminator)\b/.test(tLow)) return null;
+    }
     const RULES = {
       ee: [
         [/non invert|voltage follower/, 'opampNon'],
-        [/op ?amp|operational amp|inverting|integrator|differentiator|comparator|summing/, 'opampInv'],
-        [/rectifier|bridge/, 'rectifierFW'],
-        [/half wave/, 'rectifierHW'],
+        [/op ?amp|operational amp|inverting|integrator|differentiator|summing/, 'opampInv'],
+        [/half wave|half-wave/, 'rectifierHW'],
+        [/full[- ]?wave|bridge\s+rectif|\brectifier\b/, 'rectifierFW'],
         [/astable|monostable|555|timer/, 'timer555'],
         [/common emitter|common base|common collector|\bbjt\b|voltage divider bias|ce amp|q.?point|load line/, 'bjtCE'],
-        [/zener|pn junction|diode|rectif/, 'diodeCurve'],
+        [/zener|pn junction|diode/, 'diodeCurve'],
         [/\bthree[- ]?phase\b|\bstar[- ]?(?:to[- ]?)?delta\b|\bwye[- ]?delta\b|\by[- ]?delta\b|\b3[- ]?phase\b/, 'threePhase'],
         [/transformer|winding|turns ratio|emf equation/, 'xformer'],
         [/induction motor|slip|rotor speed|torque slip/, 'inductionMotor'],
@@ -2822,7 +2828,6 @@ window.v18Coverage = function(rows){
         [/series r l|\br l\b|reactance/, 'series'],
         [/divider|potentiometer|potential divider/, 'divider'],
         [/transient|time constant|\brc\b|charging|discharging/, 'rc'],
-        [/harmonic|filter/, 'rlc'],
         [/power factor|power triangle|apparent power|reactive power/, 'threePhase']
       ],
       me: [
@@ -2866,22 +2871,20 @@ window.v18Coverage = function(rows){
         [/\bnlp\b|token|text|language/, 'neuralNet']
       ],
       ec: [
-        [/rectifier|diode/, 'rectifierFW'],
+        [/half wave|half-wave/, 'rectifierHW'],
+        [/full[- ]?wave|bridge\s+rectif|\brectifier\b/, 'rectifierFW'],
+        [/\binduction motor\b/, 'inductionMotor'],
+        [/\bdc motor\b|\bdc machine\b|\bdc generator\b/, 'dcMotor'],
         [/kirchhoff|\bkcl\b|\bkvl\b|mesh|nodal|network/, 'series'],
         [/thevenin|norton|superposition|reciprocity/, 'series'],
         [/number system|binary|octal|hex|boolean|k map|logic gate|flip flop|adder|register|counter/, 'gates'],
         [/8085|8086|8051|microprocessor|microcontroller|architecture|instruction|addressing/, 'computerBlock'],
-        [/modulation|amplitude|frequency modulation|antenna|waveguide|communication/, 'rlc'],
-        [/semiconductor|intrinsic|extrinsic|\bpn\b|junction|zener/, 'diodeCurve'],
+        [/semiconductor|intrinsic|extrinsic|\bpn\b|junction|zener|diode/, 'diodeCurve'],
         [/common emitter|common base|common collector|\bbjt\b|voltage divider bias|ce amp|q.?point|load line/, 'bjtCE'],
-        [/op ?amp|operational|instrumentation|\bopamp\b/, 'opampInv'],
+        [/op ?amp|operational|\bopamp\b/, 'opampInv'],
         [/sensor|transducer|thermistor|thermocouple|strain gauge/, 'divider'],
-        [/\buart\b|\bcan\b|serial|bus|\bi2c\b|protocol/, 'osi'],
-        [/common emitter|\bbjt\b|ce amplifier/, 'bjtCE'],
-        [/op ?amp|operational/, 'opampInv'],
         [/logic|gate|flip flop|counter|register|adder|multiplex|encoder/, 'gates'],
-        [/modulation|antenna|communication/, 'rlc'],
-        [/filter|oscillator|tuned/, 'rlc']
+        [/\brlc\b|resonance|resonant|tuned circuit/, 'rlc']
       ],
       phy: [
         [/projectile|motion|velocity|acceleration|kinematic/, 'projectile'],
@@ -4024,7 +4027,10 @@ window.V20_KNOW_COUNT=function(){var n=0;for(var s in window.V20_KNOW)n+=Object.
       fitAll();
       setTimeout(fitAll, 120);
       setTimeout(fitAll, 420);
-      window.addEventListener('resize', function () { try { fitAll(); } catch (_) {} });
+      if (!window._v21ResizeBound) {
+        window._v21ResizeBound = true;
+        window.addEventListener('resize', function () { try { fitAll(); } catch (_) {} });
+      }
     } catch (_) {} window.v21Bind(document); };
 
   /* ---------- download ---------- */
@@ -4281,12 +4287,14 @@ window.V20_KNOW_COUNT=function(){var n=0;for(var s in window.V20_KNOW)n+=Object.
     const t0 = ' ' + String(ctx.title || '').toLowerCase().replace(/[^a-z0-9 \-]+/g, ' ') + ' ';
     if (/\b(?:rc\s+)?(?:low[- ]?pass|high[- ]?pass|band[- ]?pass|band[- ]?stop|notch)\s+filter\b/.test(t0)) return null;
     if (/\b(?:wheatstone|maxwell\s+bridge|hay\s+bridge|schering|wien\s+bridge)\b/.test(t0)) return null;
-    if (/\b(?:waveguides?|optical\s+fib(?:er|re)s?|why\s+modulation|am\s+modulation|fm\s+modulation|amplitude\s+modulation|frequency\s+modulation|fourier|laplace)\b/.test(t0)) return null;
-    if (/\b(?:three[- ]?phase|3[- ]?phase)\b/.test(t0) && !/rectif|bridge/.test(t0)) return { kind: 'threePhase', sch: null };
-    if (/\b(?:three[- ]?phase|3[- ]?phase)\b/.test(t0) && /rectif|bridge/.test(t0)) return { kind: 'rectifierFW', sch: null };
+    if (/\b(?:waveguides?|optical\s+fib(?:er|re)s?|why\s+modulation|am\s+modulation|fm\s+modulation|pm\s+modulation|amplitude\s+modulation|frequency\s+modulation|digital\s+modulation|ask|fsk|bpsk|qpsk|fourier|laplace)\b/.test(t0)) return null;
+    if (/\b(?:sigma[- ]?delta|delta[- ]?sigma|\badc\b|\bdac\b|\bpll\b|phase[- ]?locked|\bpid\b|\buart\b|\bspi\b|\bi2c\b|can\s+bus|rs[- ]?232|modbus|buck|boost|flyback|chopper|colpitts|hartley|wien|phase[- ]?shift\s+oscillator|sallen[- ]?key|schmitt|comparator|logarithmic|log\s+amp|antilog|differential\s+amp|instrumentation\s+amp)\b/.test(t0)) return null;
+    if (/\b(?:scr|thyristor|triac|diac|ujt|gto|lascr|mosfet|jfet|cmos|igbt|finfet)\b/.test(t0)) return null;
+    if (/\b(?:three[- ]?phase|3[- ]?phase)\b/.test(t0) && !/rectif|bridge\s+rectif/.test(t0)) return { kind: 'threePhase', sch: null };
+    if (/\b(?:three[- ]?phase|3[- ]?phase)\b/.test(t0) && /rectif|bridge\s+rectif/.test(t0)) return { kind: 'rectifierFW', sch: null };
     if (/half wave|half-wave/.test(t0) && /rectif/.test(t0)) return { kind: 'rectifierHW', sch: null };
     if (/zener|avalanche|pn junction|depletion|barrier potential|knee voltage|diode characteristic|ideal diode|clipping|clamping/.test(t0) &&
-        !/rectif|bridge|converter/.test(t0)) return { kind: 'diodeCurve', sch: null };
+        !/rectif|bridge\s+rectif|converter/.test(t0)) return { kind: 'diodeCurve', sch: null };
     if (/bias|biasing|operating point|load line/.test(t0) && /transistor|bjt/.test(t0) && !/rectif/.test(t0)) return { kind: 'bjtCE', sch: null };
     if (/resonan|tuned|bandwidth|q factor|selectivity/.test(t0) && !/filter order/.test(t0)) return { kind: 'rlc', sch: null };
 
@@ -4451,19 +4459,41 @@ window.V20_KNOW_COUNT=function(){var n=0;for(var s in window.V20_KNOW)n+=Object.
     clearTimeout(box._t3d);
     box._t3d = setTimeout(function () {
       try {
-        const page = box.closest('.v21-page');
-        const inner = page && page.querySelector('.v21-inner');
+        if (SIMREG[sid] !== reg) return;
+        const liveBox = document.getElementById(sid);
+        if (!liveBox || liveBox !== box || liveBox.isConnected === false) { delete SIMREG[sid]; return; }
+        const page = liveBox.closest('.v21-page');
+        if (!page || (kind && page.getAttribute('data-kind') !== kind)) return;
+        const inner = page.querySelector('.v21-inner');
         if (!inner || !window.V21_BOARDS) return;
         const b = window.V21_BOARDS[kind];
         if (!b) return;
         const built = b(f);
-        // recentre on the new extents
-        const xs = [], ys = [];
-        (built.parts || []).forEach(function () {});
         inner.innerHTML = (built.parts || []).join('');
       } catch (_) {}
     }, 160);
   };
+
+  window.v21Cleanup = function (root) {
+    try {
+      const scope = root && typeof root.querySelectorAll === 'function' ? root : null;
+      if (scope) {
+        scope.querySelectorAll('.v21-sim').forEach(function (el) {
+          if (el._t3d) { clearTimeout(el._t3d); el._t3d = null; }
+          if (el.id && SIMREG[el.id]) delete SIMREG[el.id];
+        });
+      }
+      // Also sweep any disconnected entries so rapid searches never accumulate state
+      Object.keys(SIMREG).forEach(function (sid) {
+        const el = document.getElementById(sid);
+        if (!el || el.isConnected === false) {
+          if (el && el._t3d) { clearTimeout(el._t3d); el._t3d = null; }
+          delete SIMREG[sid];
+        }
+      });
+    } catch (_) {}
+  };
+  window.v21SimRegistrySize = function () { return Object.keys(SIMREG).length; };
 
   function simPanel(kind, sim) {
     const sk = simKeyFor(kind);

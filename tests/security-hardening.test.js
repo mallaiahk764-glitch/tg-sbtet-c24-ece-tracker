@@ -632,10 +632,13 @@ test('Topic Studio Pro features: fuzzy typeahead, vs compare, calculators, live 
   sandbox.setTimeout = (cb) => { if (typeof cb === 'function') cb(); return 1; };
   sandbox.document.createElement = (tag) => { const el = prevCreateEl(tag); if (tag === 'canvas') el.getContext = () => null; return el; };
   try {
+    const seenStages = new Set();
     for (const [q, expModel, expMode] of onlineCases) {
-      makeEl('ts3dStage_tsInlineResults').innerHTML = '';
       sandbox.topicStudioSearch(q, 'tsInlineResults');
-      const stHtml = makeEl('ts3dStage_tsInlineResults').innerHTML;
+      const activeStage = sandbox.__topicStudioState().activeStages.tsInlineResults;
+      assert.ok(activeStage && !seenStages.has(activeStage), `Query "${q}" must mount in a unique 3D stageId`);
+      seenStages.add(activeStage);
+      const stHtml = makeEl(activeStage).innerHTML;
       assert.ok(stHtml.includes(`data-model-id="${expModel}"`), `Query "${q}" expected ${expModel}`);
       if (expMode) {
         assert.ok(

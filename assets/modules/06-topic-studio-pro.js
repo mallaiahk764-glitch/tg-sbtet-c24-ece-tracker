@@ -298,15 +298,20 @@
   W.tsProHideSuggest = hideSuggestions;
 
   /* ---------------- 2. Shareable Deep Links (?q=&level=) + Copy Link ---------------- */
-  function syncUrl(q, level) {
-    if (!W.history || typeof W.history.replaceState !== 'function' || !W.location) return;
+  function syncUrl(q, level, mode) {
+    if (!W.history || !W.location) return;
     try {
       const url = new URL(W.location.href);
-      if (q) url.searchParams.set('q', q.slice(0, 200));
+      const prevQ = url.searchParams.get('q') || '';
+      const nextQ = q ? String(q).slice(0, 200) : '';
+      if (nextQ) url.searchParams.set('q', nextQ);
       else url.searchParams.delete('q');
       if (level && level !== 'standard') url.searchParams.set('level', level);
       else url.searchParams.delete('level');
-      W.history.replaceState({}, '', url.pathname + (url.search || '') + (url.hash || ''));
+      const nextHref = url.pathname + (url.search || '') + (url.hash || '');
+      const shouldPush = mode === 'push' && nextQ !== prevQ && typeof W.history.pushState === 'function';
+      if (shouldPush) W.history.pushState({ q: nextQ, level: level || 'standard' }, '', nextHref);
+      else if (typeof W.history.replaceState === 'function') W.history.replaceState({ q: nextQ, level: level || 'standard' }, '', nextHref);
     } catch (_) {}
   }
 
@@ -399,13 +404,16 @@
 
   function detectCalculator(q) {
     const s = String(q || '').toLowerCase();
-    if (/rectif/.test(s)) return 'rectifier';
-    if (/\b(?:rc|low.?pass|high.?pass|time constant|cutoff|filter)\b/.test(s)) return 'rc';
-    if (/\b(?:op.?amp|inverting|non.?inverting|741)\b/.test(s)) return 'opamp';
-    if (/\bcarnot|thermo|heat engine\b/.test(s)) return 'carnot';
+    if (/\b(?:sigma[- ]?delta|delta[- ]?sigma|three[- ]?phase|3[- ]?phase|star[- ]?delta|wye[- ]?delta|pll|pid|uart|spi|i2c|radar|antenna|waveguide|optical fib|fiber optic|modulation)\b/.test(s)) return '';
+    if (/\b(?:scr|silicon controlled rectifier|thyristor|triac|diac|ujt|gto|lascr)\b/.test(s) && !/\b(?:half[- ]?wave rectifier|full[- ]?wave rectifier|bridge rectifier)\b/.test(s)) return '';
+    if (/\b(?:half[- ]?wave|full[- ]?wave|bridge)\s+rectif|\brectifier\b/.test(s)) return 'rectifier';
+    if (/\b(?:rc\s+(?:low|high|band)[- ]?pass|rc\s+filter|rc\s+time\s+constant|rc\s+transient|time\s+constant|cutoff\s+frequency|low[- ]?pass\s+filter|high[- ]?pass\s+filter)\b/.test(s)) return 'rc';
+    if (/\b(?:schmitt|comparator|log(?:arithmic)?\s*amp|antilog(?:arithmic)?\s*amp|differential\s*amp|instrumentation\s*amp)\b/.test(s)) return '';
+    if (/\b(?:op[- ]?amp|inverting\s+amp|non[- ]?inverting\s+amp|ic\s*741|lm741)\b/.test(s)) return 'opamp';
+    if (/\bcarnot|heat engine\b/.test(s)) return 'carnot';
     if (/\bvoltage divider|potential divider\b/.test(s)) return 'divider';
-    if (/\bcolor code|colour code|4.?band|resistor\b/.test(s)) return 'resistor';
-    if (/\bohm|diode|circuit|current|power\b/.test(s)) return 'ohm';
+    if (/\b(?:color code|colour code|4[- ]?band|resistor colou?r)\b/.test(s)) return 'resistor';
+    if (/\b(?:ohm'?s?\s*law|power\s+dissipat|series\s+resistor|parallel\s+resistor)\b/.test(s)) return 'ohm';
     return '';
   }
 
@@ -571,10 +579,12 @@
   /* ---------------- 5. Interactive 2D Live SVG Waveforms & Mohr's Circle ---------------- */
   function detectLiveWave(q) {
     const s = String(q || '').toLowerCase();
-    if (/rectif/.test(s)) return 'rectifier';
-    if (/\b(?:rc|low.?pass|time constant|transient)\b/.test(s)) return 'rc';
-    if (/\b(?:am|modulation|carrier|sine|waveform)\b/.test(s)) return 'am';
-    if (/mohr/.test(s)) return 'mohr';
+    if (/\b(?:fm\s+modulat\w*|frequency\s+modulat\w*|pm\s+modulat\w*|phase\s+modulat\w*|ask|fsk|bpsk|qpsk|qam|pcm|pwm|sigma[- ]?delta|delta[- ]?sigma)\b/.test(s)) return '';
+    if (/\b(?:scr|silicon controlled rectifier|thyristor|triac|diac|ujt|gto|lascr)\b/.test(s) && !/\b(?:half[- ]?wave rectifier|full[- ]?wave rectifier|bridge rectifier)\b/.test(s)) return '';
+    if (/\b(?:half[- ]?wave|full[- ]?wave|bridge)\s+rectif|\brectifier\b/.test(s)) return 'rectifier';
+    if (/\b(?:rc\s+(?:low|high|band)[- ]?pass|rc\s+filter|rc\s+time\s+constant|rc\s+transient|time\s+constant|rc\s+step|rc\s+charg)\b/.test(s)) return 'rc';
+    if (/\b(?:am\s+modulat\w*|amplitude\s+modulat\w*|am\s+envelope|am\s+wave\w*|am\s+detector|dsb[- ]?sc|ssb)\b/.test(s)) return 'am';
+    if (/\bmohr\b/.test(s)) return 'mohr';
     return '';
   }
 
@@ -842,14 +852,17 @@
   }
 
   /* ---------------- 8. Enhance Rendered Results & Intel Panel ---------------- */
-  function enhanceResults(query, targetId) {
+  let _proHistoryMode = 'replace';
+  let _proActiveQuery = '';
+
+  function enhanceResults(query, targetId, urlMode) {
     if (targetId !== 'tsInlineResults') return;
     const box = document.getElementById('tsInlineResults');
     if (!box) return;
     const shell = box.querySelector('.ts-result-shell');
     const prefs = readPrefs();
 
-    syncUrl(query, prefs.level);
+    syncUrl(query, prefs.level, urlMode || _proHistoryMode);
 
     if (!shell) {
       // Zero-hit fuzzy "Did you mean?" recovery
@@ -914,9 +927,9 @@
       if (head && head.nextSibling) shell.insertBefore(tmp.firstChild, head.nextSibling);
     }
 
-    // Interactive parameter calculator inside Step 2
+    // Interactive parameter calculator inside Step 2 (strictly matched to user query!)
     const steps = shell.querySelectorAll('.ts-step');
-    const calcKind = detectCalculator(query + ' ' + resTitle);
+    const calcKind = detectCalculator(query) || (cmp ? '' : detectCalculator(resTitle));
     if (steps[1] && calcKind && !steps[1].querySelector('.ts-calc')) {
       const tmp = document.createElement('div');
       tmp.innerHTML = buildCalculatorHtml(calcKind);
@@ -924,8 +937,8 @@
       W.tsCalcUpdate(calcKind);
     }
 
-    // Interactive 2D live SVG waveform inside Step 3
-    const waveKind = detectLiveWave(query + ' ' + resTitle);
+    // Interactive 2D live SVG waveform inside Step 3 (strictly matched to user query!)
+    const waveKind = detectLiveWave(query) || (cmp ? '' : detectLiveWave(resTitle));
     if (steps[2] && waveKind && !steps[2].querySelector('.ts-wave-lab')) {
       const tmp = document.createElement('div');
       tmp.innerHTML = buildLiveWaveHtml(waveKind);
@@ -992,17 +1005,23 @@
   /* ---------------- 9. Wrap Base Topic Studio Hooks Cleanly ---------------- */
   if (typeof W.topicStudioSearch === 'function' && !W.topicStudioSearch._tsPro) {
     const _origSearch = W.topicStudioSearch;
-    W.topicStudioSearch = function (query, targetId) {
+    W.topicStudioSearch = function (query, targetId, opts) {
       hideSuggestions();
       const q = String(query == null ? '' : query).trim();
       const cmp = parseComparison(q);
+      const prevMode = _proHistoryMode;
+      const prevQ = _proActiveQuery;
+      _proHistoryMode = (opts && opts.fromPopState) ? 'replace' : 'push';
+      _proActiveQuery = q;
       const r = _origSearch.call(this, cmp ? cmp.left : q, targetId);
       if (cmp) {
         const inp = document.getElementById('tsHomeInput');
         if (inp) inp.value = q;
       }
-      enhanceResults(q, targetId || 'tsInlineResults');
+      enhanceResults(q, targetId || 'tsInlineResults', _proHistoryMode);
+      _proHistoryMode = prevMode;
       renderProIntelAdditions();
+      void prevQ;
       return r;
     };
     W.topicStudioSearch._tsPro = true;
@@ -1010,10 +1029,11 @@
 
   if (typeof W.topicStudioClear === 'function' && !W.topicStudioClear._tsPro) {
     const _origClear = W.topicStudioClear;
-    W.topicStudioClear = function () {
+    W.topicStudioClear = function (targetId, opts) {
       hideSuggestions();
+      _proActiveQuery = '';
       const r = _origClear.apply(this, arguments);
-      syncUrl('', readPrefs().level);
+      syncUrl('', readPrefs().level, (opts && opts.fromPopState) ? 'replace' : 'push');
       renderProIntelAdditions();
       return r;
     };
@@ -1104,8 +1124,8 @@
         if (LEVELS.has(lv)) {
           const prefs = readPrefs(); prefs.level = lv; writePrefs(prefs);
         }
-        if (q) W.topicStudioSearch(q, 'tsInlineResults');
-        else W.topicStudioClear('tsInlineResults');
+        if (q) W.topicStudioSearch(q, 'tsInlineResults', { fromPopState: true });
+        else W.topicStudioClear('tsInlineResults', { fromPopState: true });
       } catch (_) {}
     });
   }
@@ -1139,9 +1159,11 @@
 
   // Expose pure test & re-render hooks
   W.__tsProAfterRender = function (q, targetId) {
-    const inp = document.getElementById('tsHomeInput');
-    const fullQ = (inp && inp.value.trim()) || q;
-    enhanceResults(fullQ, targetId || 'tsInlineResults');
+    const tid = targetId || 'tsInlineResults';
+    const fullQ = _proActiveQuery && parseComparison(_proActiveQuery) && tid === 'tsInlineResults'
+      ? _proActiveQuery
+      : String(q || '').trim();
+    enhanceResults(fullQ, tid, _proHistoryMode);
     renderProIntelAdditions();
   };
   W.__tsProSuggestions = getSuggestions;
@@ -1165,7 +1187,7 @@
     }
     const startQ = startUrl.searchParams.get('q');
     if (startQ && startQ.trim()) {
-      W.topicStudioSearch(startQ.trim(), 'tsInlineResults');
+      W.topicStudioSearch(startQ.trim(), 'tsInlineResults', { fromPopState: true });
     }
   } catch (_) {}
 })();

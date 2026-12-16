@@ -78,6 +78,11 @@ function sanitizeQuery(raw) {
     .slice(0, MAX_QUERY_LEN);
 }
 
+function sanitizeRequestId(raw) {
+  const s = String(raw == null ? '' : raw).trim();
+  return /^[a-zA-Z0-9_-]{1,64}$/.test(s) ? s : '';
+}
+
 function slugify(q) {
   const base = sanitizeQuery(q)
     .toLowerCase()
@@ -291,6 +296,7 @@ function sanitizeEntry(raw, fallbackQuery) {
 
   return {
     slug,
+    circuitId: 'ckt_auto_' + slug,
     title,
     code: cleanText(raw.code || 'AUTO', 24).toUpperCase(),
     courseName: cleanText(raw.courseName || 'Electronics & Engineering Reference', 80),
@@ -569,7 +575,7 @@ async function fetchWikipediaBest(query) {
     const sourceUrl = (sum && sum.content_urls && sum.content_urls.desktop && sum.content_urls.desktop.page)
       ? sum.content_urls.desktop.page
       : ('https://en.wikipedia.org/wiki/' + titleSlug);
-    const hay = query + ' ' + finalTitle + ' ' + body.slice(0, 500);
+    const hay = query + ' ' + finalTitle;
     const firstSentence = body.split(/(?<=[.!?])\s+/)[0] || desc;
 
     return {
@@ -589,7 +595,7 @@ async function fetchWikipediaBest(query) {
           { m: 2, q: 'What is ' + finalTitle + ' used for?', a: cleanText(firstSentence, 350) },
           { m: 3, q: 'Why does “' + query + '” map to ' + finalTitle + '?', a: '“' + query + '” is covered in the canonical reference topic “' + finalTitle + '” — review the block diagram and source link for full derivations and specifications.' }
         ],
-        svg: buildConceptualBlockSvg(finalTitle, hay),
+        svg: buildConceptualBlockSvg(finalTitle, hay + ' ' + body.slice(0, 260)),
         modelHint: guessModelHint(hay),
         sourceUrl,
         provider: 'wikipedia'
@@ -612,7 +618,7 @@ async function fetchDuckDuckGo(query) {
     const abs = cleanText(d && d.AbstractText, 2400);
     if (!abs) return { obj: null, status: 'ddg-empty' };
     const title = cleanText((d && d.Heading) || query, 120);
-    const hay = query + ' ' + title + ' ' + abs;
+    const hay = query + ' ' + title;
     return {
       status: 'ok',
       obj: {
@@ -627,7 +633,7 @@ async function fetchDuckDuckGo(query) {
         table: buildWikiTable(title, abs),
         example: '',
         qa: [],
-        svg: buildConceptualBlockSvg(title, hay),
+        svg: buildConceptualBlockSvg(title, hay + ' ' + abs.slice(0, 260)),
         modelHint: guessModelHint(hay),
         sourceUrl: isAllowedSourceUrl(d && d.AbstractURL) ? d.AbstractURL : '',
         provider: 'web-summary'
@@ -657,11 +663,12 @@ async function handler(req, res) {
 
   if (req.method === 'GET') {
     const q = sanitizeQuery((req.query && req.query.q) || '');
+    const requestId = sanitizeRequestId((req.query && (req.query.requestId || req.query.searchId)) || '');
     if (!q || q.length < 2) return res.status(400).json({ error: 'Missing query parameter q' });
     const slug = slugify(q);
     const hit = await readPersistent(slug);
-    if (!hit) return res.status(404).json({ ok: false, found: false, slug });
-    return res.status(200).json({ ok: true, found: true, entry: hit.entry, persisted: hit.persisted, cached: true });
+    if (!hit) return res.status(404).json({ ok: false, found: false, slug, ...(requestId ? { requestId } : {}) });
+    return res.status(200).json({ ok: true, found: true, entry: hit.entry, persisted: hit.persisted, cached: true, ...(requestId ? { requestId } : {}) });
   }
 
   const body = parseBody(req);
@@ -669,12 +676,13 @@ async function handler(req, res) {
   if (body.__oversized) return res.status(413).json({ error: 'Request payload too large' });
 
   const query = sanitizeQuery(body.query || '');
+  const requestId = sanitizeRequestId(body.requestId || body.searchId || '');
   if (!query || query.length < 2) return res.status(400).json({ error: 'Please provide a valid topic or circuit name' });
   const slug = slugify(query);
 
   const existing = await readPersistent(slug);
   if (existing) {
-    return res.status(200).json({ ok: true, entry: existing.entry, persisted: existing.persisted, cached: true });
+    return res.status(200).json({ ok: true, entry: existing.entry, persisted: existing.persisted, cached: true, ...(requestId ? { requestId } : {}) });
   }
 
   // Run AI, Wikipedia Search+Extract, and DuckDuckGo IN PARALLEL so slow/deprecated
@@ -699,7 +707,7 @@ async function handler(req, res) {
     if (!rawObj.svg && wikiRes && wikiRes.obj && wikiRes.obj.svg) {
       rawObj.svg = wikiRes.obj.svg;
     }
-    if (!rawObj.modelHint) rawObj.modelHint = guessModelHint(query + ' ' + (rawObj.title || '') + ' ' + (rawObj.body || ''));
+    if (!rawObj.modelHint) rawObj.modelHint = guessModelHint(query + ' ' + (rawObj.title || ''));
     provider = aiRes.provider;
   } else if (wikiRes && wikiRes.obj) {
     rawObj = wikiRes.obj;
@@ -713,7 +721,8 @@ async function handler(req, res) {
     return res.status(502).json({
       ok: false,
       error: 'Could not reach web sources right now. Please retry in a moment.',
-      sources: { ai: aiRes.status, wiki: wikiRes.status, ddg: ddgRes.status }
+      sources: { ai: aiRes.status, wiki: wikiRes.status, ddg: ddgRes.status },
+      ...(requestId ? { requestId } : {})
     });
   }
 
@@ -722,11 +731,11 @@ async function handler(req, res) {
   rawObj.learnedAt = new Date().toISOString();
   const entry = sanitizeEntry(rawObj, query);
   if (!entry) {
-    return res.status(502).json({ ok: false, error: 'Fetched topic data was incomplete. Please retry.' });
+    return res.status(502).json({ ok: false, error: 'Fetched topic data was incomplete. Please retry.', ...(requestId ? { requestId } : {}) });
   }
 
   const persisted = await writePersistent(entry);
-  return res.status(200).json({ ok: true, entry, persisted, cached: false });
+  return res.status(200).json({ ok: true, entry, persisted, cached: false, ...(requestId ? { requestId } : {}) });
 }
 
 handler._internal = {
