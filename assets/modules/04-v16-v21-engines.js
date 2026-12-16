@@ -2813,7 +2813,7 @@ window.v18Coverage = function(rows){
         [/astable|monostable|555|timer/, 'timer555'],
         [/common emitter|common base|common collector|\bbjt\b|voltage divider bias|ce amp|q.?point|load line/, 'bjtCE'],
         [/zener|pn junction|diode|rectif/, 'diodeCurve'],
-        [/three phase|star|delta|balanced|unbalanced/, 'threePhase'],
+        [/\bthree[- ]?phase\b|\bstar[- ]?(?:to[- ]?)?delta\b|\bwye[- ]?delta\b|\by[- ]?delta\b|\b3[- ]?phase\b/, 'threePhase'],
         [/transformer|winding|turns ratio|emf equation/, 'xformer'],
         [/induction motor|slip|rotor speed|torque slip/, 'inductionMotor'],
         [/dc motor|dc machine|dc generator|armature|back emf|commutation/, 'dcMotor'],
@@ -2904,7 +2904,10 @@ window.v18Coverage = function(rows){
   }
 
   window.V20_pickSchem = pickSchem;
-  window.V20_branchKey = function (sid) { try { return branchKey(sid); } catch (_) { return 'ee'; } };
+  window.V20_branchKey = function (sid) {
+    if (/^ts_auto_/i.test(String(sid || ''))) return 'auto';
+    try { return branchKey(sid); } catch (_) { return 'ee'; }
+  };
 
   function conceptFor(ctx) {
     const bk = branchKey(ctx.sid);
@@ -4305,7 +4308,7 @@ window.V20_KNOW_COUNT=function(){var n=0;for(var s in window.V20_KNOW)n+=Object.
       ee: [[/non invert|follower/, 'opampNon'], [/op ?amp|operational|inverting|integrator|differentiator|comparator|summing/, 'opampInv'],
            [/half wave/, 'rectifierHW'], [/rectifier|bridge/, 'rectifierFW'],
            [/astable|monostable|555|timer/, 'timer555'], [/common emitter|common base|common collector|\bbjt\b|voltage divider bias|ce amp/, 'bjtCE'],
-           [/zener|pn junction|diode/, 'diodeCurve'], [/three phase|star|delta|balanced/, 'threePhase'],
+           [/zener|pn junction|diode/, 'diodeCurve'], [/\bthree[- ]?phase\b|\bstar[- ]?(?:to[- ]?)?delta\b|\bwye[- ]?delta\b|\by[- ]?delta\b|\b3[- ]?phase\b/, 'threePhase'],
            [/transformer|winding|turns ratio|emf equation/, 'xformer'], [/induction motor|slip|rotor/, 'inductionMotor'],
            [/dc motor|dc machine|dc generator|armature|back emf/, 'dcMotor'], [/resonance|resonant|rlc|q factor|bandwidth|selectivity|tuning/, 'rlc'],
            [/divider|potentiometer/, 'divider'], [/parallel/, 'parallel'], [/transient|time constant|charging|discharging/, 'rc'],

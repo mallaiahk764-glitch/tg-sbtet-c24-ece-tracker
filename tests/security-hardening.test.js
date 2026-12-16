@@ -719,10 +719,10 @@ test('Topic Studio Pro features: fuzzy typeahead, vs compare, calculators, live 
   sandbox.topicStudioSearch('Optical Fiber', 'tsInlineResults');
   assert.equal(/class="ts-res-title">Complete Summary/.test(makeEl('tsInlineResults').innerHTML), false);
 
-  // Full-site audit locks: 86 V13 SVGs (all wired, incl. Log & Antilog Amps), 43 rich 3D models (incl. full-circuit LC/RC oscillators, Op-Amp, RLC, 7805, PCB, RC filter), per-device legends, clean SVGs, enrichments, favicon.svg & CORS
+  // Full-site audit locks: 87 V13 SVGs (all wired, incl. Sigma-Delta ADC, Log & Antilog Amps), 43 rich 3D models (incl. full-circuit LC/RC oscillators, Op-Amp, RLC, 7805, PCB, RC filter), per-device legends, clean SVGs, enrichments, favicon.svg & CORS
   const E = sandbox.EDU_3D_ENGINE;
   assert.equal(E.MODELS.length, 43);
-  assert.equal(Object.keys(sandbox.V13_CIRCUITS || {}).length, 86);
+  assert.equal(Object.keys(sandbox.V13_CIRCUITS || {}).length, 87);
   assert.ok(E.MODELS.every((m) => Array.isArray(m.parts) && m.parts.length >= 3), 'Every 3D model must have >= 3 inspectable parts');
   assert.ok(E.MODELS.every((m) => !/tg-sbtet/i.test(m.source_url || '')), '3D source URLs must not leak legacy domain');
   for (const [id, v] of Object.entries(sandbox.V13_CIRCUITS || {})) {
@@ -875,6 +875,16 @@ test('Topic Studio Pro features: fuzzy typeahead, vs compare, calculators, live 
   sandbox.v20Sim('sim_rlc_zero', 'rlc');
   assert.equal(/\b(NaN|Infinity)\b/.test(rlcOut.innerHTML), false, 'v20Sim must never leak NaN or Infinity on zero inputs');
 
+  // Verify Sigma-Delta ADC matches curated textbook lesson with ZERO Star-Delta/threePhase pollution & ZERO misleading op-amp 3D
+  assert.ok(sandbox.V13_CIRCUITS.ckt_sigma_delta_adc && sandbox.V13_CIRCUITS.ckt_sigma_delta_adc.svg.includes('<svg'));
+  sandbox.topicStudioSearch('Sigma-Delta Analog-to-Digital Converter', 'tsInlineResults');
+  const sdHtml = makeEl('tsInlineResults').innerHTML;
+  assert.ok(sdHtml.includes('Sigma-Delta (ΔΣ) Analog-to-Digital Converter'), 'Sigma-Delta ADC must match curated textbook lesson');
+  assert.ok(sdHtml.includes('Decimation LPF') && sdHtml.includes('SQNR'), 'Sigma-Delta ADC must include full noise-shaping schematic & SQNR formula');
+  assert.equal(/three[- ]?phase|V_L = √3|Star: V_L/i.test(sdHtml), false, 'Sigma-Delta ADC must NEVER render 3-phase Star-Delta diagram/wave');
+  assert.equal(sdHtml.includes('data-model-id="m3d_opamp_amp"'), false, 'Sigma-Delta ADC must NOT falsely show an Inverting Op-Amp as Full 3D Circuit Assembly');
+  assert.equal(sandbox.V20_branchKey('ts_auto_delta_sigma_modulation'), 'auto', 'Auto-learned topics must not fall into ee V20 rules');
+
   // Verify Logarithmic Amplifier & Antilogarithmic Amplifier built-in local matches + SVG + 3D link
   assert.ok(sandbox.V13_CIRCUITS.ckt_log_amp && sandbox.V13_CIRCUITS.ckt_log_amp.svg.includes('<svg'));
   assert.ok(sandbox.V13_CIRCUITS.ckt_antilog_amp && sandbox.V13_CIRCUITS.ckt_antilog_amp.svg.includes('<svg'));
@@ -1011,7 +1021,7 @@ test('api/learn validates origin, methods, sanitizes SVGs/entries, and serves pe
             query: {
               pages: {
                 '1': {
-                  extract: 'Delta-sigma (or sigma-delta) modulation is an oversampling method for encoding analog signals into low bit depth digital signals as part of delta-sigma analog-to-digital converters (ADCs). It uses a negative feedback loop with an integrator and 1-bit quantizer to shape quantization noise into higher frequencies above the signal band. A digital decimation low-pass filter then removes high-frequency noise to output high-resolution multi-bit PCM data.'
+                  extract: 'Delta-sigma (or sigma-delta) modulation is an oversampling method for encoding analog signals into low bit depth digital signals as part of delta-sigma analog-to-digital converters (ADCs).\n\nIt uses a negative feedback loop with an integrator and 1-bit quantizer to shape quantization noise into higher frequencies above the signal band. A digital decimation low-pass filter then removes high-frequency noise to output high-resolution multi-bit PCM data.'
                 }
               }
             }
@@ -1033,7 +1043,7 @@ test('api/learn validates origin, methods, sanitizes SVGs/entries, and serves pe
     assert.equal(r.out.body.entry.title, 'Delta-sigma modulation');
     assert.equal(r.out.body.entry.provider, 'wikipedia');
     assert.equal(r.out.body.entry.sourceUrl, 'https://en.wikipedia.org/wiki/Delta-sigma_modulation');
-    assert.equal(r.out.body.entry.modelHint, 'm3d_opamp_amp');
+    assert.equal(r.out.body.entry.modelHint, '', 'api/learn must NOT attach misleading Inverting Op-Amp 3D to Sigma-Delta ADC');
     assert.ok(r.out.body.entry.svg.includes('<svg') && r.out.body.entry.svg.includes('Decimation LPF'), 'must build Sigma-Delta block diagram');
     assert.equal(/&(?!amp;|lt;|gt;|quot;|apos;|#\d+;|#x[0-9a-fA-F]+;)/.test(r.out.body.entry.svg), false, 'generated SVG must escape bare &');
     assert.ok(r.out.body.entry.table && r.out.body.entry.table.rows.length >= 2, 'must extract key-point table');
