@@ -980,5 +980,73 @@ test('api/learn validates origin, methods, sanitizes SVGs/entries, and serves pe
   assert.equal(r.out.body.cached, true);
   assert.equal(r.out.body.entry.title, 'Cascode Amplifier');
   assert.equal(r.out.headers['access-control-allow-origin'], 'https://tg-sbtet-c24-ece-tracker.vercel.app');
+
+  // Verify Sigma-Delta Analog-to-Digital Converter resolves via Wikipedia Search API -> Delta-sigma modulation
+  // even when direct slug 404s and legacy Pollinations AI returns 500!
+  const origFetch = global.fetch;
+  try {
+    global.fetch = async (url) => {
+      const u = String(url);
+      if (u.includes('text.pollinations.ai')) return { ok: false, status: 500, headers: { get: () => 'text/plain' }, text: async () => 'deprecated' };
+      if (u.includes('/page/summary/Sigma-Delta')) return { ok: false, status: 404, json: async () => ({}) };
+      if (u.includes('list=search')) {
+        return { ok: true, status: 200, json: async () => ({ query: { search: [{ title: 'Delta-sigma modulation' }] } }) };
+      }
+      if (u.includes('/page/summary/Delta-sigma_modulation')) {
+        return {
+          ok: true, status: 200,
+          json: async () => ({
+            type: 'standard',
+            title: 'Delta-sigma modulation',
+            description: 'oversampling method for encoding analog signals',
+            extract: 'Delta-sigma modulation encodes analog signals into high-rate low-bit-depth streams used in ADCs and DACs.',
+            content_urls: { desktop: { page: 'https://en.wikipedia.org/wiki/Delta-sigma_modulation' } }
+          })
+        };
+      }
+      if (u.includes('prop=extracts')) {
+        return {
+          ok: true, status: 200,
+          json: async () => ({
+            query: {
+              pages: {
+                '1': {
+                  extract: 'Delta-sigma (or sigma-delta) modulation is an oversampling method for encoding analog signals into low bit depth digital signals as part of delta-sigma analog-to-digital converters (ADCs). It uses a negative feedback loop with an integrator and 1-bit quantizer to shape quantization noise into higher frequencies above the signal band. A digital decimation low-pass filter then removes high-frequency noise to output high-resolution multi-bit PCM data.'
+                }
+              }
+            }
+          })
+        };
+      }
+      if (u.includes('api.duckduckgo.com')) return { ok: true, status: 200, json: async () => ({ AbstractText: '' }) };
+      return { ok: false, status: 404, json: async () => ({}) };
+    };
+
+    r = makeRes();
+    await learn({
+      method: 'POST',
+      headers: { origin: 'https://tg-sbtet-c24-ece-tracker.vercel.app' },
+      body: JSON.stringify({ query: 'Sigma-Delta Analog-to-Digital Converter' })
+    }, r);
+    assert.equal(r.out.statusCode, 200, 'Sigma-Delta ADC must succeed via Wikipedia Search fallback');
+    assert.equal(r.out.body.ok, true);
+    assert.equal(r.out.body.entry.title, 'Delta-sigma modulation');
+    assert.equal(r.out.body.entry.provider, 'wikipedia');
+    assert.equal(r.out.body.entry.sourceUrl, 'https://en.wikipedia.org/wiki/Delta-sigma_modulation');
+    assert.equal(r.out.body.entry.modelHint, 'm3d_opamp_amp');
+    assert.ok(r.out.body.entry.svg.includes('<svg') && r.out.body.entry.svg.includes('Decimation LPF'), 'must build Sigma-Delta block diagram');
+    assert.equal(/&(?!amp;|lt;|gt;|quot;|apos;|#\d+;|#x[0-9a-fA-F]+;)/.test(r.out.body.entry.svg), false, 'generated SVG must escape bare &');
+    assert.ok(r.out.body.entry.table && r.out.body.entry.table.rows.length >= 2, 'must extract key-point table');
+
+    // Second lookup must return cached hit instantly!
+    r = makeRes();
+    await learn({ method: 'GET', headers: {}, query: { q: 'Sigma-Delta Analog-to-Digital Converter' } }, r);
+    assert.equal(r.out.statusCode, 200);
+    assert.equal(r.out.body.found, true);
+    assert.equal(r.out.body.cached, true);
+  } finally {
+    global.fetch = origFetch;
+  }
+
   learn._internal.reset();
 });

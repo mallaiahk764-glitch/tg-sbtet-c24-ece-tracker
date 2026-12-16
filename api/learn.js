@@ -2,10 +2,12 @@
 // When a student searches a circuit or topic not yet in the local bundle:
 //   1. GET /api/learn?q=<query>  -> checks persistent store (Upstash Redis when configured,
 //      else bounded warm-instance cache) so repeat searches by ANY student return instantly.
-//   2. POST /api/learn { query } -> fetches structured textbook explanation + clean dark
-//      SVG schematic via configured AI keys (GEMINI/GROQ/OPENAI) or public AI proxy, with
-//      Wikipedia REST summary fallback when AI is unavailable. Sanitizes strictly before
-//      storing forever (no TTL in Redis) and returning to the browser's permanent local cache.
+//   2. POST /api/learn { query } -> runs AI (strict 5.5s timeout), Wikipedia Search API +
+//      Summary + Full Extracts, and DuckDuckGo Instant Answer IN PARALLEL so the endpoint
+//      always resolves fast (well inside Vercel Hobby's 10s limit) even when legacy public
+//      AI proxies hang or Wikipedia article titles differ from the query (e.g.
+//      "Sigma-Delta Analog-to-Digital Converter" -> "Delta-sigma modulation").
+//      Strictly sanitizes SVG & fields before saving permanently (zero TTL in Redis).
 'use strict';
 
 const crypto = require('node:crypto');
@@ -16,7 +18,11 @@ const MAX_QUERY_LEN = 120;
 const MAX_SVG_LEN = 24000;
 const MAX_MEM_ENTRIES = 300;
 const REDIS_HASH_KEY = 'ts:learned:v1';
-const UPSTREAM_TIMEOUT_MS = 14000;
+const AI_TIMEOUT_MS = 5500;
+const WIKI_TIMEOUT_MS = 4500;
+const DDG_TIMEOUT_MS = 3500;
+const USER_AGENT = 'TopicStudio/1.0 (https://tg-sbtet-c24-ece-tracker.vercel.app; educational)';
+
 const ALLOWED_MODEL_IDS = new Set([
   '', 'm3d_opamp_amp', 'm3d_lc_oscillator', 'm3d_rc_oscillator', 'm3d_rc_filter',
   'm3d_rlc_series', 'm3d_voltage_reg', 'm3d_bridge_rect', 'm3d_logic_gate',
@@ -89,6 +95,15 @@ function cleanText(raw, maxLen) {
     .slice(0, maxLen);
 }
 
+function escXml(raw) {
+  return String(raw == null ? '' : raw)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 function sanitizeSvg(raw) {
   let s = String(raw == null ? '' : raw).trim();
   if (!s || s.length > MAX_SVG_LEN) return '';
@@ -103,10 +118,140 @@ function sanitizeSvg(raw) {
   s = s.replace(/\s(?:href|xlink:href)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
   s = s.replace(/javascript\s*:/gi, '');
   s = s.replace(/url\(\s*['"]?https?:[^)]*\)/gi, 'none');
-  // Escape bare unescaped '&' outside XML comments/entities so downloads remain valid XML
   s = s.replace(/&(?!amp;|lt;|gt;|quot;|apos;|#\d+;|#x[0-9a-fA-F]+;)/g, '&amp;');
   const m = s.match(/<svg[\s\S]*?<\/svg>/i);
   return m ? m[0] : '';
+}
+
+function guessModelHint(text) {
+  const hay = String(text || '');
+  if (/sigma[- ]?delta|delta[- ]?sigma|op-?amp|operational amplifier|sallen[- ]?key|integrator|differentiator|comparator|schmitt|gyrator|logarithmic|antilog|instrumentation|analog[- ]?to[- ]?digital|\badc\b|\bdac\b/i.test(hay)) return 'm3d_opamp_amp';
+  if (/colpitts|hartley|lc oscillator|clapp|tank circuit|armstrong/i.test(hay)) return 'm3d_lc_oscillator';
+  if (/phase[- ]?shift|wien[- ]?bridge|rc oscillator/i.test(hay)) return 'm3d_rc_oscillator';
+  if (/low[- ]?pass|high[- ]?pass|band[- ]?pass|rc filter|butterworth|chebyshev/i.test(hay)) return 'm3d_rc_filter';
+  if (/cascode|darlington|bjt|npn|pnp|emitter follower|common emitter|common base/i.test(hay)) return 'm3d_bjt_npn';
+  if (/mosfet|cmos|nmos|pmos|igbt|finfet/i.test(hay)) return 'm3d_mosfet';
+  if (/jfet|pinch[- ]?off/i.test(hay)) return 'm3d_jfet';
+  if (/thyristor|scr|triac|diac/i.test(hay)) return 'm3d_scr';
+  if (/buck|boost|regulator|ldo|smps|power supply|flyback/i.test(hay)) return 'm3d_voltage_reg';
+  if (/bridge rectifier|full[- ]?wave/i.test(hay)) return 'm3d_bridge_rect';
+  if (/diode|zener|pn junction|rectifier|clipper|clamper|varactor|schottky/i.test(hay)) return 'm3d_pn_junction';
+  if (/transformer|mutual inductance/i.test(hay)) return 'm3d_transformer';
+  if (/inductor|solenoid|choke/i.test(hay)) return 'm3d_inductor';
+  if (/capacitor|dielectric/i.test(hay)) return 'm3d_capacitor';
+  if (/modulation|pll|phase[- ]?locked|superhet|demodulat|rf\b/i.test(hay)) return 'm3d_em_wave';
+  if (/optical fiber|fibre/i.test(hay)) return 'm3d_fiber';
+  if (/antenna|dipole|yagi/i.test(hay)) return 'm3d_dipole';
+  if (/radar/i.test(hay)) return 'm3d_radar_dish';
+  if (/rlc|impedance|resonance/i.test(hay)) return 'm3d_rlc_series';
+  return '';
+}
+
+// Builds a clean, truthful, zero-overlap dark-blueprint conceptual block diagram when
+// a topic is retrieved from Wikipedia/DDG without a hand-authored schematic.
+function buildConceptualBlockSvg(title, hay) {
+  const safeTitle = escXml(cleanText(title, 54).toUpperCase());
+  const h = String(hay || '');
+  let blocks;
+  let caption;
+  if (/sigma[- ]?delta|delta[- ]?sigma/i.test(h)) {
+    blocks = [
+      { top: 'Analog In', sub: 'x(t) · Oversampled' },
+      { top: 'Σ Subtractor', sub: 'x(t) − y_fb(t)' },
+      { top: 'Integrator (∫)', sub: 'Noise Shaping' },
+      { top: '1-Bit ADC', sub: 'Comparator / PDM' },
+      { top: 'Decimation LPF', sub: 'Multi-Bit PCM Out' }
+    ];
+    caption = 'Conceptual ΔΣ ADC Block Flow (1-bit negative feedback loop shapes quantization noise above signal band)';
+  } else if (/analog[- ]?to[- ]?digital|\badc\b/i.test(h)) {
+    blocks = [
+      { top: 'Analog Input', sub: 'V_in(t)' },
+      { top: 'Sample & Hold', sub: 'f_s ≥ 2 f_max' },
+      { top: 'Quantizer', sub: '2ⁿ Levels' },
+      { top: 'Encoder', sub: 'Binary Words' }
+    ];
+    caption = 'Conceptual ADC Signal Conversion Pipeline (Auto-Generated Reference Block Diagram)';
+  } else if (/digital[- ]?to[- ]?analog|\bdac\b/i.test(h)) {
+    blocks = [
+      { top: 'Digital Code', sub: 'n-Bit Binary' },
+      { top: 'Ref & Switches', sub: 'V_ref Network' },
+      { top: 'Summing Op-Amp', sub: 'I → V Stage' },
+      { top: 'Recon. LPF', sub: 'Smooth V_out(t)' }
+    ];
+    caption = 'Conceptual DAC Signal Reconstruction Pipeline (Auto-Generated Reference Block Diagram)';
+  } else if (/phase[- ]?locked|\bpll\b/i.test(h)) {
+    blocks = [
+      { top: 'Ref Clock', sub: 'f_ref' },
+      { top: 'Phase Detector', sub: 'Δφ Error' },
+      { top: 'Loop Filter', sub: 'LPF · V_ctrl' },
+      { top: 'VCO Output', sub: 'f_out (Feedback)' }
+    ];
+    caption = 'Conceptual Closed-Loop PLL Architecture (Auto-Generated Reference Block Diagram)';
+  } else if (/filter|low[- ]?pass|high[- ]?pass|band[- ]?pass|notch|sallen/i.test(h)) {
+    blocks = [
+      { top: 'Signal In', sub: 'All Frequencies' },
+      { top: 'Reactive Stage', sub: 'R-C / Op-Amp' },
+      { top: 'Freq. Select', sub: 'Pass / Stop Band' },
+      { top: 'Filtered Out', sub: 'V_out(f)' }
+    ];
+    caption = 'Conceptual Frequency-Selective Filter Flow (Auto-Generated Reference Block Diagram)';
+  } else {
+    blocks = [
+      { top: 'Input Stage', sub: 'Source Signal' },
+      { top: 'Core Network', sub: cleanText(title, 18) },
+      { top: 'Output Stage', sub: 'Processed Signal' }
+    ];
+    caption = 'Conceptual System Block Flow — Verify Exact Pinouts & Component Values via Source Link';
+  }
+
+  const n = blocks.length;
+  const padX = 24;
+  const gap = n >= 5 ? 16 : 24;
+  const boxW = Math.floor((650 - padX * 2 - gap * (n - 1)) / n);
+  const boxH = 74;
+  const boxY = 76;
+  const parts = [
+    `<svg viewBox="0 0 650 220" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${safeTitle} conceptual block diagram">`,
+    `<rect x="2" y="2" width="646" height="216" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>`,
+    `<text x="325" y="28" text-anchor="middle" fill="#38bdf8" font-size="12" font-weight="800" font-family="system-ui,sans-serif">${safeTitle}</text>`,
+    `<text x="325" y="45" text-anchor="middle" fill="#94a3b8" font-size="9.5" font-family="system-ui,sans-serif">Conceptual Block Diagram (Auto-Generated from Reference)</text>`
+  ];
+  const palette = ['#38bdf8', '#fbbf24', '#34d399', '#a78bfa', '#38bdf8'];
+  blocks.forEach((b, idx) => {
+    const x = padX + idx * (boxW + gap);
+    const stroke = palette[idx % palette.length];
+    parts.push(`<rect x="${x}" y="${boxY}" width="${boxW}" height="${boxH}" rx="8" fill="#1e293b" stroke="${stroke}" stroke-width="2"/>`);
+    const topFs = n >= 5 ? 10 : 11;
+    const subFs = n >= 5 ? 8.5 : 9.5;
+    parts.push(`<text x="${x + Math.round(boxW / 2)}" y="${boxY + 32}" text-anchor="middle" fill="#f1f5f9" font-size="${topFs}" font-weight="800" font-family="system-ui,sans-serif">${escXml(b.top)}</text>`);
+    parts.push(`<text x="${x + Math.round(boxW / 2)}" y="${boxY + 52}" text-anchor="middle" fill="${stroke}" font-size="${subFs}" font-family="system-ui,sans-serif">${escXml(b.sub)}</text>`);
+    if (idx < n - 1) {
+      const ax0 = x + boxW;
+      const ax1 = x + boxW + gap - 4;
+      const ay = boxY + Math.round(boxH / 2);
+      parts.push(`<line x1="${ax0}" y1="${ay}" x2="${ax1}" y2="${ay}" stroke="#cbd5e1" stroke-width="2"/>`);
+      parts.push(`<polygon points="${ax1 - 4},${ay - 4} ${ax1 + 4},${ay} ${ax1 - 4},${ay + 4}" fill="#cbd5e1"/>`);
+    }
+  });
+  // Add negative-feedback loop arrow for Sigma-Delta & PLL topologies
+  if (/sigma[- ]?delta|delta[- ]?sigma|phase[- ]?locked|\bpll\b/i.test(h) && n >= 4) {
+    const fbStartIdx = /sigma[- ]?delta|delta[- ]?sigma/i.test(h) ? 3 : 3;
+    const fbEndIdx = /sigma[- ]?delta|delta[- ]?sigma/i.test(h) ? 1 : 1;
+    const xStart = padX + fbStartIdx * (boxW + gap) + Math.round(boxW / 2);
+    const xEnd = padX + fbEndIdx * (boxW + gap) + Math.round(boxW / 2);
+    const yBot = boxY + boxH + 26;
+    const fbLabel = /sigma[- ]?delta|delta[- ]?sigma/i.test(h) ? '1-Bit DAC Negative Feedback (−)' : '÷N Feedback Path';
+    parts.push(`<path d="M${xStart},${boxY + boxH} V${yBot} H${xEnd} V${boxY + boxH + 4}" fill="none" stroke="#f87171" stroke-width="2" stroke-dasharray="5 3"/>`);
+    parts.push(`<polygon points="${xEnd - 4},${boxY + boxH + 8} ${xEnd},${boxY + boxH} ${xEnd + 4},${boxY + boxH + 8}" fill="#f87171"/>`);
+    parts.push(`<text x="${Math.round((xStart + xEnd) / 2)}" y="${yBot + 14}" text-anchor="middle" fill="#fca5a5" font-size="9" font-weight="700" font-family="system-ui,sans-serif">${escXml(fbLabel)}</text>`);
+  }
+  parts.push(`<text x="325" y="206" text-anchor="middle" fill="#cbd5e1" font-size="9.5" font-family="system-ui,sans-serif">${escXml(caption)}</text>`);
+  parts.push(`</svg>`);
+  return sanitizeSvg(parts.join(''));
+}
+
+function isAllowedSourceUrl(url) {
+  return /^https:\/\/(?:en\.wikipedia\.org|duckduckgo\.com)\//i.test(String(url || ''));
 }
 
 function sanitizeEntry(raw, fallbackQuery) {
@@ -157,7 +302,7 @@ function sanitizeEntry(raw, fallbackQuery) {
     qa,
     svg: sanitizeSvg(raw.svg || ''),
     modelHint,
-    sourceUrl: /^https:\/\/en\.wikipedia\.org\//i.test(String(raw.sourceUrl || '')) ? String(raw.sourceUrl).slice(0, 240) : '',
+    sourceUrl: isAllowedSourceUrl(raw.sourceUrl) ? String(raw.sourceUrl).slice(0, 240) : '',
     provider: cleanText(raw.provider || 'web-learned', 32),
     learnedAt: cleanText(raw.learnedAt || new Date().toISOString(), 40)
   };
@@ -180,7 +325,7 @@ function parseBody(req) {
   return raw;
 }
 
-async function fetchWithTimeout(url, opts, timeoutMs = UPSTREAM_TIMEOUT_MS) {
+async function fetchWithTimeout(url, opts, timeoutMs) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
@@ -204,7 +349,7 @@ async function readPersistent(slug) {
     const resp = await fetchWithTimeout(`${cfg.baseUrl}/hget/${encodeURIComponent(REDIS_HASH_KEY)}/${encodeURIComponent(slug)}`, {
       method: 'GET',
       headers: { Authorization: `Bearer ${cfg.token}` }
-    }, 2500);
+    }, 2000);
     if (!resp.ok) return null;
     const data = await resp.json();
     if (!data || !data.result) return null;
@@ -235,7 +380,7 @@ async function writePersistent(entry) {
       method: 'POST',
       headers: { Authorization: `Bearer ${cfg.token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify([['HSET', REDIS_HASH_KEY, entry.slug, JSON.stringify(entry)]])
-    }, 3000);
+    }, 2500);
     return resp.ok ? 'global' : 'instance';
   } catch (_) {
     return 'instance';
@@ -258,24 +403,8 @@ function extractJsonObject(text) {
 
 function buildLearnPrompt(query) {
   return [
-    'Return ONLY valid JSON (no markdown commentary) describing the engineering/electronics topic "' + query + '" for polytechnic/diploma & B.Tech students.',
-    'Schema:',
-    '{',
-    '  "title": "Exact textbook title",',
-    '  "code": "ANALOG | DIGITAL | POWER | RF | COMM | CIRCUITS | CONTROL | GENERAL",',
-    '  "courseName": "Short subject name",',
-    '  "branch": "EC | EE | CS | AI | ME | CE | General",',
-    '  "unitTitle": "Short unit name",',
-    '  "why": "1-2 sentences explaining real-world importance and intuition.",',
-    '  "body": "Clear step-by-step textbook explanation covering construction, working principle, exact carrier/current flow direction (e⁻ opposite I, h⁺ along I), and key operating modes.",',
-    '  "formula": "Key governing equation(s) with SI units",',
-    '  "table": { "headers": ["Parameter/Mode", "Condition/Formula", "Meaning"], "rows": [["...", "...", "..."]] },',
-    '  "example": "One short solved numerical example with real values and final answer.",',
-    '  "qa": [{ "m": 2, "q": "Exam question?", "a": "Concise accurate answer." }],',
-    '  "modelHint": "Optional closest 3D model id from: m3d_opamp_amp, m3d_lc_oscillator, m3d_rc_oscillator, m3d_rc_filter, m3d_rlc_series, m3d_voltage_reg, m3d_bridge_rect, m3d_logic_gate, m3d_pn_junction, m3d_bjt_npn, m3d_mosfet, m3d_jfet, m3d_scr, m3d_resistor, m3d_capacitor, m3d_inductor, m3d_transformer, or empty string",',
-    '  "svg": "Clean self-contained IEEE blueprint SVG schematic (<svg viewBox=\\"0 0 650 240\\" width=\\"100%\\" xmlns=\\"http://www.w3.org/2000/svg\\"> with <rect width=\\"650\\" height=\\"240\\" rx=\\"10\\" fill=\\"#0f172a\\"/>, crisp labeled wires, GND, V_in, V_out, all components, no scripts/external links, escape & as &amp;)"',
-    '}',
-    'Keep the SVG accurate, readable, dark-themed (#0f172a bg, #38bdf8/#fbbf24/#34d399/#e2e8f0 strokes/text), with NO overlapping labels.'
+    'Return ONLY valid JSON (no markdown commentary) describing the engineering/electronics topic "' + query + '" for diploma & B.Tech students.',
+    'Schema: {"title":"...","code":"ANALOG|DIGITAL|POWER|RF|COMM|CIRCUITS|CONTROL|GENERAL","courseName":"...","branch":"EC|EE|CS|AI|ME|CE|General","unitTitle":"...","why":"1-2 sentences","body":"Step-by-step construction, working, exact carrier/current flow direction, operating modes","formula":"Key equation(s) with SI units","table":{"headers":["Parameter","Value/Formula","Meaning"],"rows":[["...","...","..."]]},"example":"Short solved numerical example","qa":[{"m":2,"q":"...","a":"..."}],"modelHint":"m3d_opamp_amp|m3d_lc_oscillator|m3d_rc_oscillator|m3d_rc_filter|m3d_rlc_series|m3d_voltage_reg|m3d_bridge_rect|m3d_pn_junction|m3d_bjt_npn|m3d_mosfet|m3d_jfet|m3d_scr|m3d_em_wave|","svg":"<svg viewBox=\\"0 0 650 240\\" width=\\"100%\\" xmlns=\\"http://www.w3.org/2000/svg\\"><rect width=\\"650\\" height=\\"240\\" rx=\\"10\\" fill=\\"#0f172a\\"/>...</svg>"}'
   ].join('\n');
 }
 
@@ -297,15 +426,19 @@ async function generateViaAi(query) {
             contents: [{ parts: [{ text: prompt }] }],
             generationConfig: { responseMimeType: 'application/json', temperature: 0.2 }
           })
-        }
+        },
+        AI_TIMEOUT_MS
       );
       if (r.ok) {
         const d = await r.json();
         const txt = d?.candidates?.[0]?.content?.parts?.map(p => p?.text || '').join('\n') || '';
         const obj = extractJsonObject(txt);
-        if (obj) return { obj, provider: 'gemini-server' };
+        if (obj) return { obj, provider: 'gemini-server', status: 'ok' };
       }
-    } catch (_) {}
+      return { obj: null, provider: '', status: 'gemini-' + r.status };
+    } catch (e) {
+      return { obj: null, provider: '', status: 'gemini-' + (e && e.name === 'AbortError' ? 'timeout' : 'err') };
+    }
   }
 
   const useKey = groqKey || openaiKey;
@@ -318,7 +451,7 @@ async function generateViaAi(query) {
     ? (process.env.GROQ_MODEL || 'llama-3.3-70b-versatile').trim()
     : openaiKey
       ? (process.env.OPENAI_MODEL || 'gpt-4o-mini').trim()
-      : 'openai';
+      : 'openai-fast';
   const headers = { 'Content-Type': 'application/json' };
   if (useKey) headers.Authorization = `Bearer ${useKey}`;
 
@@ -330,54 +463,169 @@ async function generateViaAi(query) {
         model,
         temperature: 0.2,
         messages: [
-          { role: 'system', content: 'You are an expert electronics & engineering textbook author. Output strictly valid JSON matching the requested schema.' },
+          { role: 'system', content: 'Output strictly valid JSON matching the requested engineering textbook schema.' },
           { role: 'user', content: prompt }
         ]
       })
-    });
-    if (!r.ok) return null;
+    }, AI_TIMEOUT_MS);
+    if (!r.ok) return { obj: null, provider: '', status: 'ai-http-' + r.status };
     const ct = (r.headers && typeof r.headers.get === 'function' && r.headers.get('content-type')) || '';
     const txt = ct.includes('json')
       ? String((await r.json())?.choices?.[0]?.message?.content || '')
       : String(await r.text() || '');
     const obj = extractJsonObject(txt);
-    if (!obj) return null;
-    return { obj, provider: groqKey ? 'groq-server' : openaiKey ? 'openai-server' : 'web-ai' };
-  } catch (_) {
-    return null;
+    if (!obj) return { obj: null, provider: '', status: 'ai-non-json' };
+    return { obj, provider: groqKey ? 'groq-server' : openaiKey ? 'openai-server' : 'web-ai', status: 'ok' };
+  } catch (e) {
+    return { obj: null, provider: '', status: 'ai-' + (e && e.name === 'AbortError' ? 'timeout' : 'err') };
   }
 }
 
-async function fetchWikipediaSummary(query) {
-  const titleSlug = encodeURIComponent(query.trim().replace(/\s+/g, '_'));
+function buildWikiTable(title, extract) {
+  const sentences = String(extract || '')
+    .split(/(?<=[.!?])\s+/)
+    .map(s => s.trim())
+    .filter(s => s.length >= 25 && s.length <= 165)
+    .slice(0, 4);
+  if (sentences.length < 2) return null;
+  const rows = sentences.map((s, idx) => ['Key Point ' + (idx + 1), s]);
+  return { headers: ['Aspect (' + cleanText(title, 26) + ')', 'Core Concept'], rows };
+}
+
+async function fetchWikipediaBest(query) {
+  const headers = { Accept: 'application/json', 'User-Agent': USER_AGENT };
+  let resolvedTitle = '';
   try {
-    const r = await fetchWithTimeout(`https://en.wikipedia.org/api/rest_v1/page/summary/${titleSlug}`, {
-      method: 'GET',
-      headers: { Accept: 'application/json', 'User-Agent': 'TopicStudio/1.0 (https://tg-sbtet-c24-ece-tracker.vercel.app)' }
-    }, 6000);
-    if (!r.ok) return null;
-    const d = await r.json();
-    if (!d || d.type === 'disambiguation' || !d.extract) return null;
-    const guessOpamp = /amplifier|filter|integrator|differentiator|comparator|schmitt|rectifier|converter|follower/i.test(query);
+    // 1) Try direct summary first in case query already matches exact title
+    const directSlug = encodeURIComponent(query.trim().replace(/\s+/g, '_'));
+    let directSummary = null;
+    try {
+      const dr = await fetchWithTimeout(`https://en.wikipedia.org/api/rest_v1/page/summary/${directSlug}`, { method: 'GET', headers }, WIKI_TIMEOUT_MS);
+      if (dr.ok) {
+        const dd = await dr.json();
+        if (dd && dd.type !== 'disambiguation' && dd.extract) directSummary = dd;
+      }
+    } catch (_) {}
+
+    // 2) If direct slug missed (e.g. "Sigma-Delta Analog-to-Digital Converter" -> "Delta-sigma modulation"),
+    //    use Wikipedia Search API to discover the canonical article title!
+    if (directSummary && directSummary.title) {
+      resolvedTitle = directSummary.title;
+    } else {
+      const sr = await fetchWithTimeout(
+        `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&srlimit=4&utf8=1&format=json`,
+        { method: 'GET', headers },
+        WIKI_TIMEOUT_MS
+      );
+      if (!sr.ok) return { obj: null, status: 'wiki-search-' + sr.status };
+      const sj = await sr.json();
+      const hits = (sj && sj.query && Array.isArray(sj.query.search)) ? sj.query.search : [];
+      if (!hits.length || !hits[0] || !hits[0].title) return { obj: null, status: 'wiki-no-hit' };
+      resolvedTitle = String(hits[0].title);
+    }
+
+    const titleSlug = encodeURIComponent(resolvedTitle.replace(/\s+/g, '_'));
+    const [sumRes, extRes] = await Promise.allSettled([
+      directSummary
+        ? Promise.resolve(directSummary)
+        : fetchWithTimeout(`https://en.wikipedia.org/api/rest_v1/page/summary/${titleSlug}`, { method: 'GET', headers }, WIKI_TIMEOUT_MS)
+            .then(r => r.ok ? r.json() : null),
+      fetchWithTimeout(
+        `https://en.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&exchars=2600&redirects=1&titles=${encodeURIComponent(resolvedTitle)}&format=json`,
+        { method: 'GET', headers },
+        WIKI_TIMEOUT_MS
+      ).then(r => r.ok ? r.json() : null)
+    ]);
+
+    const sum = sumRes.status === 'fulfilled' ? sumRes.value : null;
+    const extJson = extRes.status === 'fulfilled' ? extRes.value : null;
+    let longExtract = '';
+    if (extJson && extJson.query && extJson.query.pages) {
+      const firstPage = Object.values(extJson.query.pages)[0];
+      if (firstPage && typeof firstPage.extract === 'string') {
+        longExtract = firstPage.extract
+          .replace(/={2,}\s*([^=]+?)\s*={2,}/g, '\n\n**$1**\n')
+          .replace(/\n{3,}/g, '\n\n')
+          .trim();
+      }
+    }
+
+    const body = (longExtract.length > ((sum && sum.extract) || '').length ? longExtract : ((sum && sum.extract) || '')).slice(0, 3200);
+    if (!body) return { obj: null, status: 'wiki-empty' };
+
+    const finalTitle = (sum && sum.title) ? sum.title : resolvedTitle;
+    const desc = (sum && sum.description)
+      ? (sum.description.charAt(0).toUpperCase() + sum.description.slice(1) + '.')
+      : ('Auto-fetched reference article for “' + query + '” from Wikipedia.');
+    const sourceUrl = (sum && sum.content_urls && sum.content_urls.desktop && sum.content_urls.desktop.page)
+      ? sum.content_urls.desktop.page
+      : ('https://en.wikipedia.org/wiki/' + titleSlug);
+    const hay = query + ' ' + finalTitle + ' ' + body.slice(0, 500);
+    const firstSentence = body.split(/(?<=[.!?])\s+/)[0] || desc;
+
     return {
-      title: d.title || query,
-      code: 'WEB',
-      courseName: 'Engineering Reference (Wikipedia)',
-      branch: 'EC',
-      unitTitle: 'Auto-Fetched Reference',
-      why: d.description ? (d.description.charAt(0).toUpperCase() + d.description.slice(1) + '.') : 'Fetched live from Wikipedia reference.',
-      body: d.extract,
-      formula: '',
-      table: null,
-      example: '',
-      qa: [],
-      svg: '',
-      modelHint: guessOpamp ? 'm3d_opamp_amp' : '',
-      sourceUrl: d?.content_urls?.desktop?.page || '',
-      provider: 'wikipedia'
+      status: 'ok',
+      obj: {
+        title: finalTitle,
+        code: 'WEB',
+        courseName: 'Engineering Reference (Wikipedia)',
+        branch: 'EC',
+        unitTitle: 'Auto-Fetched Reference',
+        why: desc,
+        body,
+        formula: '',
+        table: buildWikiTable(finalTitle, body),
+        example: '',
+        qa: [
+          { m: 2, q: 'What is ' + finalTitle + ' used for?', a: cleanText(firstSentence, 350) },
+          { m: 3, q: 'Why does “' + query + '” map to ' + finalTitle + '?', a: '“' + query + '” is covered in the canonical reference topic “' + finalTitle + '” — review the block diagram and source link for full derivations and specifications.' }
+        ],
+        svg: buildConceptualBlockSvg(finalTitle, hay),
+        modelHint: guessModelHint(hay),
+        sourceUrl,
+        provider: 'wikipedia'
+      }
     };
-  } catch (_) {
-    return null;
+  } catch (e) {
+    return { obj: null, status: 'wiki-' + (e && e.name === 'AbortError' ? 'timeout' : 'err') };
+  }
+}
+
+async function fetchDuckDuckGo(query) {
+  try {
+    const r = await fetchWithTimeout(
+      `https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json&no_redirect=1&no_html=1&skip_disambig=1`,
+      { method: 'GET', headers: { Accept: 'application/json', 'User-Agent': USER_AGENT } },
+      DDG_TIMEOUT_MS
+    );
+    if (!r.ok) return { obj: null, status: 'ddg-' + r.status };
+    const d = await r.json();
+    const abs = cleanText(d && d.AbstractText, 2400);
+    if (!abs) return { obj: null, status: 'ddg-empty' };
+    const title = cleanText((d && d.Heading) || query, 120);
+    const hay = query + ' ' + title + ' ' + abs;
+    return {
+      status: 'ok',
+      obj: {
+        title,
+        code: 'WEB',
+        courseName: 'Engineering Reference (Web Summary)',
+        branch: 'EC',
+        unitTitle: 'Auto-Fetched Reference',
+        why: abs.split(/(?<=[.!?])\s+/)[0] || abs.slice(0, 180),
+        body: abs,
+        formula: '',
+        table: buildWikiTable(title, abs),
+        example: '',
+        qa: [],
+        svg: buildConceptualBlockSvg(title, hay),
+        modelHint: guessModelHint(hay),
+        sourceUrl: isAllowedSourceUrl(d && d.AbstractURL) ? d.AbstractURL : '',
+        provider: 'web-summary'
+      }
+    };
+  } catch (e) {
+    return { obj: null, status: 'ddg-' + (e && e.name === 'AbortError' ? 'timeout' : 'err') };
   }
 }
 
@@ -415,29 +663,49 @@ async function handler(req, res) {
   if (!query || query.length < 2) return res.status(400).json({ error: 'Please provide a valid topic or circuit name' });
   const slug = slugify(query);
 
-  // Fast return if already stored globally (or warm instance)
   const existing = await readPersistent(slug);
   if (existing) {
     return res.status(200).json({ ok: true, entry: existing.entry, persisted: existing.persisted, cached: true });
   }
 
-  // Learn from internet: AI structured circuit generator first, Wikipedia REST fallback second
+  // Run AI, Wikipedia Search+Extract, and DuckDuckGo IN PARALLEL so slow/deprecated
+  // AI proxies never stall or time out the serverless function!
+  const [aiSettled, wikiSettled, ddgSettled] = await Promise.allSettled([
+    generateViaAi(query),
+    fetchWikipediaBest(query),
+    fetchDuckDuckGo(query)
+  ]);
+
+  const aiRes = aiSettled.status === 'fulfilled' ? aiSettled.value : { obj: null, status: 'ai-rejected' };
+  const wikiRes = wikiSettled.status === 'fulfilled' ? wikiSettled.value : { obj: null, status: 'wiki-rejected' };
+  const ddgRes = ddgSettled.status === 'fulfilled' ? ddgSettled.value : { obj: null, status: 'ddg-rejected' };
+
   let rawObj = null;
   let provider = '';
-  const aiRes = await generateViaAi(query);
   if (aiRes && aiRes.obj) {
-    rawObj = aiRes.obj;
-    provider = aiRes.provider;
-  } else {
-    const wikiObj = await fetchWikipediaSummary(query);
-    if (wikiObj) {
-      rawObj = wikiObj;
-      provider = 'wikipedia';
+    rawObj = { ...aiRes.obj };
+    if (!rawObj.sourceUrl && wikiRes && wikiRes.obj && wikiRes.obj.sourceUrl) {
+      rawObj.sourceUrl = wikiRes.obj.sourceUrl;
     }
+    if (!rawObj.svg && wikiRes && wikiRes.obj && wikiRes.obj.svg) {
+      rawObj.svg = wikiRes.obj.svg;
+    }
+    if (!rawObj.modelHint) rawObj.modelHint = guessModelHint(query + ' ' + (rawObj.title || '') + ' ' + (rawObj.body || ''));
+    provider = aiRes.provider;
+  } else if (wikiRes && wikiRes.obj) {
+    rawObj = wikiRes.obj;
+    provider = 'wikipedia';
+  } else if (ddgRes && ddgRes.obj) {
+    rawObj = ddgRes.obj;
+    provider = ddgRes.obj.provider || 'web-summary';
   }
 
   if (!rawObj) {
-    return res.status(502).json({ ok: false, error: 'Could not reach web sources right now. Please retry in a moment.' });
+    return res.status(502).json({
+      ok: false,
+      error: 'Could not reach web sources right now. Please retry in a moment.',
+      sources: { ai: aiRes.status, wiki: wikiRes.status, ddg: ddgRes.status }
+    });
   }
 
   rawObj.slug = slug;
@@ -458,6 +726,9 @@ handler._internal = {
   sanitizeSvg,
   sanitizeEntry,
   extractJsonObject,
+  guessModelHint,
+  buildConceptualBlockSvg,
+  fetchWikipediaBest,
   resolveAllowedOrigin,
   reset: () => { memStore.clear(); limiter.reset(); },
   seed: (entry) => {
