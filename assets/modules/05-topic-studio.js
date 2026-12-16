@@ -897,9 +897,9 @@
       sec: {
         title: 'Colpitts LC Oscillator',
         why: 'High-frequency VHF/RF oscillators and crystal clock drivers favor Colpitts because two small capacitors (`C₁, C₂`) are cheaper, cleaner, and have far better frequency stability than tapped coils.',
-        body: 'The **Colpitts Oscillator** pairs one inductor `L` with a **capacitive voltage divider (`C₁` in series with `C₂`)**. The tap between `C₁` and `C₂` provides the exact `180°` inverted feedback required for sustained oscillation with a CE transistor or FET amplifier.',
+        body: 'The **Colpitts Oscillator** pairs one inductor `L` with a **capacitive voltage divider (`C₂` collector side, `C₁` base-feedback side, midpoint grounded)**. Because the midpoint between `C₂` and `C₁` is tied to `GND`, the tank delivers an exact `180°` inverted feedback signal through DC-blocking capacitor `C_b` while `C_c` isolates `+V_CC` from the tank coil.',
         formula: 'f₀ = 1 / (2π √(L · C_eq)),   C_eq = C₁C₂ / (C₁ + C₂)   |   h_fe ≥ C₁ / C₂',
-        example: 'For `L = 10 µH`, `C₁ = 100 pF`, `C₂ = 1 nF`: `C_eq ≈ 90.9 pF` → `f₀ ≈ 5.28 MHz`.'
+        example: 'For `L = 10 µH`, `C₂ = 100 pF` (upper/collector), `C₁ = 1 nF` (lower/base tap): `C_eq ≈ 90.9 pF` → `f₀ ≈ 5.28 MHz`, `β = C₂/C₁ = 0.1` ⇒ `h_fe ≥ C₁/C₂ = 10` (use `C_c, C_b, C_out = 10 nF` for DC isolation).'
       },
       ch: { title: 'RF LC Oscillators', qa: [{ m: 2, q: 'Why does Colpitts give better RF stability than Hartley?', a: 'Capacitors avoid mutual-inductance drift and stray coupling, yielding purer VHF spectra and easier tuning.' }] }
     },

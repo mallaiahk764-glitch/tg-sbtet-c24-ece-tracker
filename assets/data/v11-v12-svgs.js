@@ -591,10 +591,12 @@ window.V12_CIRCUITS = {
         <text x="20" y="114" fill="#38bdf8">V_in</text><text x="80" y="108" fill="#38bdf8">R₁</text>
         <text x="178" y="52" fill="#fbbf24">R_f (feedback)</text>
         <text x="115" y="140" font-size="8.5" fill="#f87171">VG</text>
+        <text x="150" y="198" font-size="8.5" fill="#94a3b8">GND</text>
         <text x="170" y="126" fill="#f87171">−</text><text x="170" y="158" fill="#34d399">+</text>
         <text x="282" y="130" fill="#34d399">V_o</text>
         <text x="48" y="218" font-size="10.5" fill="#34d399">V_o = −(R_f / R₁) · V_in  (180° shift)</text>
         <text x="364" y="148" fill="#38bdf8">V_in</text><text x="415" y="168" fill="#fbbf24">R₁</text>
+        <text x="462" y="198" font-size="8.5" fill="#94a3b8">GND</text>
         <text x="506" y="52" fill="#fbbf24">R_f (feedback)</text>
         <text x="492" y="126" fill="#f87171">−</text><text x="492" y="158" fill="#34d399">+</text>
         <text x="610" y="130" fill="#34d399">V_o</text>
@@ -884,6 +886,7 @@ window.V12_CIRCUITS = {
         <text x="40" y="168" font-size="10" fill="#38bdf8">V∠0°</text>
         <text x="158" y="128" font-size="10.5" fill="#94a3b8">At f_r: V_L = V_C (cancel!)</text>
         <text x="176" y="146" font-size="10.5" fill="#34d399">Z = R  ·  cos φ = 1</text>
+        <text x="236" y="199" text-anchor="middle" font-size="9" fill="#94a3b8">Return / GND (Same Series I)</text>
         <text x="524" y="182" fill="#fbbf24">R</text>
         <text x="546" y="124" font-size="9.5" fill="#34d399">X_L−X_C</text>
         <text x="506" y="112" fill="#38bdf8">Z</text>
@@ -1134,6 +1137,7 @@ window.V12_CIRCUITS = {
         <text x="200" y="44" fill="#fbbf24">SCR (A → K)</text>
         <text x="148" y="117" font-size="9.5" fill="#f87171">Gate (α)</text>
         <text x="392" y="128" fill="#34d399">R_L</text>
+        <text x="225" y="201" text-anchor="middle" font-size="9" fill="#94a3b8">Return / GND</text>
         <text x="448" y="60" font-size="9.5" fill="#34d399">Shaded = Conduction (α → π)</text>
         <text x="462" y="148" font-size="9.5" fill="#f87171">α</text>
         <text x="526" y="148" font-size="9.5" fill="#94a3b8">π</text>
@@ -1487,8 +1491,12 @@ window.V12_CIRCUITS = {
         <text x="16" y="24" font-size="12" fill="#22d3ee">A. SHUNT POSITIVE CLIPPER</text>
         <text x="352" y="24" font-size="12" fill="#a78bfa">B. NEGATIVE CLAMPER (DC RESTORER)</text>
         <text x="114" y="66" fill="#fbbf24">R</text><text x="196" y="122" fill="#22d3ee">D</text>
+        <text x="22" y="86" font-size="9" fill="#38bdf8">V_in</text><text x="210" y="74" font-size="9" fill="#34d399">V_out</text>
+        <text x="132" y="172" text-anchor="middle" font-size="8.5" fill="#94a3b8">GND</text>
         <text x="240" y="98" font-size="9.5" fill="#34d399">Flat +0.7V clip</text>
         <text x="428" y="58" fill="#38bdf8">C</text><text x="498" y="122" fill="#a78bfa">D</text>
+        <text x="348" y="86" font-size="9" fill="#38bdf8">V_in</text><text x="536" y="74" font-size="9" fill="#34d399">V_out</text>
+        <text x="458" y="172" text-anchor="middle" font-size="8.5" fill="#94a3b8">GND</text>
         <text x="542" y="122" fill="#fbbf24">R</text>
         <text x="564" y="92" font-size="9" fill="#a78bfa">0V top (shifted −V_m)</text>
         <text x="54" y="186" font-size="9.5" fill="#94a3b8">Removes +ve peaks above 0.7 V</text>
