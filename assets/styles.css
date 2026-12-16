@@ -3621,7 +3621,7 @@ body.v13-simple .nav .nav-label.v13-extra-lbl { display: none !important; }
   border-color: rgba(148,163,184,.28);
   box-shadow: 0 2px 8px rgba(0,0,0,.35);
 }
-[data-theme="dark"] .ts-fig svg { background: #f8fafc; padding: 4px; }
+[data-theme="dark"] .ts-fig svg { background: transparent; padding: 0; }
 [data-theme="dark"] .ts-fig figcaption { color: #cbd5e1; }
 [data-theme="dark"] .ts-fig-badge { color: #93c5fd; background: rgba(59,130,246,.22); }
 .ts-scope-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }

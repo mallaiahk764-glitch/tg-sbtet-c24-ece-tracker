@@ -949,6 +949,96 @@
         example: 'For `I_REF = 1 mA` and matched BJTs with `β = 100`: `I_out = 1 / (1 + 2/100) ≈ 0.980 mA` (~2% base-current error, eliminated using a Wilson or Widlar mirror).'
       },
       ch: { title: 'IC Biasing & Active Loads', qa: [{ m: 2, q: 'How do IC designers reduce the 2/β error in a BJT current mirror?', a: 'Add a third transistor (Wilson or base-current-compensated mirror) so base currents come from `Q₃`, slashing error from `2/β` down to `2/β²`.' }] }
+    },
+    {
+      sid: 'ts_pid_ctrl',
+      code: 'CONTROL',
+      courseName: 'Control Systems & Automation',
+      branch: 'EC',
+      sem: 0,
+      uk: 'u3',
+      unitIdx: 2,
+      unitTitle: 'Industrial Feedback Controllers',
+      sec: {
+        title: 'PID Controller (Proportional-Integral-Derivative)',
+        why: 'Over 90% of real industrial control loops — temperature ovens, drone flight stabilization, CNC motors, and cruise control — rely on PID feedback to reach targets fast without ringing.',
+        body: 'A **PID Controller** calculates error `e(t) = r(t) − y(t)` and sums three actions: **Proportional (`Kₚ·e`)** reacts immediately to current error, **Integral (`Kᵢ·∫e dt`)** eliminates steady-state offset, and **Derivative (`K_d·de/dt`)** anticipates error slope to damp overshoot.',
+        formula: 'u(t) = Kₚ·e(t) + Kᵢ·∫e(t)dt + K_d·de/dt   |   C(s) = Kₚ + Kᵢ/s + K_d·s',
+        example: 'A 3D printer hotend uses **P** to heat quickly from 25 °C toward 200 °C, **I** to hold exactly 200.0 °C against ambient cooling loss, and **D** to slow power before overshooting past 200 °C.'
+      },
+      ch: { title: 'Industrial Feedback Controllers', qa: [{ m: 2, q: 'Which PID term removes steady-state error?', a: 'The **Integral (I)** term integrates even tiny persistent errors over time until `e_ss = 0`.' }] }
+    },
+    {
+      sid: 'ts_7805_reg',
+      code: 'POWER',
+      courseName: 'Linear Power Supplies & Voltage Regulators',
+      branch: 'EC',
+      sem: 0,
+      uk: 'u4',
+      unitIdx: 3,
+      unitTitle: 'Three-Terminal IC Voltage Regulators',
+      sec: {
+        title: 'IC 7805 Linear +5 V Voltage Regulator',
+        why: 'Microcontrollers, logic ICs, and sensors need a rock-steady `+5.0 V` DC rail — the 3-pin `LM7805` turns any noisy 7–24 V rectified DC source into regulated `+5 V` with built-in thermal shutdown.',
+        body: 'The **LM7805** combines a precision bandgap reference, error amplifier, and series pass transistor. Place **`1000 µF`** bulk filter before `IN`, **`0.33 µF`** ceramic near pin 1, and **`0.1 µF`** ceramic near pin 3 (`OUT`) to suppress ripple and prevent oscillation.',
+        formula: 'V_in(min) ≈ V_out + 2 V = 7 V   |   P_D = (V_in − 5) · I_L   |   η = 5 / V_in',
+        example: 'Supplying `500 mA` at `5 V` from a `12 V` adapter: dissipated heat `P_D = (12 − 5) × 0.5 = 3.5 W` (requires a TO-220 heatsink; efficiency is only `5/12 ≈ 41.7%`).'
+      },
+      ch: { title: 'Three-Terminal IC Voltage Regulators', qa: [{ m: 2, q: 'Why does a 7805 need at least 7 V DC at its input?', a: 'Its internal pass transistor and reference require ~2 V dropout headroom (`V_in − V_out ≥ 2 V`) to maintain regulation.' }] }
+    },
+    {
+      sid: 'ts_am_mod',
+      code: 'COMM',
+      courseName: 'Analog Communication Systems',
+      branch: 'EC',
+      sem: 0,
+      uk: 'u1',
+      unitIdx: 0,
+      unitTitle: 'Amplitude Modulation (DSB-FC)',
+      sec: {
+        title: 'AM Modulator (Amplitude Modulation)',
+        why: 'Baseband audio (20 Hz – 20 kHz) cannot radiate efficiently from practical antennas — Amplitude Modulation shifts the signal onto a high-frequency carrier `f_c` so radio transmitters cover hundreds of kilometers.',
+        body: 'In **AM (DSB-FC)**, carrier amplitude varies linearly with message signal `m(t)`: `s(t) = A_c[1 + μ·cos(ω_m t)]cos(ω_c t)`. Bandwidth is **`BW = 2·f_m`**, and modulation index `μ = A_m / A_c = (E_max − E_min)/(E_max + E_min)` must stay **`≤ 1`** to avoid envelope distortion.',
+        formula: 'μ = (E_max − E_min)/(E_max + E_min)   |   P_t = P_c(1 + μ²/2)   |   BW = 2·f_m',
+        example: 'At 100% modulation (`μ = 1`), total power `P_t = 1.5 P_c`: two-thirds sits in the carrier and **33.3%** carries information in the two sidebands.'
+      },
+      ch: { title: 'Amplitude Modulation (DSB-FC)', qa: [{ m: 2, q: 'What happens if modulation index μ > 1 in AM?', a: 'Overmodulation clips the envelope zero crossings, introducing severe distortion when demodulated by an envelope detector.' }] }
+    },
+    {
+      sid: 'ts_sp_inverter',
+      code: 'POWER',
+      courseName: 'Power Electronics & Inverters',
+      branch: 'EE',
+      sem: 0,
+      uk: 'u4',
+      unitIdx: 3,
+      unitTitle: 'DC–AC Converters (Inverters)',
+      sec: {
+        title: 'Single-Phase Full-Bridge (H-Bridge) Inverter',
+        why: 'Solar rooftops, EV traction drives, and home UPS units store DC battery power — the H-Bridge Inverter flips polarity electronically to deliver usable AC voltage.',
+        body: 'Four MOSFET/IGBT switches (`Q₁–Q₄`) with anti-parallel freewheeling diodes alternate diagonal conduction pairs: `Q₁+Q₄` drive `+V_DC`, while `Q₃+Q₂` drive `−V_DC`. Using **SPWM** pulse widths filters easily into a clean 50 Hz sine wave.',
+        formula: 'V_rms = V_DC  [Square]   |   V₁(rms) = (4·V_DC) / (√2·π) ≈ 0.9·V_DC',
+        example: 'With a `24 V` DC battery bus, a square-wave H-bridge outputs `24 V` RMS AC (fundamental `21.6 V` RMS) before stepping up via a transformer.'
+      },
+      ch: { title: 'DC–AC Converters (Inverters)', qa: [{ m: 2, q: 'Why are anti-parallel diodes required across inverter switches?', a: 'Inductive loads lag current behind voltage; freewheeling diodes return reactive energy safely to the DC link without blowing the MOSFETs.' }] }
+    },
+    {
+      sid: 'ts_optocoupler',
+      code: 'EMBEDDED',
+      courseName: 'Embedded Hardware & Power Isolation',
+      branch: 'EC',
+      sem: 0,
+      uk: 'u2',
+      unitIdx: 1,
+      unitTitle: 'Galvanic Isolation & Relay Drivers',
+      sec: {
+        title: 'Optocoupler (Opto-Coupler PC817) Isolated Relay Driver',
+        why: 'Driving 230 V AC mains bulbs, pumps, or motors directly from an Arduino/ESP32 pin risks destroying the board or causing shock — an optocoupler transfers control signals via infrared light across up to **5 kV** isolation.',
+        body: 'A `PC817` houses an **infrared LED** facing an isolated **phototransistor**. When the MCU outputs HIGH through a `330 Ω` series resistor, IR light switches on the phototransistor and relay driver transistor (`Q₁`). A reverse **`1N4007` flyback diode** across the coil safely absorbs turn-off inductive voltage spikes.',
+        formula: 'R_LED = (V_GPIO − V_F) / I_F   |   CTR = (I_C / I_F) × 100%',
+        example: 'For `5 V` GPIO, `V_F = 1.2 V`, and `I_F = 10 mA`: `R_LED = (5 − 1.2) / 0.010 = 380 Ω` (use standard `330 Ω` or `390 Ω`).'
+      },
+      ch: { title: 'Galvanic Isolation & Relay Drivers', qa: [{ m: 2, q: 'Why is a 1N4007 diode placed backward across a DC relay coil?', a: 'When the coil shuts off, `V = −L·dI/dt` spikes sharply; the reverse flyback diode circulates current until magnetic energy dissipates safely.' }] }
     }
   ];
 
@@ -1722,6 +1812,17 @@
   /* Strict keyword map to existing crisp vector schematics in V13_CIRCUITS (72), V12_CIRCUITS (23) & V11_SVGS (16) */
   const LIBRARY_SCHEMATICS = [
     [/\b(?:otdr|ofc system|fiber link|optical time domain|fusion splice)\b/i, 'v13', 'ckt_ofc_otdr', 'OFC System Block Diagram & OTDR Backscatter Trace'],
+    [/\bl293d\b|\bh[- ]?bridge\s*(?:motor|driver|dc)?\b/i, 'v13', 'ckt_l293d_hbridge', 'L293D H-Bridge Bidirectional DC Motor Driver & Truth Table'],
+    [/\bschmitt\s*trigger\b/i, 'v13', 'ckt_schmitt_hyst', 'Op-Amp Schmitt Trigger & Hysteresis Transfer Curve'],
+    [/\bhartley\b/i, 'v13', 'ckt_hartley_osc', 'Hartley RF LC Oscillator (Tapped Inductor Tank)'],
+    [/\bcolpitts\b/i, 'v13', 'ckt_colpitts_osc', 'Colpitts RF LC Oscillator (Split-Capacitor Tank)'],
+    [/\bboost\s*converter\b|\bstep[- ]?up\s*dc/i, 'v13', 'ckt_boost_conv', 'Boost (Step-Up) Switch-Mode DC–DC Converter'],
+    [/\bdifferential\s*amplifier\b/i, 'v13', 'ckt_diff_amp', 'Dual-Input Balanced BJT Differential Amplifier'],
+    [/\b7805\b|\blm7805\b/i, 'v13', 'ckt_7805_reg', 'IC 7805 Linear +5 V Regulated DC Power Supply'],
+    [/\b(?:single[- ]phase\s*inverter|full[- ]bridge\s*inverter|h[- ]bridge\s*inverter|dc[- ]to[- ]ac\s*inverter|power\s*inverter)\b/i, 'v13', 'ckt_hbridge_inv', 'Single-Phase Full-Bridge (H-Bridge) DC→AC Inverter'],
+    [/\bam\s*modulat|\bamplitude\s*modulat/i, 'v13', 'ckt_am_modulator', 'AM Amplitude Modulator & Envelope Waveform'],
+    [/\bopto[- ]?coupler\b|\bpc817\b/i, 'v13', 'ckt_optocoupler_relay', 'PC817 Optocoupler Galvanically Isolated Relay Driver'],
+    [/\blcd\s*interfac/i, 'v12', 'ckt_8051_lcd_stepper', '8051 Interfacing — 16×2 LCD & ULN2003 Stepper Motor'],
     [/\b(?:cw radar|mti radar|doppler radar|moving target indicator|delay line canceller|fmcw)\b/i, 'v13', 'ckt_cw_mti_radar', 'CW Doppler & MTI Radar Block Diagram'],
     [/\b(?:pid control|pid controller|proportional integral|tuning ziegler)\b/i, 'v13', 'ckt_pid_controller', 'Closed-Loop PID Controller Block Diagram & Step Response'],
     [/\b(?:pll|phase[- ]?locked loop|vco|phase detector)\b/i, 'v13', 'ckt_pll_block', 'Phase-Locked Loop (PLL) Block Diagram'],
@@ -1774,7 +1875,7 @@
     [/\b(?:jk flip|shift register|siso)\b/i, 'v13', 'ckt_jk_shiftreg', 'JK Flip-Flop & Shift Register'],
     [/\b(?:thyristor family|diac|triac|sus|sbs|scs|lascr)\b/i, 'v13', 'ckt_thyristor_family', 'Thyristor Family Symbols — DIAC, TRIAC, SUS, SBS, SCS & LASCR'],
     [/\b(?:scr|silicon controlled rectifier|controlled rectifier)\b/i, 'v13', 'ckt_scr_rectifier', 'SCR Controlled Rectifier Schematic'],
-    [/\b(?:buck converter|solar buck)\b/i, 'v13', 'ckt_solar_buck', 'Solar Buck DC–DC Converter'],
+    [/\b(?:buck converter|solar buck|step[- ]?down chopper|dc chopper)\b/i, 'v13', 'ckt_solar_buck', 'Solar Buck DC–DC Converter / Step-Down Chopper'],
     [/\b(?:plc|ladder logic)\b/i, 'v13', 'ckt_plc_ladder', 'PLC Start/Stop Seal-In Ladder Logic'],
     [/\b(?:neural network|perceptron|activation function)\b/i, 'v13', 'ckt_ml_perceptron', 'Artificial Neuron (Perceptron) & Activation'],
     [/\b(?:fourier series|odd harmonics)\b/i, 'v13', 'ckt_fourier_sq', 'Fourier Series Synthesis of Square Wave'],
