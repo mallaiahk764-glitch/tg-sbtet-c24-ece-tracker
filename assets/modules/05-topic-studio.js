@@ -75,7 +75,7 @@
           return { m: Number(x.m) || 2, q: String(x.q).slice(0, 240), a: String(x.a).slice(0, 800) };
         })
       : [];
-    const safeSourceUrl = /^https:\/\/en\.wikipedia\.org\//i.test(String(entry.sourceUrl || ''))
+    const safeSourceUrl = /^https:\/\/(?:en\.wikipedia\.org|duckduckgo\.com)\//i.test(String(entry.sourceUrl || ''))
       ? String(entry.sourceUrl).slice(0, 240)
       : '';
     return {
@@ -1545,24 +1545,28 @@
         });
       });
     });
+    const rawSlug = slugifyTopic(query);
     CURATED_TOPICS.concat(LEARNED_TOPICS).forEach(function (ct) {
       const sec = ct.sec;
-      const titleHay = sec.title + ' ' + ct.unitTitle;
+      const slugHit = !!(sec.isLearned && sec.learnedSlug && rawSlug && sec.learnedSlug === rawSlug);
+      const titleHay = sec.title + ' ' + ct.unitTitle + (sec.isLearned && sec.learnedSlug ? (' ' + sec.learnedSlug.replace(/_/g, ' ')) : '');
       const bodyHay = (sec.formula || '') + ' ' + (sec.body || '');
       const allHay = ct.code + ' ' + ct.courseName + ' ' + titleHay + ' ' + bodyHay;
       const ratio = tokenMatchRatio(allHay, effObj);
       const titleRatio = tokenMatchRatio(titleHay, effObj);
-      if (effObj.tokens.length === 2 && ratio < 0.99 && titleRatio < 0.99) return;
-      if (effObj.tokens.length >= 3 && ratio < 0.66 && titleRatio < 0.66) return;
-      if (!passesSpecificityGate(titleHay, bodyHay, qObj)) return;
-      let s = 0;
+      if (!slugHit) {
+        if (effObj.tokens.length === 2 && ratio < 0.99 && titleRatio < 0.99) return;
+        if (effObj.tokens.length >= 3 && ratio < 0.66 && titleRatio < 0.66) return;
+        if (!passesSpecificityGate(titleHay, bodyHay, qObj)) return;
+      }
+      let s = slugHit ? 260 : 0;
       s += scoreText(sec.title, qObj, { phrase: 160, word: 42, sub: 10, allMatch: 95 });
       s += scoreText(ct.unitTitle, qObj, { phrase: 60, word: 16, sub: 4, allMatch: 25 });
       s += scoreText(sec.formula || '', qObj, { phrase: 45, word: 12, sub: 3, allMatch: 12 });
       s += scoreText(sec.body || '', qObj, { phrase: 38, word: 7, sub: 1, allMatch: 20 });
       if (sec.svgRaw) s += 12;
       if (titleRatio >= 0.99) s += 20;
-      if (s >= 28 && ratio > 0) {
+      if (s >= 28 && (slugHit || ratio > 0)) {
         topics.push({
           kind: 'topic',
           sid: ct.sid,
@@ -3151,6 +3155,12 @@
           try {
             const ej = pResp ? await pResp.json() : null;
             if (ej && ej.error) errMsg = String(ej.error);
+            if (ej && ej.sources && typeof ej.sources === 'object') {
+              const bits = ['ai', 'wiki', 'ddg']
+                .filter(function (k) { return ej.sources[k]; })
+                .map(function (k) { return k + ':' + String(ej.sources[k]).slice(0, 24); });
+              if (bits.length) errMsg += ' (' + bits.join(', ') + ')';
+            }
           } catch (_) {}
           throw new Error(errMsg);
         }
