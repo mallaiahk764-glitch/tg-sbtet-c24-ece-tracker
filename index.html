@@ -42,6 +42,35 @@
 <meta name="twitter:title" content="Topic Studio — Engineering Search, Circuits &amp; 3D Simulations">
 <meta name="twitter:description" content="Search any engineering or science topic for step-by-step explanations, 2D circuit schematics, and interactive 3D simulations.">
 <meta name="twitter:image" content="https://tg-sbtet-c24-ece-tracker.vercel.app/og-image.png">
+
+<!-- Structured Data (JSON-LD) for Google Search -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "name": "Topic Studio",
+      "url": "https://tg-sbtet-c24-ece-tracker.vercel.app/",
+      "description": "Search any engineering or science topic for step-by-step explanations, formulas, 2D circuit schematics, and interactive 3D simulations.",
+      "potentialAction": {
+        "@type": "SearchAction",
+        "target": "https://tg-sbtet-c24-ece-tracker.vercel.app/?q={search_term_string}",
+        "query-input": "required name=search_term_string"
+      }
+    },
+    {
+      "@type": "WebApplication",
+      "name": "Topic Studio",
+      "url": "https://tg-sbtet-c24-ece-tracker.vercel.app/",
+      "applicationCategory": "EducationalApplication",
+      "operatingSystem": "Any",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "INR" },
+      "description": "Offline-first engineering and science search workspace with 88 vector schematics, 36 multi-mode interactive 3D models, formula calculators, and step-by-step lessons."
+    }
+  ]
+}
+</script>
 <link rel="stylesheet" href="/assets/styles.css">
 </head>
 <body class="ts-simple-mode">

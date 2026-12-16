@@ -101,6 +101,15 @@ if (!cspHeader || /script-src[^;]*'unsafe-inline'/i.test(cspHeader.value) || /sc
   fail('vercel.json must enforce Content-Security-Policy with script-src free of unsafe-inline/unsafe-eval');
 }
 
+// 3c. Validate JSON-LD structured data blocks parse cleanly
+for (const m of html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/gi)) {
+  try {
+    JSON.parse(m[1]);
+  } catch (err) {
+    fail(`Invalid JSON-LD block in index.html: ${err.message}`);
+  }
+}
+
 // 4. Validate manifest icons exist
 const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.webmanifest'), 'utf8'));
 for (const icon of manifest.icons || []) {
