@@ -1168,6 +1168,89 @@
         { id:'A3', label:'Difference Amplifier A₃', role:'Rejects common-mode noise', connection:'Matched R₂/R₃ bridge', working:'Output V_o = (R₃/R₂)(V_o2 − V_o1).' }
       ]
     },
+    ckt_sigma_delta_adc: {
+      title: 'Sigma-Delta (ΔΣ) Analog-to-Digital Converter — 1-Bit Modulator & Decimation LPF',
+      code: 'EC-305', cat: 'Data Converters',
+      formula: 'Y(z) = X(z)·z⁻¹ + E(z)·(1 − z⁻¹)   |   OSR = f_s / (2f_B)   |   SQNR₁ ≈ 6.02N − 3.41 + 30·log₁₀(OSR) dB',
+      svg: `<svg viewBox="0 0 650 262" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sigma-Delta Analog-to-Digital Converter Schematic and Noise Shaping Spectrum">
+        <rect x="2" y="2" width="646" height="258" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
+        <text x="325" y="23" text-anchor="middle" fill="#38bdf8" font-size="12" font-weight="800" font-family="system-ui,sans-serif">SIGMA-DELTA (ΔΣ) ADC — 1ST-ORDER MODULATOR, 1-BIT DAC FEEDBACK &amp; DECIMATION LPF</text>
+        <!-- Analog Input -->
+        <text x="36" y="88" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="800" font-family="system-ui,sans-serif">x(t)</text>
+        <text x="36" y="101" text-anchor="middle" fill="#94a3b8" font-size="8.2" font-family="system-ui,sans-serif">BW ≤ f_B</text>
+        <circle cx="62" cy="92" r="4" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+        <line x1="66" y1="92" x2="104" y2="92" stroke="#e2e8f0" stroke-width="2"/>
+        <polygon points="100,88 108,92 100,96" fill="#e2e8f0"/>
+        <!-- Summing Junction -->
+        <circle cx="122" cy="92" r="14" fill="#1e293b" stroke="#fbbf24" stroke-width="2.2"/>
+        <text x="113" y="95" fill="#34d399" font-size="11.5" font-weight="800" font-family="system-ui,sans-serif">+</text>
+        <text x="126" y="103" text-anchor="middle" fill="#f87171" font-size="10.5" font-weight="800" font-family="system-ui,sans-serif">−</text>
+        <text x="122" y="70" text-anchor="middle" fill="#fbbf24" font-size="9" font-weight="700" font-family="system-ui,sans-serif">Σ (Δ Error)</text>
+        <line x1="136" y1="92" x2="168" y2="92" stroke="#e2e8f0" stroke-width="2"/>
+        <polygon points="164,88 172,92 164,96" fill="#e2e8f0"/>
+        <!-- Integrator -->
+        <rect x="172" y="64" width="96" height="56" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+        <text x="220" y="88" text-anchor="middle" fill="#f1f5f9" font-size="10.5" font-weight="800" font-family="system-ui,sans-serif">Integrator (∫)</text>
+        <text x="220" y="106" text-anchor="middle" fill="#38bdf8" font-size="9.5" font-weight="700" font-family="system-ui,sans-serif">1 / (1 − z⁻¹)</text>
+        <line x1="268" y1="92" x2="300" y2="92" stroke="#e2e8f0" stroke-width="2"/>
+        <polygon points="296,88 304,92 296,96" fill="#e2e8f0"/>
+        <!-- 1-Bit Quantizer -->
+        <rect x="304" y="64" width="98" height="56" rx="8" fill="#1e293b" stroke="#34d399" stroke-width="2"/>
+        <text x="353" y="86" text-anchor="middle" fill="#f1f5f9" font-size="10" font-weight="800" font-family="system-ui,sans-serif">1-Bit Quantizer</text>
+        <text x="353" y="101" text-anchor="middle" fill="#34d399" font-size="8.6" font-weight="700" font-family="system-ui,sans-serif">Comp + D-FF</text>
+        <text x="353" y="113" text-anchor="middle" fill="#94a3b8" font-size="7.8" font-family="system-ui,sans-serif">@ f_s = OSR·2f_B</text>
+        <!-- PDM Stream + tap -->
+        <line x1="402" y1="92" x2="454" y2="92" stroke="#34d399" stroke-width="2.2"/>
+        <polygon points="450,88 458,92 450,96" fill="#34d399"/>
+        <circle cx="428" cy="92" r="4" fill="#fbbf24"/>
+        <text x="428" y="80" text-anchor="middle" fill="#34d399" font-size="8.4" font-weight="800" font-family="system-ui,sans-serif">PDM 1-bit</text>
+        <!-- Digital Decimation LPF -->
+        <rect x="458" y="64" width="116" height="56" rx="8" fill="#1e293b" stroke="#a78bfa" stroke-width="2"/>
+        <text x="516" y="87" text-anchor="middle" fill="#f1f5f9" font-size="10" font-weight="800" font-family="system-ui,sans-serif">Decimation LPF</text>
+        <text x="516" y="104" text-anchor="middle" fill="#a78bfa" font-size="8.8" font-weight="700" font-family="system-ui,sans-serif">Sinc³ ↓ OSR</text>
+        <!-- PCM Output -->
+        <line x1="574" y1="92" x2="604" y2="92" stroke="#a78bfa" stroke-width="2.2"/>
+        <polygon points="600,88 608,92 600,96" fill="#a78bfa"/>
+        <text x="625" y="88" text-anchor="middle" fill="#e2e8f0" font-size="9.5" font-weight="800" font-family="system-ui,sans-serif">PCM</text>
+        <text x="625" y="102" text-anchor="middle" fill="#94a3b8" font-size="8" font-family="system-ui,sans-serif">N-bit</text>
+        <!-- 1-Bit DAC Negative Feedback -->
+        <line x1="428" y1="96" x2="428" y2="178" stroke="#f87171" stroke-width="2"/>
+        <line x1="428" y1="178" x2="322" y2="178" stroke="#f87171" stroke-width="2"/>
+        <polygon points="326,174 318,178 326,182" fill="#f87171"/>
+        <rect x="218" y="154" width="100" height="48" rx="8" fill="#1e293b" stroke="#f87171" stroke-width="2"/>
+        <text x="268" y="175" text-anchor="middle" fill="#fca5a5" font-size="10" font-weight="800" font-family="system-ui,sans-serif">1-Bit DAC</text>
+        <text x="268" y="191" text-anchor="middle" fill="#94a3b8" font-size="8.6" font-family="system-ui,sans-serif">0 → −V_ref · 1 → +V_ref</text>
+        <line x1="218" y1="178" x2="122" y2="178" stroke="#f87171" stroke-width="2"/>
+        <line x1="122" y1="178" x2="122" y2="110" stroke="#f87171" stroke-width="2"/>
+        <polygon points="118,114 122,106 126,114" fill="#f87171"/>
+        <text x="170" y="170" text-anchor="middle" fill="#fca5a5" font-size="8.2" font-weight="700" font-family="system-ui,sans-serif">y_fb(t)</text>
+        <!-- Noise Shaping Spectrum Inset -->
+        <rect x="458" y="142" width="174" height="90" rx="8" fill="#020617" stroke="#334155" stroke-width="1.5"/>
+        <text x="545" y="157" text-anchor="middle" fill="#e2e8f0" font-size="9" font-weight="800" font-family="system-ui,sans-serif">Noise Shaping Spectrum</text>
+        <line x1="472" y1="218" x2="620" y2="218" stroke="#64748b" stroke-width="1.2"/>
+        <line x1="472" y1="164" x2="472" y2="218" stroke="#64748b" stroke-width="1.2"/>
+        <rect x="473" y="168" width="42" height="50" fill="rgba(56,189,248,0.14)"/>
+        <line x1="515" y1="166" x2="515" y2="218" stroke="#a78bfa" stroke-width="1.4" stroke-dasharray="3 2"/>
+        <path d="M472,216 Q526,212 616,170" fill="none" stroke="#f87171" stroke-width="2.2"/>
+        <line x1="490" y1="218" x2="490" y2="178" stroke="#38bdf8" stroke-width="3"/>
+        <text x="494" y="177" fill="#38bdf8" font-size="7.8" font-weight="700" font-family="system-ui,sans-serif">Signal</text>
+        <text x="580" y="176" text-anchor="middle" fill="#fca5a5" font-size="7.8" font-weight="700" font-family="system-ui,sans-serif">NTF = 1−z⁻¹</text>
+        <text x="515" y="229" text-anchor="middle" fill="#a78bfa" font-size="7.6" font-weight="700" font-family="system-ui,sans-serif">f_B</text>
+        <text x="610" y="229" text-anchor="end" fill="#94a3b8" font-size="7.6" font-family="system-ui,sans-serif">f_s/2</text>
+        <text x="325" y="248" text-anchor="middle" fill="#cbd5e1" font-size="9.2" font-family="system-ui,sans-serif">Oversampling + negative feedback pushes quantization noise above f_B; Sinc³ LPF removes out-of-band noise.</text>
+      </svg>`,
+      notes: 'Used in 24-bit audio codecs, digital weigh scales, ECG front-ends, and thermocouple DAQs (e.g. ADS1256, CS5381).',
+      current_flow: 'Analog error e(t) = x(t) − y_fb(t) charges the switched-capacitor or op-amp integrator. The comparator latches 1 or 0 every clock edge f_s, driving the 1-bit DAC (±V_ref) back to cancel average error so the PDM pulse density equals x(t).',
+      voltage_notes: 'Because the 1-bit DAC has only two levels (−V_ref, +V_ref), it is inherently linear (zero step-mismatch distortion). Signal transfer STF(z) = z⁻¹ stays flat while noise transfer NTF(z) = 1 − z⁻¹ high-passes quantization error.',
+      working_principle: 'Combines oversampling (f_s ≫ 2f_B), error integration (noise shaping), a 1-bit comparator + D-FF, negative 1-bit DAC feedback, and a digital decimation low-pass filter to achieve 16–24-bit accuracy without laser-trimmed resistor ladders.',
+      components: [
+        { id:'SUM', label:'Summing Junction (Σ)', role:'Forms error e(t) = x(t) − y_fb(t)', connection:'Analog input (+) minus 1-bit DAC feedback (−)', working:'Drives average integrator input to zero.' },
+        { id:'INT', label:'Integrator 1/(1−z⁻¹)', role:'Accumulates low-frequency error & shapes noise', connection:'Between Σ and 1-bit comparator', working:'Provides huge low-frequency gain so in-band noise drops sharply.' },
+        { id:'Q1', label:'1-Bit Quantizer (Comp + D-FF)', role:'Outputs PDM stream (0 or 1) at f_s', connection:'Clocked at OSR × 2f_B', working:'High density of 1s near +V_ref; low density near −V_ref.' },
+        { id:'DAC1', label:'1-Bit Feedback DAC', role:'Inherently linear ±V_ref subtraction', connection:'From D-FF output back to Σ (−)', working:'Only two endpoints guarantee monotonic linearity.' },
+        { id:'LPF', label:'Digital Decimation LPF (Sinc³)', role:'Removes shaped high-frequency noise & downsamples', connection:'After 1-bit PDM stream', working:'Produces N-bit PCM words at Nyquist rate 2f_B.' }
+      ]
+    },
     ckt_log_amp: {
       title: 'Op-Amp Logarithmic Amplifier (Diode & BJT Transdiode)',
       code: 'EC-305', cat: 'Analog',

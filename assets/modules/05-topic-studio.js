@@ -766,6 +766,48 @@
       }
     },
     {
+      sid: 'ts_sigma_delta_adc',
+      code: 'EC-305',
+      courseName: 'Data Converters & Mixed-Signal ICs',
+      branch: 'EC',
+      sem: 0,
+      uk: 'u4',
+      unitIdx: 3,
+      unitTitle: 'Oversampling & Sigma-Delta ADCs',
+      sec: {
+        title: 'Sigma-Delta (ΔΣ) Analog-to-Digital Converter',
+        why: 'Instead of building ultra-precise laser-trimmed resistor ladders (expensive and drift-prone), a Sigma-Delta (ΔΣ) ADC uses a **single 1-bit comparator** clocked hundreds of times faster than Nyquist (`f_s ≫ 2f_B`). Negative feedback shapes quantization noise up to ultrasonic/high frequencies, where a digital low-pass filter slices it away — delivering true **16–24-bit precision** for audio codecs, weigh scales, thermocouples, and ECG front-ends.',
+        body: 'A **Sigma-Delta (ΔΣ) ADC** (also called **Delta-Sigma ADC**) converts a slow, band-limited analog signal `x(t)` (`0` to `f_B`) into a high-resolution `N`-bit PCM word using two stages: an **analog ΔΣ modulator** and a **digital decimation filter**.\n\n**Exact signal & feedback loop flow:**\n1. **Σ (Delta / Subtractor):** Computes the instantaneous error `e(t) = x(t) − y_fb(t)` between the analog input and the 1-bit DAC feedback level (`±V_ref`).\n2. **Integrator `1/(1 − z⁻¹)`:** Accumulates low-frequency error (very high DC/in-band gain). This places the **integrator before the quantizer** — the key difference from ordinary Delta Modulation.\n3. **1-Bit Quantizer (Comparator + D-FF):** Samples at a very high oversampling clock `f_s = OSR · 2f_B` and outputs a **Pulse-Density Modulated (PDM)** stream of `1`s and `0`s. More `1`s appear near `+V_ref`; more `0`s near `−V_ref`.\n4. **1-Bit DAC Negative Feedback:** Maps `1 → +V_ref` and `0 → −V_ref`. Because it has only two endpoints, it is **inherently linear** (zero resistor-mismatch distortion!).\n5. **Digital Decimation LPF (`Sinc³`):** Low-pass filters out the quantization noise pushed above `f_B` and downsamples (`↓ OSR`) to `N`-bit PCM output words at the Nyquist rate `2f_B`.',
+        steps: [
+          'Choose the **Oversampling Ratio** `OSR = f_s / (2 · f_B)` (typically `64` to `256` or higher for 24-bit precision).',
+          'Subtract the 1-bit DAC feedback (`±V_ref`) from `x(t)` to form `e(t) = x(t) − y_fb(t)`.',
+          'Integrate `e(t)` via an op-amp or switched-capacitor integrator: `H(z) = 1 / (1 − z⁻¹)`.',
+          'Latch the integrator sign once per clock (`f_s`) with a 1-bit comparator + D-FF to create the **PDM** bitstream.',
+          'Derive the z-domain output: `Y(z) = X(z)·z⁻¹ + E(z)·(1 − z⁻¹)` — signal passes cleanly (`|STF| = 1`), while quantization error `E(z)` is high-pass filtered (`NTF = 1 − z⁻¹`) above `f_B`.',
+          'Pass the PDM stream through a digital **Decimation Low-Pass Filter** (`Sinc³` / FIR) to eliminate high-frequency noise and output `N`-bit PCM at `2f_B`.'
+        ],
+        formula: 'OSR = f_s / (2f_B)   |   Y(z) = X(z)·z⁻¹ + E(z)·(1−z⁻¹)   |   SQNR₁ ≈ 6.02N − 3.41 + 30·log₁₀(OSR) dB   |   ENOB = (SQNR − 1.76) / 6.02',
+        table: [
+          ['ADC Architecture', 'Speed', 'Resolution', 'Analog Matching', 'Best Application'],
+          ['Flash ADC', 'Fastest (GSPS)', '6 – 8 bits', 'High (2ⁿ−1 comparators)', 'Radar, oscilloscopes, RF'],
+          ['SAR ADC', 'Medium (1–10 MSPS)', '12 – 18 bits', 'High (precision DAC caps)', 'MCU DAQs, multiplexed sensors'],
+          ['Dual-Slope ADC', 'Slow (10–100 SPS)', '16 – 22 bits', 'Low (integrating)', 'Digital multimeters (50/60 Hz reject)'],
+          ['Sigma-Delta (ΔΣ)', 'Low–Med (kSPS–MSPS)', '16 – 24+ bits', 'Very Low (1-bit DAC!)', 'Hi-Fi audio, weigh scales, ECG, thermocouples']
+        ],
+        example: 'Find the theoretical **SQNR** and **ENOB** of a **1-bit, 1st-order ΔΣ ADC** for audio bandwidth `f_B = 20 kHz` sampled at `f_s = 10.24 MHz`:\n\n• **OSR** `= f_s / (2·f_B) = 10.24 MHz / (2 × 20 kHz) = 256`.\n• **SQNR₁** `≈ 6.02(1) − 3.41 + 30·log₁₀(256) = 2.61 + 30(2.4082) ≈ 74.9 dB`.\n• **ENOB** `= (74.9 − 1.76) / 6.02 ≈ 12.1 bits`.\n\n**Bonus (2nd-order ΔΣ):** Adds a second integrator (`NTF = (1−z⁻¹)²`, **+15 dB / +2.5 bits per 2× OSR**), pushing OSR = 256 past **16–18 bits** from the very same 1-bit comparator!',
+        mistake: 'Do **NOT** confuse a **Sigma-Delta (ΔΣ) ADC** with a **3-phase Star–Delta (`Y–Δ`) AC network** (they share only the Greek word “delta”) — and do **NOT** confuse **Σ–Δ Modulation** with **Delta Modulation (DM)**. In DM, the integrator is in the *feedback* loop (tracks derivative, suffers slope overload); in Σ–Δ, the integrator is in the *forward* path (shapes quantization noise upward and handles DC cleanly).',
+        svgRaw: (W.V13_CIRCUITS && W.V13_CIRCUITS.ckt_sigma_delta_adc) ? W.V13_CIRCUITS.ckt_sigma_delta_adc.svg : ''
+      },
+      ch: {
+        title: 'Oversampling & Sigma-Delta ADCs',
+        qa: [
+          { m: 2, q: 'What is noise shaping in a Sigma-Delta ADC?', a: 'Because `NTF(z) = 1 − z⁻¹` behaves like a high-pass filter, quantization error `E(z)` is pushed out of the low-frequency signal band (`0` to `f_B`) into high frequencies (`f_B` to `f_s/2`), where the digital decimation low-pass filter removes it.' },
+          { m: 3, q: 'Why does a 1-bit feedback DAC make ΔΣ ADCs exceptionally linear?', a: 'A 1-bit DAC outputs only two levels (`−V_ref` and `+V_ref`). Any two points define an exact straight line — so it has zero differential nonlinearity or resistor-ladder mismatch error.' },
+          { m: 5, q: 'Compare Sigma-Delta Modulation vs Delta Modulation.', a: 'Delta Modulation places the integrator in the feedback path, so it encodes the signal slope (`dx/dt`), suffers slope overload, and does not noise-shape. Sigma-Delta places the integrator in the forward path before the quantizer, encodes signal amplitude (`x(t)`), handles DC cleanly, and strongly pushes quantization noise above `f_B`.' }
+        ]
+      }
+    },
+    {
       sid: 'ts_log_amp',
       code: 'EC-305',
       courseName: 'Linear Integrated Circuits & Op-Amps',
@@ -1559,12 +1601,13 @@
         if (effObj.tokens.length >= 3 && ratio < 0.66 && titleRatio < 0.66) return;
         if (!passesSpecificityGate(titleHay, bodyHay, qObj)) return;
       }
-      let s = slugHit ? 260 : 0;
+      let s = slugHit ? 190 : 0;
       s += scoreText(sec.title, qObj, { phrase: 160, word: 42, sub: 10, allMatch: 95 });
       s += scoreText(ct.unitTitle, qObj, { phrase: 60, word: 16, sub: 4, allMatch: 25 });
       s += scoreText(sec.formula || '', qObj, { phrase: 45, word: 12, sub: 3, allMatch: 12 });
       s += scoreText(sec.body || '', qObj, { phrase: 38, word: 7, sub: 1, allMatch: 20 });
       if (sec.svgRaw) s += 12;
+      if (!sec.isLearned) s += 120;
       if (titleRatio >= 0.99) s += 20;
       if (s >= 28 && (slugHit || ratio > 0)) {
         topics.push({
@@ -2059,8 +2102,9 @@
     fbGiven: {}   // { 'query|sid': { rating, tag } }
   };
 
-  /* Strict keyword map to existing crisp vector schematics in V13_CIRCUITS (86), V12_CIRCUITS (23) & V11_SVGS (16) */
+  /* Strict keyword map to existing crisp vector schematics in V13_CIRCUITS (87), V12_CIRCUITS (23) & V11_SVGS (16) */
   const LIBRARY_SCHEMATICS = [
+    [/\b(?:sigma[- ]?delta|delta[- ]?sigma)\b/i, 'v13', 'ckt_sigma_delta_adc', 'Sigma-Delta (ΔΣ) Analog-to-Digital Converter & Noise-Shaping Spectrum'],
     [/\b(?:antilogarithmic|antilog)\s*(?:amp|amplifier)\b/i, 'v13', 'ckt_antilog_amp', 'Op-Amp Antilogarithmic (Exponential) Amplifier'],
     [/\b(?:logarithmic|log)\s*(?:amp|amplifier)\b/i, 'v13', 'ckt_log_amp', 'Op-Amp Logarithmic Amplifier (Diode & BJT Transdiode)'],
     [/\b(?:otdr|ofc system|fiber link|optical time domain|fusion splice)\b/i, 'v13', 'ckt_ofc_otdr', 'OFC System Block Diagram & OTDR Backscatter Trace'],
@@ -2199,7 +2243,8 @@
         }
       : { sid: '', title: query, body: query };
     let v21Html = '';
-    if (typeof W.V21_TOPIC === 'function') {
+    const skipV21 = !!(primaryTopic && primaryTopic.sec && (primaryTopic.sec.isLearned || /^ts_sigma_delta_adc$/i.test(String(primaryTopic.sid || ''))));
+    if (!skipV21 && typeof W.V21_TOPIC === 'function') {
       try {
         v21Html = W.V21_TOPIC(ctx) || '';
         if (!v21Html && primaryTopic && query) {
@@ -2796,9 +2841,11 @@
       : '';
     const FULL_CIRCUIT_3D = new Set(['m3d_rc_filter', 'm3d_lc_oscillator', 'm3d_rc_oscillator', 'm3d_opamp_amp', 'm3d_rlc_series', 'm3d_voltage_reg', 'm3d_pcb_stackup', 'm3d_bridge_rect', 'm3d_arduino', 'm3d_8051', 'm3d_8085']);
     const scope3dNote = activeModel
-      ? (FULL_CIRCUIT_3D.has(activeModel.model_id)
-          ? '<div class="ts-3d-scope-note full"><strong>✅ Full 3D Circuit Assembly:</strong> Showing the complete interactive <b>' + esc(activeModel.name) + '</b> layout — tap pins below to inspect every stage.</div>'
-          : '<div class="ts-3d-scope-note"><strong>🔍 3D Component Zoom:</strong> Showing the internal structure of <b>' + esc(activeModel.name) + '</b> inside this topic. Other parts of the full circuit (resistors, sources, load, connections) are shown in the Step 3 schematic above.</div>')
+      ? (primary && primary.sec && primary.sec.isLearned
+          ? '<div class="ts-3d-scope-note"><strong>🔍 Related 3D Building Block:</strong> Showing the interactive <b>' + esc(activeModel.name) + '</b> model for conceptual reference. The exact block/circuit flow for this auto-fetched topic is shown in Step 3 above.</div>'
+          : (FULL_CIRCUIT_3D.has(activeModel.model_id)
+              ? '<div class="ts-3d-scope-note full"><strong>✅ Full 3D Circuit Assembly:</strong> Showing the complete interactive <b>' + esc(activeModel.name) + '</b> layout — tap pins below to inspect every stage.</div>'
+              : '<div class="ts-3d-scope-note"><strong>🔍 3D Component Zoom:</strong> Showing the internal structure of <b>' + esc(activeModel.name) + '</b> inside this topic. Other parts of the full circuit (resistors, sources, load, connections) are shown in the Step 3 schematic above.</div>'))
       : '';
     const familyNote = (activeModel && activeModel.model_id === 'm3d_scr' && /\b(?:diac|triac|sus|sbs|scs|lascr)\b/i.test(res.query + ' ' + (primary && primary.sec ? primary.sec.title : '')))
       ? '<div class="ts-callout"><strong>3D Building-Block Reference:</strong> Showing the 4-layer <b>P–N–P–N SCR</b> unit cell. <b>DIAC / TRIAC / SBS</b> use bidirectional anti-parallel P–N–P–N pairs; <b>SUS</b> adds an ~8 V Zener; <b>SCS</b> adds an anode gate (G_A); <b>LASCR</b> adds an optical window (hν).</div>'

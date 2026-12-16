@@ -125,7 +125,8 @@ function sanitizeSvg(raw) {
 
 function guessModelHint(text) {
   const hay = String(text || '');
-  if (/sigma[- ]?delta|delta[- ]?sigma|op-?amp|operational amplifier|sallen[- ]?key|integrator|differentiator|comparator|schmitt|gyrator|logarithmic|antilog|instrumentation|analog[- ]?to[- ]?digital|\badc\b|\bdac\b/i.test(hay)) return 'm3d_opamp_amp';
+  if (/sigma[- ]?delta|delta[- ]?sigma|analog[- ]?to[- ]?digital|digital[- ]?to[- ]?analog|\badc\b|\bdac\b/i.test(hay)) return '';
+  if (/op-?amp|operational amplifier|sallen[- ]?key|integrator|differentiator|comparator|schmitt|gyrator|logarithmic|antilog|instrumentation/i.test(hay)) return 'm3d_opamp_amp';
   if (/colpitts|hartley|lc oscillator|clapp|tank circuit|armstrong/i.test(hay)) return 'm3d_lc_oscillator';
   if (/phase[- ]?shift|wien[- ]?bridge|rc oscillator/i.test(hay)) return 'm3d_rc_oscillator';
   if (/low[- ]?pass|high[- ]?pass|band[- ]?pass|rc filter|butterworth|chebyshev/i.test(hay)) return 'm3d_rc_filter';
@@ -482,14 +483,21 @@ async function generateViaAi(query) {
 }
 
 function buildWikiTable(title, extract) {
-  const sentences = String(extract || '')
+  // Avoid duplicating the first paragraph already shown directly above in Step 2!
+  // Pull distinct sentences from later paragraphs (or structured headings) only.
+  const paras = String(extract || '').split(/\n{2,}/).map(s => s.trim()).filter(Boolean);
+  const later = paras.length > 1 ? paras.slice(1).join(' ') : '';
+  const source = later.length >= 60 ? later : '';
+  if (!source) return null;
+  const sentences = source
+    .replace(/\*\*[^*]+\*\*/g, '')
     .split(/(?<=[.!?])\s+/)
     .map(s => s.trim())
-    .filter(s => s.length >= 25 && s.length <= 165)
+    .filter(s => s.length >= 28 && s.length <= 165)
     .slice(0, 4);
   if (sentences.length < 2) return null;
-  const rows = sentences.map((s, idx) => ['Key Point ' + (idx + 1), s]);
-  return { headers: ['Aspect (' + cleanText(title, 26) + ')', 'Core Concept'], rows };
+  const rows = sentences.map((s, idx) => ['Detail ' + (idx + 1), s]);
+  return { headers: ['Additional Insight (' + cleanText(title, 26) + ')', 'Summary'], rows };
 }
 
 async function fetchWikipediaBest(query) {
