@@ -13,12 +13,163 @@
 
   const INTEL_KEY = 'topic_studio_intel_v1';
   const FEEDBACK_KEY = 'topic_studio_feedback_v1';
+  const LEARNED_KEY = 'ts_learned_topics_v1';
+  const MAX_LEARNED_TOPICS = 60;
   const MAX_SEARCH_LOG = 200;
   const MAX_EVENTS_LOG = 300;
   const MAX_FEEDBACK_LOG = 200;
   const MAX_QUERY_LEN = 200;
   const FORBIDDEN_KEYS = { __proto__: 1, prototype: 1, constructor: 1 };
   const ALLOWED_PULSE_TAGS = new Set(['Needs 3D', 'More detail', 'Needs circuit', 'Wrong match']);
+
+  function slugifyTopic(raw) {
+    return String(raw == null ? '' : raw)
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .slice(0, 64);
+  }
+
+  function sanitizeLearnedSvg(raw) {
+    let s = String(raw == null ? '' : raw).trim();
+    if (!s || s.length > 24000 || !/<svg[\s>]/i.test(s) || !/<\/svg>/i.test(s)) return '';
+    s = s.replace(/<\?xml[\s\S]*?\?>/gi, '');
+    s = s.replace(/<!DOCTYPE[\s\S]*?>/gi, '');
+    s = s.replace(/<script[\s\S]*?<\/script>/gi, '');
+    s = s.replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi, '');
+    s = s.replace(/<style[\s\S]*?<\/style>/gi, '');
+    s = s.replace(/<(iframe|object|embed|audio|video|image|a|use)\b[\s\S]*?(?:<\/\1>|\/?>)/gi, '');
+    s = s.replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+    s = s.replace(/\s(?:href|xlink:href)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+    s = s.replace(/javascript\s*:/gi, '');
+    s = s.replace(/url\(\s*['"]?https?:[^)]*\)/gi, 'none');
+    s = s.replace(/&(?!amp;|lt;|gt;|quot;|apos;|#\d+;|#x[0-9a-fA-F]+;)/g, '&amp;');
+    const m = s.match(/<svg[\s\S]*?<\/svg>/i);
+    return m ? m[0] : '';
+  }
+
+  const LEARNED_TOPICS = [];
+  function learnedEntryToCurated(entry, persisted) {
+    if (!entry || typeof entry !== 'object') return null;
+    const title = String(entry.title || '').replace(/\0/g, '').trim().slice(0, 120);
+    const slug = slugifyTopic(entry.slug || title);
+    const body = String(entry.body || '').replace(/\0/g, '').trim().slice(0, 3200);
+    const why = String(entry.why || '').replace(/\0/g, '').trim().slice(0, 600);
+    if (!title || !slug || (!body && !why)) return null;
+    const cleanSvg = sanitizeLearnedSvg(entry.svg || '');
+    if (cleanSvg && W.V13_CIRCUITS && typeof W.V13_CIRCUITS === 'object') {
+      W.V13_CIRCUITS['ckt_auto_' + slug] = {
+        title: title,
+        code: String(entry.code || 'AUTO').slice(0, 24),
+        cat: 'Auto-Learned',
+        formula: String(entry.formula || '').slice(0, 320),
+        svg: cleanSvg,
+        notes: why
+      };
+    }
+    const tbl = (entry.table && Array.isArray(entry.table.headers) && Array.isArray(entry.table.rows))
+      ? [entry.table.headers].concat(entry.table.rows)
+      : undefined;
+    const qa = Array.isArray(entry.qa)
+      ? entry.qa.filter(function (x) { return x && x.q && x.a; }).slice(0, 4).map(function (x) {
+          return { m: Number(x.m) || 2, q: String(x.q).slice(0, 240), a: String(x.a).slice(0, 800) };
+        })
+      : [];
+    const safeSourceUrl = /^https:\/\/en\.wikipedia\.org\//i.test(String(entry.sourceUrl || ''))
+      ? String(entry.sourceUrl).slice(0, 240)
+      : '';
+    return {
+      sid: 'ts_auto_' + slug,
+      code: String(entry.code || 'AUTO').slice(0, 24),
+      courseName: String(entry.courseName || 'Auto-Learned Engineering Reference').slice(0, 80),
+      branch: String(entry.branch || 'EC').slice(0, 12),
+      sem: 0,
+      uk: 'u1',
+      unitIdx: 0,
+      unitTitle: String(entry.unitTitle || 'Auto-Learned Circuits').slice(0, 80),
+      sec: {
+        title: title,
+        why: why,
+        body: body || why,
+        formula: String(entry.formula || '').slice(0, 320),
+        table: tbl,
+        example: String(entry.example || '').slice(0, 900),
+        svgRaw: cleanSvg,
+        modelHint: String(entry.modelHint || '').slice(0, 40),
+        isLearned: true,
+        learnedSlug: slug,
+        persisted: persisted || entry.persisted || 'local',
+        provider: String(entry.provider || 'web-learned').slice(0, 32),
+        learnedAt: String(entry.learnedAt || '').slice(0, 40),
+        sourceUrl: safeSourceUrl
+      },
+      ch: {
+        title: title,
+        qa: qa
+      }
+    };
+  }
+
+  function loadLearnedTopics() {
+    LEARNED_TOPICS.length = 0;
+    try {
+      const raw = W.localStorage.getItem(LEARNED_KEY);
+      if (!raw) return;
+      const list = JSON.parse(raw);
+      if (!Array.isArray(list)) return;
+      list.slice(0, MAX_LEARNED_TOPICS).forEach(function (item) {
+        const cur = learnedEntryToCurated(item, item && item.persisted);
+        if (cur) LEARNED_TOPICS.push(cur);
+      });
+    } catch (_) {}
+  }
+
+  function persistLearnedList(list) {
+    try {
+      W.localStorage.setItem(LEARNED_KEY, JSON.stringify(list.slice(0, MAX_LEARNED_TOPICS)));
+    } catch (_) {
+      try {
+        W.localStorage.setItem(LEARNED_KEY, JSON.stringify(list.slice(0, Math.min(20, list.length))));
+      } catch (__) {}
+    }
+  }
+
+  function saveLearnedEntry(entry, persisted) {
+    const rec = Object.assign({}, entry, { persisted: persisted === 'global' ? 'global' : 'local' });
+    const cur = learnedEntryToCurated(rec, rec.persisted);
+    if (!cur) return null;
+    const slug = cur.sec.learnedSlug;
+    let rawList = [];
+    try {
+      const parsed = JSON.parse(W.localStorage.getItem(LEARNED_KEY) || '[]');
+      if (Array.isArray(parsed)) rawList = parsed;
+    } catch (_) {}
+    rawList = rawList.filter(function (x) { return x && slugifyTopic(x.slug || x.title) !== slug; });
+    rawList.unshift(rec);
+    persistLearnedList(rawList);
+    for (let i = LEARNED_TOPICS.length - 1; i >= 0; i--) {
+      if (LEARNED_TOPICS[i].sec && LEARNED_TOPICS[i].sec.learnedSlug === slug) LEARNED_TOPICS.splice(i, 1);
+    }
+    LEARNED_TOPICS.unshift(cur);
+    return cur;
+  }
+
+  function removeLearnedEntry(slug) {
+    const clean = slugifyTopic(slug);
+    if (!clean) return;
+    try {
+      const parsed = JSON.parse(W.localStorage.getItem(LEARNED_KEY) || '[]');
+      if (Array.isArray(parsed)) {
+        persistLearnedList(parsed.filter(function (x) { return x && slugifyTopic(x.slug || x.title) !== clean; }));
+      }
+    } catch (_) {}
+    for (let i = LEARNED_TOPICS.length - 1; i >= 0; i--) {
+      if (LEARNED_TOPICS[i].sec && LEARNED_TOPICS[i].sec.learnedSlug === clean) LEARNED_TOPICS.splice(i, 1);
+    }
+    if (W.V13_CIRCUITS && W.V13_CIRCUITS['ckt_auto_' + clean]) {
+      delete W.V13_CIRCUITS['ckt_auto_' + clean];
+    }
+  }
 
   function isSafeKey(k) {
     return typeof k === 'string' && k.length > 0 && !FORBIDDEN_KEYS[k];
@@ -247,7 +398,7 @@
     m3d_rc_filter: ['rc low-pass', 'rc low pass', 'rc low-pass filter', 'rc high-pass', 'rc high pass', 'rc filter', 'low-pass filter', 'low pass filter', 'high-pass filter', 'high pass filter', 'rc transient', 'time constant', 'cutoff frequency'],
     m3d_lc_oscillator: ['colpitts', 'hartley', 'lc oscillator', 'tank circuit', 'rf oscillator', 'split capacitor', 'tapped inductor', 'clapp', 'armstrong'],
     m3d_rc_oscillator: ['rc phase-shift', 'rc phase shift', 'phase-shift oscillator', 'phase shift oscillator', 'rc oscillator', 'wien bridge', 'wien oscillator', 'barkhausen', 'audio sine'],
-    m3d_opamp_amp: ['op-amp', 'opamp', 'inverting amplifier', 'non-inverting', 'instrumentation amplifier', 'schmitt trigger', 'comparator', 'negative feedback', 'feedback amplifier', 'feedback topologies', 'summing amplifier', 'differential amplifier', 'voltage follower', 'integrator', 'differentiator'],
+    m3d_opamp_amp: ['op-amp', 'opamp', 'inverting amplifier', 'non-inverting', 'instrumentation amplifier', 'schmitt trigger', 'comparator', 'negative feedback', 'feedback amplifier', 'feedback topologies', 'summing amplifier', 'differential amplifier', 'voltage follower', 'integrator', 'differentiator', 'logarithmic amplifier', 'log amplifier', 'log amp', 'antilogarithmic amplifier', 'antilog amplifier', 'antilog amp', 'exponential amplifier', 'transdiode'],
     m3d_rlc_series: ['series rlc', 'rlc circuit', 'rlc series', 'impedance triangle', 'thevenin', 'norton', 'kvl', 'kcl', 'star delta', 'star-delta', 'superposition', 'maximum power transfer'],
     m3d_voltage_reg: ['7805', 'ic 7805', '7812', 'lm317', 'voltage regulator', 'linear regulator', 'power supply', 'regulated dc', 'dropout voltage'],
     m3d_pcb_stackup: ['pcb stack-up', 'pcb stackup', 'pcb', 'fr-4', '4-layer', 'via construction', 'plated through', 'microstrip', 'stripline', 'gerber'],
@@ -611,6 +762,84 @@
         title: 'BJT Common-Emitter Amplifier',
         qa: [
           { m: 2, q: 'Why does a CE amplifier invert the output by 180°?', a: 'When `V_in` rises, base and collector current rise, increasing the voltage drop `I_C R_C` and lowering collector output voltage `V_C = V_CC − I_C R_C`.' }
+        ]
+      }
+    },
+    {
+      sid: 'ts_log_amp',
+      code: 'EC-305',
+      courseName: 'Linear Integrated Circuits & Op-Amps',
+      branch: 'EC',
+      sem: 0,
+      uk: 'u3',
+      unitIdx: 2,
+      unitTitle: 'Nonlinear Op-Amp Applications',
+      sec: {
+        title: 'Logarithmic Amplifier (Log Amp)',
+        why: 'Real sensors (photodiodes, microphones, seismographs) span 5–7 decades of current or voltage. A logarithmic amplifier compresses that huge dynamic range into a compact linear voltage scale (~60 mV per decade) without clipping — and lets analog circuits multiply or divide signals by simply adding/subtracting voltages.',
+        body: 'A **Logarithmic Amplifier** produces an output voltage proportional to the **natural logarithm** of its input voltage (`V_out ∝ −ln(V_in)`). It is built by taking a standard inverting op-amp stage and replacing the linear feedback resistor `R_f` with an exponential P–N junction device — either a **silicon diode `D₁`** (simple log amp) or a **grounded-base NPN BJT `Q₁`** (precision **transdiode** log amp, `n ≈ 1`).\n\n**Current & carrier flow path (for `V_in > 0`):** The non-inverting pin (`+`) is tied to ground, so negative feedback holds the inverting pin (`−`) at **virtual ground (`0 V`)**. Conventional input current `I₁ = V_in / R₁` flows through `R₁` into the summing node and cannot enter the ideal op-amp, so it flows entirely through forward-biased `D₁` (anode→cathode, or NPN `C→E`) to `V_out`. Electrons (`e⁻`) move opposite: from `V_out` back through `D₁` (`K→A`) and `R₁` toward the source. Because `V⁻ = 0 V`, the output voltage equals `V_out = −V_D` (always negative for `V_in > 0`).',
+        steps: [
+          'Connect input voltage `V_in > 0` through series resistor `R₁` to the op-amp inverting terminal (`−`), and tie the non-inverting terminal (`+`) directly to GND.',
+          'Place diode `D₁` (anode at `−`, cathode at `V_out`) or NPN transistor `Q₁` (collector at `−`, base to GND, emitter at `V_out`) in the negative-feedback loop.',
+          'Apply virtual ground (`V⁻ ≈ 0 V`) and KCL at the inverting node: `I_D = I₁ = V_in / R₁`.',
+          'Substitute into the Shockley diode equation `I_D = I_S · exp(V_D / (nV_T))` and take the natural log of both sides: `V_D = nV_T · ln(V_in / (I_S · R₁))`.',
+          'Since `V_out = −V_D`, the final transfer law is `V_out = −nV_T · ln(V_in / (I_S · R₁))` (with `V_T = kT/q ≈ 25.85 mV` at 300 K).'
+        ],
+        formula: 'V_out = −nV_T · ln( V_in / (I_S · R₁) )   |   BJT (n=1): ΔV_out ≈ −59.5 mV / decade @ 300 K',
+        table: [
+          ['Configuration', 'Ideality Factor (n)', 'Dynamic Range', 'Key Behavior / Use'],
+          ['Diode Log Amp (D₁)', 'n ≈ 1.5 – 2.0 (Si)', '2 – 3 decades', 'Simplest circuit; noticeable bulk-resistance error at high I_D'],
+          ['BJT Transdiode (Q₁, V_CB = 0)', 'n ≈ 1.00 (ideal)', '5 – 7 decades', 'High accuracy; eliminates base-current & ohmic drop errors'],
+          ['Temp-Compensated Log Amp', 'n = 1.00 (matched pair)', '6+ decades', 'Cancels I_S(T) drift & V_T ∝ T slope (e.g. AD8304 / LOG112)']
+        ],
+        example: 'For a **BJT transdiode log amp** (`n = 1`, `V_T = 25.85 mV` at `300 K`), compute the output change when `V_in` jumps **10×** (1 decade) from `0.1 V` to `1.0 V`:\n\n`ΔV_out = −V_T · ln(10) = −0.02585 × 2.3026 = −59.5 mV`.\n\nSo every 10× increase in `V_in` shifts `V_out` by only **−59.5 mV**, compressing a `1000×` (`3-decade`) input swing into just `−178.5 mV`!',
+        mistake: 'Applying a **negative** `V_in` reverse-biases `D₁`/`Q₁`, breaking negative feedback and slamming `V_out` into positive saturation (`+V_sat`). Also remember `I_S` roughly doubles every `+10 °C`, so practical circuits use a matched transistor pair to cancel temperature drift.',
+        svgRaw: (W.V13_CIRCUITS && W.V13_CIRCUITS.ckt_log_amp) ? W.V13_CIRCUITS.ckt_log_amp.svg : ''
+      },
+      ch: {
+        title: 'Nonlinear Op-Amp Applications',
+        qa: [
+          { m: 2, q: 'Why does a BJT transdiode give better logarithmic accuracy than a plain diode?', a: 'A grounded-base NPN transistor operates at `V_CB = 0 V` so its collector current tracks `I_S · exp(V_BE / V_T)` with ideality factor `n ≈ 1.00` across 5–7 decades, avoiding bulk series-resistance errors.' },
+          { m: 3, q: 'How can an analog multiplier be built using log and antilog amplifiers?', a: 'Take `ln(V₁)` and `ln(V₂)` with two log amps, sum them with an inverting summer (`ln(V₁) + ln(V₂) = ln(V₁V₂)`), then pass the sum into an antilog amplifier to obtain `V_out ∝ V₁ × V₂`.' },
+          { m: 5, q: 'What causes temperature drift in a basic log amplifier and how is it fixed?', a: 'Both reverse saturation current `I_S` (doubles every ~10 °C) and thermal voltage `V_T = kT/q` (`+0.33%/°C`) vary with temperature. A second matched transistor cancels `I_S` via differential `ln(I₁/I₂)`, and a PTC thermistor compensates `V_T`.' }
+        ]
+      }
+    },
+    {
+      sid: 'ts_antilog_amp',
+      code: 'EC-305',
+      courseName: 'Linear Integrated Circuits & Op-Amps',
+      branch: 'EC',
+      sem: 0,
+      uk: 'u3',
+      unitIdx: 2,
+      unitTitle: 'Nonlinear Op-Amp Applications',
+      sec: {
+        title: 'Antilogarithmic Amplifier (Antilog / Exponential Amp)',
+        why: 'An Antilog Amplifier performs the exact inverse of a log amplifier — expanding a compressed logarithmic signal back into real linear units (vital for analog multipliers, exponential audio synthesizers like 1 V/octave VCOs, and gamma/light-intensity expansion).',
+        body: 'An **Antilogarithmic (Exponential) Amplifier** swaps the resistor and P–N junction positions relative to the logarithmic amplifier: the **diode `D₁` (or NPN BJT `Q₁`)** sits at the input (`V_in → virtual ground`), while linear resistor **`R_f`** sits in the negative-feedback path.\n\n**Current & carrier flow path (`V_in > 0`):** Input voltage directly forward-biases `D₁`, driving an exponential current `I_D = I_S · exp(V_in / (nV_T))` into the op-amp inverting node (`V⁻ = 0 V`). That entire current flows across feedback resistor `R_f`, producing `V_out = −I_D · R_f = −I_S · R_f · exp(V_in / (nV_T))`.',
+        steps: [
+          'Connect `V_in > 0` through diode `D₁` (anode to `V_in`, cathode to inverting pin `−`), and tie `+` to GND.',
+          'Place feedback resistor `R_f` from inverting pin (`−`) to `V_out`.',
+          'Because `V⁻ = 0 V`, the voltage across `D₁` is `V_D = V_in`, so `I_D = I_S · exp(V_in / (nV_T))`.',
+          'By KCL at the inverting node, `I_f = I_D`, giving `V_out = −I_f · R_f = −I_S · R_f · exp(V_in / (nV_T))`.'
+        ],
+        formula: 'V_out = −I_S · R_f · exp( V_in / (nV_T) )   |   BJT (n=1): +59.5 mV in → 10× |V_out|',
+        table: [
+          ['Aspect', 'Logarithmic Amplifier', 'Antilogarithmic Amplifier'],
+          ['Input Element', 'Resistor `R₁`', 'Diode `D₁` / BJT `Q₁`'],
+          ['Feedback Element', 'Diode `D₁` / BJT `Q₁`', 'Resistor `R_f`'],
+          ['Transfer Law', '`V_out = −nV_T ln(V_in / I_S R₁)`', '`V_out = −I_S R_f exp(V_in / nV_T)`'],
+          ['Input Range Sensitivity', 'Huge input range (5–7 decades)', 'Small input range (~0.1–0.65 V before saturation)']
+        ],
+        example: 'With `I_S = 10⁻¹² A`, `R_f = 10 kΩ`, `n = 1`, `V_T = 25.85 mV` and `V_in = 0.50 V`: `I_D = 10⁻¹² × exp(0.50 / 0.02585) ≈ 0.251 mA` → `V_out = −0.251 mA × 10 kΩ = −2.51 V`. Increasing `V_in` by just `+59.5 mV` (`0.5595 V`) jumps `V_out` by `10×` to `−25.1 V` (rail saturation!).',
+        mistake: 'Feeding even `0.7 V–1.0 V` directly into an unattenuated antilog amp drives `I_D` into tens of milliamps and slams `V_out` straight to the negative supply rail (`−V_sat`). Always scale `V_in` down with a divider first.',
+        svgRaw: (W.V13_CIRCUITS && W.V13_CIRCUITS.ckt_antilog_amp) ? W.V13_CIRCUITS.ckt_antilog_amp.svg : ''
+      },
+      ch: {
+        title: 'Nonlinear Op-Amp Applications',
+        qa: [
+          { m: 2, q: 'How does the antilog amplifier differ structurally from the log amplifier?', a: 'Simply swap the resistor and the diode/BJT: log amp has `R₁` in input and diode in feedback; antilog amp has diode in input and `R_f` in feedback.' }
         ]
       }
     },
@@ -1316,7 +1545,7 @@
         });
       });
     });
-    CURATED_TOPICS.forEach(function (ct) {
+    CURATED_TOPICS.concat(LEARNED_TOPICS).forEach(function (ct) {
       const sec = ct.sec;
       const titleHay = sec.title + ' ' + ct.unitTitle;
       const bodyHay = (sec.formula || '') + ' ' + (sec.body || '');
@@ -1428,6 +1657,12 @@
     slos.sort(function (a, b) { return b.score - a.score; });
 
     const models = searchModels(qObj);
+    if (topics.length && topics[0].sec && topics[0].sec.modelHint && W.EDU_3D_ENGINE && Array.isArray(W.EDU_3D_ENGINE.MODELS)) {
+      const hintId = topics[0].sec.modelHint;
+      const already = models.some(function (x) { return x.model && x.model.model_id === hintId; });
+      const found = !already && W.EDU_3D_ENGINE.MODELS.find(function (m) { return m.model_id === hintId; });
+      if (found) models.unshift({ model: found, score: 85 });
+    }
     const branchSet = new Set();
     topics.forEach(function (t) { branchSet.add(t.branch); });
     extras.forEach(function (t) { branchSet.add(t.branch); });
@@ -1811,13 +2046,19 @@
     aiText: '',
     aiSource: '',
     aiLoading: false,
+    autoLearnLoading: false,
+    autoLearnStatus: '',
+    autoLearnError: '',
+    autoLearnTried: Object.create(null),
     loadingAllBranches: false,
     branchesLoaded: false,
     fbGiven: {}   // { 'query|sid': { rating, tag } }
   };
 
-  /* Strict keyword map to existing crisp vector schematics in V13_CIRCUITS (72), V12_CIRCUITS (23) & V11_SVGS (16) */
+  /* Strict keyword map to existing crisp vector schematics in V13_CIRCUITS (86), V12_CIRCUITS (23) & V11_SVGS (16) */
   const LIBRARY_SCHEMATICS = [
+    [/\b(?:antilogarithmic|antilog)\s*(?:amp|amplifier)\b/i, 'v13', 'ckt_antilog_amp', 'Op-Amp Antilogarithmic (Exponential) Amplifier'],
+    [/\b(?:logarithmic|log)\s*(?:amp|amplifier)\b/i, 'v13', 'ckt_log_amp', 'Op-Amp Logarithmic Amplifier (Diode & BJT Transdiode)'],
     [/\b(?:otdr|ofc system|fiber link|optical time domain|fusion splice)\b/i, 'v13', 'ckt_ofc_otdr', 'OFC System Block Diagram & OTDR Backscatter Trace'],
     [/\bl293d\b|\bh[- ]?bridge\s*(?:motor|driver|dc)?\b/i, 'v13', 'ckt_l293d_hbridge', 'L293D H-Bridge Bidirectional DC Motor Driver & Truth Table'],
     [/\bschmitt\s*trigger\b/i, 'v13', 'ckt_schmitt_hyst', 'Op-Amp Schmitt Trigger & Hysteresis Transfer Curve'],
@@ -2316,15 +2557,43 @@
     }
 
     if (!res.totalHits && !STATE.aiText) {
-      const loadingNote = STATE.loadingAllBranches
-        ? '<p class="ts-muted">Searching more topics right now…</p>'
-        : '';
+      const slug = slugifyTopic(res.query);
+      if (STATE.loadingAllBranches) {
+        box.innerHTML = '<div class="ts-card ts-empty ts-autolearn-card">' +
+          '<div class="ts-autolearn-spin" aria-hidden="true"></div>' +
+          '<h3>Searching local library for “' + esc(res.query) + '”…</h3>' +
+          '<p class="ts-muted">Checking all engineering branches before fetching from the internet.</p>' +
+        '</div>';
+        return;
+      }
+      if (!STATE.autoLearnLoading && slug && !STATE.autoLearnTried[slug] && res.query.length >= 2) {
+        STATE.autoLearnTried[slug] = 1;
+        STATE.autoLearnLoading = true;
+        STATE.autoLearnError = '';
+        STATE.autoLearnStatus = 'Checking shared library & fetching from the internet…';
+        setTimeout(function () {
+          if (STATE.query === res.query && typeof W.topicStudioAutoLearn === 'function') {
+            W.topicStudioAutoLearn(res.query, targetId);
+          }
+        }, 0);
+      }
+      if (STATE.autoLearnLoading) {
+        box.innerHTML = '<div class="ts-card ts-empty ts-autolearn-card">' +
+          '<div class="ts-autolearn-spin" aria-hidden="true"></div>' +
+          '<h3>Auto-fetching “' + esc(res.query) + '” from the internet…</h3>' +
+          '<p class="ts-muted">' + esc(STATE.autoLearnStatus || 'Downloading explanation & schematic and saving permanently to your local library…') + '</p>' +
+          '<div class="ts-actions" style="justify-content:center">' +
+            '<button type="button" class="btn btn-sm" data-on-click="topicStudioCancelAutoLearn(\'' + esc(targetId) + '\')">Cancel</button>' +
+          '</div>' +
+        '</div>';
+        return;
+      }
       box.innerHTML = '<div class="ts-card ts-empty">' +
-        '<h3>No exact local match found for “' + esc(res.query) + '”</h3>' +
-        loadingNote +
-        '<p class="ts-p">Try a broader keyword or expand right now with Live AI.</p>' +
+        '<h3>Could not load “' + esc(res.query) + '” locally yet</h3>' +
+        '<p class="ts-p">' + esc(STATE.autoLearnError || 'Web sources are temporarily unreachable. Retry auto-fetch or ask Live AI below.') + '</p>' +
         '<div class="ts-actions" style="justify-content:center">' +
-          '<button type="button" class="btn btn-primary" data-on-click="topicStudioAskAi(\'' + esc(targetId) + '\')">🤖 Explain with Live AI</button>' +
+          '<button type="button" class="btn btn-primary" data-on-click="topicStudioAutoLearn(\'' + safeAttrArg(res.query) + '\',\'' + esc(targetId) + '\')">🌐 Retry Fetch &amp; Save</button>' +
+          '<button type="button" class="btn" data-on-click="topicStudioAskAi(\'' + esc(targetId) + '\')">🤖 Explain with Live AI</button>' +
           '<button type="button" class="btn" data-on-click="topicStudioClear(\'' + esc(targetId) + '\')">Clear Search</button>' +
         '</div>' +
       '</div>';
@@ -2377,11 +2646,26 @@
     if (has3dModels) scopeChips.push('🧊 Interactive 3D');
     if (qas.length) scopeChips.push('❓ ' + qas.length + ' Q&A' + (qas.length === 1 ? '' : 's'));
 
-    const scopeHtml = scopeChips.length
+    if (primary && primary.sec && primary.sec.isLearned) {
+      scopeChips.push(primary.sec.persisted === 'global' ? '🌐 Shared Globally' : '🌐 Saved Locally');
+    }
+    const scopeHtml = (scopeChips.length
       ? '<div class="ts-scope-chips">' + scopeChips.map(function (c, idx) {
-          return '<span class="ts-badge' + (idx === 0 ? ' ts-badge-br' : '') + '">' + esc(c) + '</span>';
+          const cls = c.indexOf('Saved Locally') !== -1 || c.indexOf('Shared Globally') !== -1 ? ' ts-badge-learned' : (idx === 0 ? ' ts-badge-br' : '');
+          return '<span class="ts-badge' + cls + '">' + esc(c) + '</span>';
         }).join('') + '</div>'
-      : '';
+      : '') +
+      (primary && primary.sec && primary.sec.isLearned
+        ? '<div class="ts-learned-meta">' +
+            '<span>' + (primary.sec.persisted === 'global'
+              ? 'Downloaded from the internet &amp; cached permanently on this device and shared store.'
+              : 'Downloaded from the internet &amp; saved permanently in this browser for instant offline access.') + '</span>' +
+            (primary.sec.sourceUrl
+              ? '<a href="' + esc(primary.sec.sourceUrl) + '" target="_blank" rel="noopener noreferrer">Source</a>'
+              : '') +
+            '<button type="button" class="ts-learned-del" data-on-click="topicStudioRemoveLearned(\'' + safeAttrArg(primary.sec.learnedSlug) + '\',\'' + esc(targetId) + '\')">Remove saved copy</button>' +
+          '</div>'
+        : '');
 
     const TOPIC_WHY_GUIDES = [
       [/principle of radar|range equation/i, 'Radar measures target distance by timing radio echoes at the speed of light (R = c·t/2), while the range equation reveals why doubling range requires 16× more transmit power (R_max ∝ P_t^¼).'],
@@ -2691,6 +2975,9 @@
     STATE.aiText = '';
     STATE.aiSource = '';
     STATE.aiLoading = false;
+    STATE.autoLearnLoading = false;
+    STATE.autoLearnStatus = '';
+    STATE.autoLearnError = '';
     STATE.results = searchAll(q);
     recordSearch(STATE.results);
     renderStudioBody(tid);
@@ -2779,16 +3066,124 @@
 
   W.topicStudioClear = function (targetId) {
     flushDwell();
+    if (_autoLearnAbort) { try { _autoLearnAbort.abort(); } catch (_) {} _autoLearnAbort = null; }
     STATE.query = '';
     STATE.results = null;
     STATE.aiText = '';
     STATE.aiSource = '';
     STATE.aiLoading = false;
+    STATE.autoLearnLoading = false;
+    STATE.autoLearnStatus = '';
+    STATE.autoLearnError = '';
     ['tsHomeInput', 'tsModalInput'].forEach(function (id) {
       const inp = document.getElementById(id);
       if (inp) inp.value = '';
     });
     renderStudioBody(targetId || 'tsInlineResults');
+  };
+
+  let _autoLearnAbort = null;
+  W.topicStudioCancelAutoLearn = function (targetId) {
+    if (_autoLearnAbort) { try { _autoLearnAbort.abort(); } catch (_) {} _autoLearnAbort = null; }
+    STATE.autoLearnLoading = false;
+    STATE.autoLearnStatus = '';
+    STATE.autoLearnError = 'Auto-fetch cancelled. Click Retry Fetch & Save to try again.';
+    renderStudioBody(targetId || 'tsInlineResults');
+  };
+
+  W.topicStudioRemoveLearned = function (slug, targetId) {
+    const clean = slugifyTopic(slug);
+    if (!clean) return;
+    removeLearnedEntry(clean);
+    delete STATE.autoLearnTried[clean];
+    if (STATE.query) {
+      STATE.results = searchAll(STATE.query);
+    }
+    if (W.showToast) W.showToast('Removed saved circuit from local library');
+    renderStudioBody(targetId || 'tsInlineResults');
+  };
+
+  W.topicStudioAutoLearn = async function (query, targetId) {
+    const q = String(query || STATE.query || '').replace(/\0/g, '').trim().slice(0, 120);
+    const tid = targetId || 'tsInlineResults';
+    if (!q || q.length < 2) return false;
+    const slug = slugifyTopic(q);
+    if (_autoLearnAbort) { try { _autoLearnAbort.abort(); } catch (_) {} }
+    const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+    _autoLearnAbort = ctrl;
+    STATE.autoLearnTried[slug] = 1;
+    STATE.autoLearnLoading = true;
+    STATE.autoLearnError = '';
+    STATE.autoLearnStatus = 'Checking shared library for “' + q + '”…';
+    if (STATE.query === q) renderStudioBody(tid);
+
+    try {
+      // 1) Fast check for already-cached entry shared across students
+      let foundData = null;
+      try {
+        const gResp = await fetch('/api/learn?q=' + encodeURIComponent(q), {
+          method: 'GET',
+          signal: ctrl ? ctrl.signal : undefined
+        });
+        if (gResp && gResp.ok) {
+          const gj = await gResp.json();
+          if (gj && gj.found && gj.entry) foundData = gj;
+        }
+      } catch (e) {
+        if (e && e.name === 'AbortError') return false;
+      }
+
+      // 2) Miss -> fetch from internet, sanitize, save permanently on server (if Redis configured) & return
+      if (!foundData) {
+        STATE.autoLearnStatus = 'Fetching textbook explanation & schematic from the internet…';
+        if (STATE.query === q) renderStudioBody(tid);
+        const pResp = await fetch('/api/learn', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query: q }),
+          signal: ctrl ? ctrl.signal : undefined
+        });
+        if (pResp && pResp.ok) {
+          const pj = await pResp.json();
+          if (pj && pj.ok && pj.entry) foundData = pj;
+        } else {
+          let errMsg = 'Web lookup returned HTTP ' + (pResp ? pResp.status : 'error') + '.';
+          try {
+            const ej = pResp ? await pResp.json() : null;
+            if (ej && ej.error) errMsg = String(ej.error);
+          } catch (_) {}
+          throw new Error(errMsg);
+        }
+      }
+
+      if (!foundData || !foundData.entry) throw new Error('Incomplete circuit data received.');
+      const saved = saveLearnedEntry(foundData.entry, foundData.persisted);
+      if (!saved) throw new Error('Received entry failed validation.');
+
+      STATE.autoLearnLoading = false;
+      STATE.autoLearnStatus = '';
+      STATE.autoLearnError = '';
+      if (W.showToast) {
+        W.showToast(foundData.persisted === 'global'
+          ? 'Saved locally & shared for all future students!'
+          : 'Saved permanently to this browser for offline use!');
+      }
+      if (STATE.query === q) {
+        STATE.results = searchAll(q);
+        STATE.activeTopicIdx = 0;
+        renderStudioBody(tid);
+      }
+      return true;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return false;
+      STATE.autoLearnLoading = false;
+      STATE.autoLearnStatus = '';
+      STATE.autoLearnError = (err && err.message) ? String(err.message) : 'Could not reach the internet right now.';
+      if (STATE.query === q) renderStudioBody(tid);
+      return false;
+    } finally {
+      if (_autoLearnAbort === ctrl) _autoLearnAbort = null;
+    }
   };
 
   W.topicStudioToggleBook = function (show) {
@@ -3026,6 +3421,13 @@
   W.__topicStudioIntel = getIntel;
   W.__topicStudioFeedback = getFeedback;
   W.__topicStudioSanitizeSvg = sanitizeSvg;
+  W.__topicStudioSanitizeLearnedSvg = sanitizeLearnedSvg;
+  W.__topicStudioLearned = function () { return LEARNED_TOPICS.slice(); };
+  W.__topicStudioSaveLearned = saveLearnedEntry;
+  W.__topicStudioRemoveLearned = removeLearnedEntry;
+
+  // Hydrate previously auto-learned circuits from localStorage on startup
+  loadLearnedTopics();
 
   // Hook Home renderer cleanly
   const origRenderHome = W.v14RenderHome;
