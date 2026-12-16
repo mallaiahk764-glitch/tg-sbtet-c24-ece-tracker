@@ -399,6 +399,7 @@
     m3d_lc_oscillator: ['colpitts', 'hartley', 'lc oscillator', 'tank circuit', 'rf oscillator', 'split capacitor', 'tapped inductor', 'clapp', 'armstrong'],
     m3d_rc_oscillator: ['rc phase-shift', 'rc phase shift', 'phase-shift oscillator', 'phase shift oscillator', 'rc oscillator', 'wien bridge', 'wien oscillator', 'barkhausen', 'audio sine'],
     m3d_opamp_amp: ['op-amp', 'opamp', 'inverting amplifier', 'non-inverting', 'instrumentation amplifier', 'schmitt trigger', 'comparator', 'negative feedback', 'feedback amplifier', 'feedback topologies', 'summing amplifier', 'differential amplifier', 'voltage follower', 'integrator', 'differentiator', 'logarithmic amplifier', 'log amplifier', 'log amp', 'antilogarithmic amplifier', 'antilog amplifier', 'antilog amp', 'exponential amplifier', 'transdiode'],
+    m3d_sigma_delta_adc: ['sigma-delta', 'sigma delta', 'delta-sigma', 'delta sigma', 'oversampling adc', 'noise shaping', 'decimation filter', 'pdm bitstream', 'sinc3'],
     m3d_rlc_series: ['series rlc', 'rlc circuit', 'rlc series', 'impedance triangle', 'thevenin', 'norton', 'kvl', 'kcl', 'star delta', 'star-delta', 'superposition', 'maximum power transfer'],
     m3d_voltage_reg: ['7805', 'ic 7805', '7812', 'lm317', 'voltage regulator', 'linear regulator', 'power supply', 'regulated dc', 'dropout voltage'],
     m3d_pcb_stackup: ['pcb stack-up', 'pcb stackup', 'pcb', 'fr-4', '4-layer', 'via construction', 'plated through', 'microstrip', 'stripline', 'gerber'],
@@ -2839,7 +2840,7 @@
     const previewHtml = activeModel && W.EDU_3D_ENGINE && typeof W.EDU_3D_ENGINE.buildPreviewCardHtml === 'function'
       ? '<div id="' + esc(stageId) + '" class="ts-3d-host">' + W.EDU_3D_ENGINE.buildPreviewCardHtml(stageId, activeModel) + '</div>'
       : '';
-    const FULL_CIRCUIT_3D = new Set(['m3d_rc_filter', 'm3d_lc_oscillator', 'm3d_rc_oscillator', 'm3d_opamp_amp', 'm3d_rlc_series', 'm3d_voltage_reg', 'm3d_pcb_stackup', 'm3d_bridge_rect', 'm3d_arduino', 'm3d_8051', 'm3d_8085']);
+    const FULL_CIRCUIT_3D = new Set(['m3d_rc_filter', 'm3d_lc_oscillator', 'm3d_rc_oscillator', 'm3d_opamp_amp', 'm3d_sigma_delta_adc', 'm3d_rlc_series', 'm3d_voltage_reg', 'm3d_pcb_stackup', 'm3d_bridge_rect', 'm3d_arduino', 'm3d_8051', 'm3d_8085']);
     const scope3dNote = activeModel
       ? (primary && primary.sec && primary.sec.isLearned
           ? '<div class="ts-3d-scope-note"><strong>🔍 Related 3D Building Block:</strong> Showing the interactive <b>' + esc(activeModel.name) + '</b> model for conceptual reference. The exact block/circuit flow for this auto-fetched topic is shown in Step 3 above.</div>'
