@@ -25,7 +25,8 @@
 index.html                          # Slim app shell, metadata, icons, manifest
 404.html                            # Branded custom 404 fallback page
 manifest.webmanifest                # Installable PWA manifest
-favicon.ico / icon-192.png / icon-512.png
+favicon.ico / favicon.svg / icon-192.png / icon-512.png
+robots.txt / sitemap.xml            # Search crawler directives & sitemap
 og-image.png                        # 1200x630 Open Graph preview banner
 sw.js                               # Offline Service Worker (topic-studio-*)
 vercel.json                         # Headers, CSP, rewrites, build settings
@@ -34,7 +35,7 @@ assets/
   modules/
     00-events.js                    # CSP-safe delegated data-on-* dispatcher
     01-core.js                      # Core app state & navigation helpers
-    02-v13-circuits-3d.js           # 30 interactive 3D models & 2D circuits
+    02-v13-circuits-3d.js           # 36 interactive 3D models & 2D circuits
     03-v13-v14-ui.js                # Search engine & UI renderers
     04-v16-v21-engines.js           # Simulations & lazy branch loader
     05-topic-studio.js              # Hardened search-first UI + smooth AI reveal
