@@ -245,6 +245,12 @@
   const MODEL_ALIASES = {
     m3d_resistor: ['resistor', 'resistance', 'color code', 'colour code', 'carbon film', 'ohm', 'ohms law', 'axial'],
     m3d_rc_filter: ['rc low-pass', 'rc low pass', 'rc low-pass filter', 'rc high-pass', 'rc high pass', 'rc filter', 'low-pass filter', 'low pass filter', 'high-pass filter', 'high pass filter', 'rc transient', 'time constant', 'cutoff frequency'],
+    m3d_lc_oscillator: ['colpitts', 'hartley', 'lc oscillator', 'tank circuit', 'rf oscillator', 'split capacitor', 'tapped inductor', 'clapp', 'armstrong'],
+    m3d_rc_oscillator: ['rc phase-shift', 'rc phase shift', 'phase-shift oscillator', 'phase shift oscillator', 'rc oscillator', 'wien bridge', 'wien oscillator', 'barkhausen', 'audio sine'],
+    m3d_opamp_amp: ['op-amp', 'opamp', 'inverting amplifier', 'non-inverting', 'instrumentation amplifier', 'schmitt trigger', 'comparator', 'negative feedback', 'feedback amplifier', 'feedback topologies', 'summing amplifier', 'differential amplifier', 'voltage follower', 'integrator', 'differentiator'],
+    m3d_rlc_series: ['series rlc', 'rlc circuit', 'rlc series', 'impedance triangle', 'thevenin', 'norton', 'kvl', 'kcl', 'star delta', 'star-delta', 'superposition', 'maximum power transfer'],
+    m3d_voltage_reg: ['7805', 'ic 7805', '7812', 'lm317', 'voltage regulator', 'linear regulator', 'power supply', 'regulated dc', 'dropout voltage'],
+    m3d_pcb_stackup: ['pcb stack-up', 'pcb stackup', 'pcb', 'fr-4', '4-layer', 'via construction', 'plated through', 'microstrip', 'stripline', 'gerber'],
     m3d_capacitor: ['capacitor', 'capacitance', 'dielectric', 'parallel plate', 'rc low-pass', 'rc filter', 'low-pass', 'low pass', 'esr', 'farad'],
     m3d_inductor: ['inductor', 'inductance', 'solenoid', 'coil', 'ferrite', 'choke', 'henry', 'flux', 'lenz', 'magnetic flux', 'electromagnet', 'self inductance', 'back emf', 'boost inductor'],
     m3d_transformer: ['transformer', 'step down', 'step up', 'turns ratio', 'mutual inductance', 'eddy current', 'hysteresis', 'laminated core', 'faraday', 'rectifier', 'core flux', 'isolation transformer', 'autotransformer', 'center tap', 'flyback transformer'],
@@ -252,34 +258,34 @@
     m3d_relay: ['relay', 'spdt', 'electromagnetic relay', 'armature', 'flyback diode', 'contactor'],
     m3d_si_lattice: ['silicon', 'crystal lattice', 'intrinsic', 'extrinsic', 'doping', 'pentavalent', 'trivalent', 'semiconductor', 'covalent bond', 'n-type', 'p-type', 'hole drift', 'electron drift', 'donor', 'acceptor', 'boron', 'phosphorus', 'arsenic', 'drift velocity', 'recombination'],
     m3d_pn_junction: ['pn junction', 'diode', 'depletion', 'rectifier', 'half wave', 'full wave', 'bridge rectifier', 'zener', 'forward bias', 'reverse bias', 'barrier potential', 'clipper', 'clamper', 'schottky', 'varactor', 'tunnel diode', 'pin diode', 'photodiode', 'led', 'avalanche', 'breakdown', 'reverse breakdown', 'zener breakdown', 'zero bias', 'knee voltage', 'shockley'],
-    m3d_bjt_npn: ['bjt', 'npn', 'pnp', 'bipolar junction', 'common emitter', 'common base', 'common collector', 'emitter follower', 'darlington', 'ce amplifier', 'q-point', 'biasing', 'base current', 'collector current', 'thermal runaway', 'early effect', 'active region', 'reverse active', 'reverse-active', 'cutoff', 'cut-off', 'saturation region', 'switch mode'],
+    m3d_bjt_npn: ['bjt', 'npn', 'pnp', 'bipolar junction', 'common emitter', 'common base', 'common collector', 'emitter follower', 'darlington', 'ce amplifier', 'push-pull', 'push pull', 'class b', 'class ab', 'power amplifier', 'q-point', 'biasing', 'base current', 'collector current', 'thermal runaway', 'early effect', 'active region', 'reverse active', 'reverse-active', 'cutoff', 'cut-off', 'saturation region', 'switch mode'],
     m3d_jfet: ['jfet', 'pinch off', 'pinch-off', 'field effect transistor', 'drain characteristics', 'transconductance', 'n-channel', 'p-channel', 'ohmic region', 'idss', 'depletion wedge'],
     m3d_mosfet: ['mosfet', 'nmos', 'pmos', 'igbt', 'vmos', 'dmos', 'power mosfet', 'mos transistor', 'enhancement', 'depletion mosfet', 'insulated gate', 'gate oxide', 'threshold voltage', 'channel inversion', 'triode', 'triode region', 'linear region', 'pinch off', 'pinch-off', 'inversion layer', 'finfet', 'body effect', 'buck', 'boost', 'buck-boost', 'chopper', 'vlsi', 'wafer', 'photolithography'],
     m3d_heatsink: ['heatsink', 'heat sink', 'to-220', 'power transistor', 'thermal resistance', 'power dissipation', 'cooling fin'],
     m3d_kmap_cube: ['k-map', 'kmap', 'karnaugh', 'boolean', 'gray code', 'logic simplification', 'minterm', 'maxterm', 'hypercube', 'digital logic'],
-    m3d_em_wave: ['em wave', 'electromagnetic wave', 'maxwell', 'poynting', 'polarization', 'transverse wave', 'propagation'],
+    m3d_em_wave: ['em wave', 'electromagnetic wave', 'maxwell', 'poynting', 'polarization', 'transverse wave', 'propagation', 'am modulator', 'am amplitude', 'envelope waveform', 'am detector', 'amplitude modulation', 'fm discriminator', 'superhet', 'superheterodyne', 'mixer', 'digital modulation', 'ask', 'fsk', 'bpsk', 'qpsk'],
     m3d_crt_tube: ['crt', 'cro', 'cathode ray', 'oscilloscope', 'electron gun', 'deflection plate', 'phosphor screen'],
-    m3d_8085: ['8085', 'microprocessor', 'opcode', 'accumulator', 'alu', 'address bus', 'data bus', 'flag register'],
+    m3d_8085: ['8085', '8255', '8255a', 'ppi', 'microprocessor', 'opcode', 'accumulator', 'alu', 'address bus', 'data bus', 'flag register'],
     m3d_8051: ['8051', 'microcontroller', 'sfr', 'port 0', 'timer 0', 'uart', 'keil', 'embedded'],
     m3d_coax: ['coax', 'coaxial', 'transmission line', 'characteristic impedance', 'vswr', 'smith chart', 'reflection coefficient'],
-    m3d_dipole: ['dipole', 'antenna', 'half wave dipole', 'radiation pattern', 'gain', 'directivity', 'friis', 'yagi'],
+    m3d_dipole: ['dipole', 'antenna', 'half wave dipole', 'radiation pattern', 'gain', 'directivity', 'friis', 'yagi', 'cellular', 'frequency reuse', 'hexagonal cluster'],
     m3d_waveguide: ['waveguide', 'te10', 'microwave', 'cutoff frequency', 'hollow guide', 's-parameter', 'cavity'],
     m3d_cmos_inv: ['cmos', 'inverter', 'p-well', 'n-well', 'twin-tub', 'twin tub', 'latch-up', 'latchup', 'vlsi fabrication', 'cmos fabrication', 'stick diagram', 'static power', 'pmos pull-up', 'nmos pull-down', 'noise margin', 'cmos gate', 'cmos nand', 'cmos nor', 'transmission gate'],
     m3d_satellite: ['satellite', 'geo', 'meo', 'leo', 'orbit', 'transponder', 'uplink', 'downlink', 'footprint', 'link budget'],
-    m3d_fiber: ['optical fiber', 'optical fibre', 'fiber optic', 'total internal reflection', 'numerical aperture', 'snell', 'single mode', 'multimode', 'dispersion', 'dwm', 'dwdm'],
+    m3d_fiber: ['optical fiber', 'optical fibre', 'fiber optic', 'total internal reflection', 'numerical aperture', 'snell', 'single mode', 'multimode', 'dispersion', 'dwm', 'dwdm', 'tcp/ip', 'osi', 'encapsulation'],
     m3d_fpga: ['fpga', 'clb', 'lookup table', 'lut', 'verilog', 'hdl', 'cpld', 'asic', 'synthesis'],
-    m3d_scr: ['scr', 'thyristor', 'triac', 'diac', 'gto', 'lascr', 'scs', 'sus', 'sbs', 'silicon controlled rectifier', 'snubber', 'power electronics', 'latching current', 'holding current', 'firing angle', 'controlled rectifier', 'forward blocking', 'reverse blocking', 'forward conduction', 'forward breakover', 'breakover', 'phase control', 'half controlled', 'full controlled', 'regenerative', 'latching'],
-    m3d_laplace: ['laplace', 'pole zero', 'pole-zero', 'transfer function', 's-plane', 'bibo stability', 'heaviside'],
+    m3d_scr: ['scr', 'thyristor', 'triac', 'diac', 'ujt', 'unijunction', 'relaxation oscillator', 'gto', 'lascr', 'scs', 'sus', 'sbs', 'silicon controlled rectifier', 'snubber', 'power electronics', 'latching current', 'holding current', 'firing angle', 'controlled rectifier', 'forward blocking', 'reverse blocking', 'forward conduction', 'forward breakover', 'breakover', 'phase control', 'half controlled', 'full controlled', 'regenerative', 'latching'],
+    m3d_laplace: ['laplace', 'pole zero', 'pole-zero', 'transfer function', 's-plane', 'bibo stability', 'heaviside', 'control loop', 'control system', 'pid', 'bode', 'nyquist', 'convolution', 'lti system'],
     m3d_arduino: ['arduino', 'uno', 'atmega328', 'iot', 'esp32', 'pwm', 'gpio', 'adc'],
     m3d_neural: ['neural network', 'mlp', 'perceptron', 'deep learning', 'backpropagation', 'activation function', 'softmax', 'self-attention', 'transformer architecture', 'ai model'],
-    m3d_vectors: ['vector', 'cross product', 'right hand rule', 'dot product', 'curl', 'gradient', 'divergence'],
-    m3d_shm: ['shm', 'simple harmonic', 'spring mass', 'oscillation', 'pendulum', 'angular frequency', 'damping', 'resonance mechanical'],
-    m3d_radar_dish: ['radar dish', 'parabolic dish', 'radar antenna', 'mti radar', 'cw radar', 'doppler radar', 'pulsed radar', 'ppi display', 'duplexer', 'azimuth scan', 'radar range'],
+    m3d_vectors: ['vector', 'cross product', 'right hand rule', 'dot product', 'curl', 'gradient', 'divergence', 'conic', 'ellipse', 'parabola', 'hyperbola', 'eccentricity'],
+    m3d_shm: ['shm', 'simple harmonic', 'spring mass', 'oscillation', 'pendulum', 'angular frequency', 'damping', 'resonance mechanical', 'trigonometric', 'unit circle', 'derivative', 'definite integral', 'calculus'],
+    m3d_radar_dish: ['radar', 'radar block', 'radar dish', 'parabolic dish', 'radar antenna', 'mti radar', 'cw radar', 'doppler radar', 'pulsed radar', 'ppi display', 'duplexer', 'azimuth scan', 'radar range'],
     m3d_motor: ['induction motor', 'dc motor', 'ac motor', 'squirrel cage', 'slip', 'stator', 'armature', 'rotating magnetic field', '3-phase motor', 'blc', 'bldc', 'stepper motor'],
     m3d_solar_cell: ['solar cell', 'photovoltaic', 'pv panel', 'mppt', 'photodiode', 'open circuit voltage', 'irradiance', 'am1.5'],
-    m3d_ic_dip8: ['ic 555', '555 timer', 'ic 741', '741 op-amp', 'dip-8', 'dip8', 'astable multivibrator', 'monostable', 'leadframe', 'bond wire'],
+    m3d_ic_dip8: ['ic 555', '555 timer', '555 astable', 'ic 741', '741 op-amp', 'dip-8', 'dip8', 'astable multivibrator', 'monostable', 'pll', 'phase-locked loop', 'ic 565', 'leadframe', 'bond wire'],
     m3d_bridge_rect: ['bridge rectifier', 'full wave bridge', 'full-wave bridge', 'filter capacitor', 'ripple factor', 'piv', 'rectifier filter', 'd1 d2 d3 d4'],
-    m3d_logic_gate: ['d flip flop', 'd-flip-flop', 'd flip-flop', 'jk flip flop', 'flip flop', 'flip-flop', 'master slave', 'latch', 'edge triggered', 'sequential memory', 'shift register', 'setup time', 'hold time']
+    m3d_logic_gate: ['d flip flop', 'd-flip-flop', 'd flip-flop', 'jk flip flop', 'flip flop', 'flip-flop', 'master slave', 'latch', 'edge triggered', 'sequential memory', 'shift register', 'setup time', 'hold time', 'full adder', 'half adder', 'nand gate', 'nand universal', 'nand', 'mux', 'multiplexer', 'ripple counter', 'up-counter', 'mod-16', 'ring counter', 'logic gate']
   };
 
   /* ---------------- Stop words & tokenizer ---------------- */
@@ -2500,7 +2506,7 @@
     const previewHtml = activeModel && W.EDU_3D_ENGINE && typeof W.EDU_3D_ENGINE.buildPreviewCardHtml === 'function'
       ? '<div id="' + esc(stageId) + '" class="ts-3d-host">' + W.EDU_3D_ENGINE.buildPreviewCardHtml(stageId, activeModel) + '</div>'
       : '';
-    const FULL_CIRCUIT_3D = new Set(['m3d_rc_filter', 'm3d_bridge_rect', 'm3d_arduino', 'm3d_8051', 'm3d_8085']);
+    const FULL_CIRCUIT_3D = new Set(['m3d_rc_filter', 'm3d_lc_oscillator', 'm3d_rc_oscillator', 'm3d_opamp_amp', 'm3d_rlc_series', 'm3d_voltage_reg', 'm3d_pcb_stackup', 'm3d_bridge_rect', 'm3d_arduino', 'm3d_8051', 'm3d_8085']);
     const scope3dNote = activeModel
       ? (FULL_CIRCUIT_3D.has(activeModel.model_id)
           ? '<div class="ts-3d-scope-note full"><strong>✅ Full 3D Circuit Assembly:</strong> Showing the complete interactive <b>' + esc(activeModel.name) + '</b> layout — tap pins below to inspect every stage.</div>'

@@ -599,8 +599,8 @@ test('Topic Studio Pro features: fuzzy typeahead, vs compare, calculators, live 
     assert.ok(out.includes('v13-case-card'), `Missing case explanation cards for ${mid}`);
     modes.forEach((_, idx) => sandbox.EDU_3D_ENGINE.setMode(cid, idx));
   }
-  assert.equal(Object.keys(modeMap).length, 37);
-  assert.equal(totalCases, 98);
+  assert.equal(Object.keys(modeMap).length, 43);
+  assert.equal(totalCases, 116);
   const scrHtml = makeEl('stage_mode_m3d_scr').innerHTML;
   for (const label of ['Reverse Blocking', 'Forward Blocking', 'Forward Conduction', 'Forward Breakover']) {
     assert.ok(scrHtml.includes(label), `Missing SCR mode: ${label}`);
@@ -715,9 +715,9 @@ test('Topic Studio Pro features: fuzzy typeahead, vs compare, calculators, live 
   sandbox.topicStudioSearch('Optical Fiber', 'tsInlineResults');
   assert.equal(/class="ts-res-title">Complete Summary/.test(makeEl('tsInlineResults').innerHTML), false);
 
-  // Full-site audit locks: 84 V13 SVGs (all wired), 37 rich 3D models (incl. full-circuit m3d_rc_filter), per-device legends, clean SVGs, enrichments, favicon.svg & CORS
+  // Full-site audit locks: 84 V13 SVGs (all wired), 43 rich 3D models (incl. full-circuit LC/RC oscillators, Op-Amp, RLC, 7805, PCB, RC filter), per-device legends, clean SVGs, enrichments, favicon.svg & CORS
   const E = sandbox.EDU_3D_ENGINE;
-  assert.equal(E.MODELS.length, 37);
+  assert.equal(E.MODELS.length, 43);
   assert.equal(Object.keys(sandbox.V13_CIRCUITS || {}).length, 84);
   assert.ok(E.MODELS.every((m) => Array.isArray(m.parts) && m.parts.length >= 3), 'Every 3D model must have >= 3 inspectable parts');
   assert.ok(E.MODELS.every((m) => !/tg-sbtet/i.test(m.source_url || '')), '3D source URLs must not leak legacy domain');
@@ -822,4 +822,27 @@ test('Topic Studio Pro features: fuzzy typeahead, vs compare, calculators, live 
   assert.equal(src02.includes('function addSphere('), true, 'createScene must define addSphere');
   assert.equal(src02.includes('return { addBox, addCyl, addLine, addDot, addSphere, flush };'), true, 'createScene must export addSphere');
   assert.ok(capHost);
+
+  // Verify 100% of electronic V13_CIRCUITS & V12_CIRCUITS map to accurate 3D models (including Colpitts/Hartley/Wien/Op-Amp/RLC/7805/PCB)
+  for (const [q, expectedId] of [
+    ['Colpitts Oscillator', 'm3d_lc_oscillator'],
+    ['Hartley Oscillator', 'm3d_lc_oscillator'],
+    ['Wien Bridge Oscillator', 'm3d_rc_oscillator'],
+    ['RC Phase Shift Oscillator', 'm3d_rc_oscillator'],
+    ['Op-Amp Inverting Amplifier', 'm3d_opamp_amp'],
+    ['Series RLC', 'm3d_rlc_series'],
+    ['IC 7805', 'm3d_voltage_reg'],
+    ['PCB Stack-Up', 'm3d_pcb_stackup'],
+    ['AM Amplitude Modulator', 'm3d_em_wave'],
+    ['nand universal', 'm3d_logic_gate'],
+  ]) {
+    const res = sandbox.__topicStudioSearchAll(q);
+    assert.ok(res.models.length > 0, `Expected 3D model for "${q}"`);
+    assert.equal(res.models[0].model.model_id, expectedId, `Expected ${expectedId} for "${q}"`);
+  }
+  sandbox.topicStudioSearch('Colpitts Oscillator', 'tsInlineResults');
+  const colpittsHtml = makeEl('tsInlineResults').innerHTML;
+  assert.equal(colpittsHtml.includes('m3d_lc_oscillator'), true);
+  assert.equal(colpittsHtml.includes('Full 3D Circuit Assembly'), true);
+  assert.equal(colpittsHtml.includes('No physical 3D simulation exists'), false);
 });
