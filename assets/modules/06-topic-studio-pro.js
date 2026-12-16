@@ -125,7 +125,14 @@
       ['Voltage Divider', 'Circuits'],
       ['Resistor Color Code', 'Circuits'],
       ['Simple Harmonic Motion', 'Physics'],
-      ['Vector Cross Product', 'Mathematics']
+      ['Vector Cross Product', 'Mathematics'],
+      ['Wien Bridge Oscillator', 'Analog Circuits'],
+      ['Sallen-Key Active Filter', 'Analog Circuits'],
+      ['Hartley Oscillator', 'Analog Circuits'],
+      ['Colpitts Oscillator', 'Analog Circuits'],
+      ['Buck Converter', 'Power Electronics'],
+      ['Boost Converter', 'Power Electronics'],
+      ['Current Mirror', 'Analog Circuits']
     ].forEach(function (pair) { push(pair[0], 'core', pair[1]); });
 
     const bd = typeof W.__v13BookData === 'function' ? W.__v13BookData() : (W.BOOK_DATA || {});
@@ -136,7 +143,11 @@
         const ch = course[uk];
         if (!ch || !Array.isArray(ch.sections)) return;
         ch.sections.forEach(function (sec) {
-          if (sec && sec.title) push(sec.title, 'topic', '');
+          if (!sec || !sec.title) return;
+          const isStub = /See the prescribed chapter|Work through the solved example printed|Unit \d+\.\d+ in the syllabus maps directly/i.test(
+            String(sec.body || '') + ' ' + String(sec.formula || '') + ' ' + String(sec.example || '')
+          );
+          if (!isStub) push(sec.title, 'topic', '');
         });
       });
     });
@@ -177,9 +188,16 @@
     const q = String(rawQuery || '').toLowerCase().trim();
     if (q.length < 2) return [];
     const bdNow = typeof W.__v13BookData === 'function' ? W.__v13BookData() : (W.BOOK_DATA || {});
+    const SUGGEST_STOP = new Set([
+      'a','an','the','and','or','of','to','in','on','for','with','by','as','vs','is','are',
+      'key','need','terms','type','types','basic','intro','introduction','overview','study',
+      'unit','part','step','new','use','uses','low','high','max','min','compare',
+      'characteristics','working','principle','circuit','diagram','ratings','mode','modes'
+    ]);
     const nowCount = Object.keys(bdNow || {}).length;
     const idx = (!INDEX || nowCount !== INDEX_COURSE_COUNT) ? buildIndex() : INDEX;
     const qTokens = q.replace(/['’]/g, '').split(/[^a-z0-9]+/).filter(Boolean);
+    const sigTokens = qTokens.filter(function (t) { return !SUGGEST_STOP.has(t); });
     const qJoined = qTokens.join('');
     const maxN = limit || 6;
     const scored = [];
@@ -195,23 +213,26 @@
       else if (qJoined.length >= 5 && it.joined.includes(qJoined)) s = 92;
       else if (qTokens.length) {
         let hit = 0;
+        let sigHit = 0;
         let fuzzy = 0;
         for (let qt = 0; qt < qTokens.length; qt++) {
           const tok = qTokens[qt];
+          const isSig = !SUGGEST_STOP.has(tok);
           const tokHit = tok.length <= 3
             ? it.tokens.some(function (wt) { return wt === tok || wt.startsWith(tok); })
             : it.k.includes(tok);
-          if (tokHit) hit++;
+          if (tokHit) { hit++; if (isSig) sigHit++; }
           else if (tok.length >= 2) {
             const maxD = tok.length >= 7 ? 2 : 1;
             if (it.tokens.some(function (wt) { return wt.length >= 2 && editDistance(tok, wt, maxD) <= maxD; })) {
               fuzzy++;
+              if (isSig) sigHit += 0.7;
             }
           }
         }
         if (hit === qTokens.length) s = 85;
         else if (hit + fuzzy === qTokens.length && fuzzy > 0) s = 58 - fuzzy * 8;
-        else if (hit > 0) s = 24 * hit;
+        else if (hit > 0 && (!sigTokens.length || sigHit >= 0.7)) s = 26 * sigHit;
       }
       if (s > 0) {
         if (it.kind === 'core') s += 14;
