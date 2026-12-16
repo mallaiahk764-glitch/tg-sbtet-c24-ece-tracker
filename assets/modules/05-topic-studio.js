@@ -241,7 +241,7 @@
     saveFeedback(fb);
   }
 
-  /* ---------------- Curated keywords for all 30 EDU_3D_ENGINE models ---------------- */
+  /* ---------------- Curated keywords for all 36 EDU_3D_ENGINE models ---------------- */
   const MODEL_ALIASES = {
     m3d_resistor: ['resistor', 'resistance', 'color code', 'colour code', 'carbon film', 'ohm', 'ohms law', 'axial'],
     m3d_capacitor: ['capacitor', 'capacitance', 'dielectric', 'parallel plate', 'rc transient', 'rc filter', 'low-pass', 'low pass', 'high-pass', 'high pass', 'band-pass', 'cutoff frequency', 'esr', 'farad'],
@@ -272,7 +272,13 @@
     m3d_arduino: ['arduino', 'uno', 'atmega328', 'iot', 'esp32', 'pwm', 'gpio', 'adc'],
     m3d_neural: ['neural network', 'mlp', 'perceptron', 'deep learning', 'backpropagation', 'activation function', 'softmax', 'self-attention', 'transformer architecture', 'ai model'],
     m3d_vectors: ['vector', 'cross product', 'right hand rule', 'dot product', 'curl', 'gradient', 'divergence'],
-    m3d_shm: ['shm', 'simple harmonic', 'spring mass', 'oscillation', 'pendulum', 'angular frequency', 'damping', 'resonance mechanical']
+    m3d_shm: ['shm', 'simple harmonic', 'spring mass', 'oscillation', 'pendulum', 'angular frequency', 'damping', 'resonance mechanical'],
+    m3d_radar_dish: ['radar dish', 'parabolic dish', 'radar antenna', 'mti radar', 'cw radar', 'doppler radar', 'pulsed radar', 'ppi display', 'duplexer', 'azimuth scan', 'radar range'],
+    m3d_motor: ['induction motor', 'dc motor', 'ac motor', 'squirrel cage', 'slip', 'stator', 'armature', 'rotating magnetic field', '3-phase motor', 'blc', 'bldc', 'stepper motor'],
+    m3d_solar_cell: ['solar cell', 'photovoltaic', 'pv panel', 'mppt', 'photodiode', 'open circuit voltage', 'irradiance', 'am1.5'],
+    m3d_ic_dip8: ['ic 555', '555 timer', 'ic 741', '741 op-amp', 'dip-8', 'dip8', 'astable multivibrator', 'monostable', 'leadframe', 'bond wire'],
+    m3d_bridge_rect: ['bridge rectifier', 'full wave bridge', 'full-wave bridge', 'filter capacitor', 'ripple factor', 'piv', 'rectifier filter', 'd1 d2 d3 d4'],
+    m3d_logic_gate: ['d flip flop', 'd-flip-flop', 'd flip-flop', 'jk flip flop', 'flip flop', 'flip-flop', 'master slave', 'latch', 'edge triggered', 'sequential memory', 'shift register', 'setup time', 'hold time']
   };
 
   /* ---------------- Stop words & tokenizer ---------------- */
@@ -1531,8 +1537,19 @@
     fbGiven: {}   // { 'query|sid': { rating, tag } }
   };
 
-  /* Strict keyword map to existing crisp vector schematics in V13_CIRCUITS (59) & V11_SVGS (16) */
+  /* Strict keyword map to existing crisp vector schematics in V13_CIRCUITS (72), V12_CIRCUITS (23) & V11_SVGS (16) */
   const LIBRARY_SCHEMATICS = [
+    [/\b(?:otdr|ofc system|fiber link|optical time domain|fusion splice)\b/i, 'v13', 'ckt_ofc_otdr', 'OFC System Block Diagram & OTDR Backscatter Trace'],
+    [/\b(?:cw radar|mti radar|doppler radar|moving target indicator|delay line canceller|fmcw)\b/i, 'v13', 'ckt_cw_mti_radar', 'CW Doppler & MTI Radar Block Diagram'],
+    [/\b(?:pid control|pid controller|proportional integral|tuning ziegler)\b/i, 'v13', 'ckt_pid_controller', 'Closed-Loop PID Controller Block Diagram & Step Response'],
+    [/\b(?:pll|phase[- ]?locked loop|vco|phase detector)\b/i, 'v13', 'ckt_pll_block', 'Phase-Locked Loop (PLL) Block Diagram'],
+    [/\b(?:adc|dac|r[- ]?2r|sar adc|flash adc|successive approximation|quantization)\b/i, 'v13', 'ckt_adc_dac', '4-Bit R-2R Ladder DAC & Successive Approximation (SAR) ADC'],
+    [/\b(?:flip[- ]?flop timing|setup time|hold time|d[- ]?flip[- ]?flop|jk[- ]?flip[- ]?flop|timing diagram)\b/i, 'v13', 'ckt_flipflop_timing', 'D & JK Flip-Flop Logic Timing & Edge-Trigger Diagrams'],
+    [/\b(?:ujt|unijunction|relaxation oscillator|intrinsic standoff)\b/i, 'v13', 'ckt_ujt_relaxation', 'UJT Relaxation Oscillator Schematic & Waveforms'],
+    [/\b(?:induction motor|dc motor|ac motor|squirrel cage|shunt motor|slip speed|torque[- ]?slip)\b/i, 'v13', 'ckt_motor_dc_ac', 'DC Shunt Motor & 3-Phase Induction Motor Torque–Slip Curve'],
+    [/\b(?:8085|8085 architecture|8085 pinout|ale latch|ad0[- ]?ad7|flag register 8085)\b/i, 'v13', 'ckt_8085_arch', '8085 Microprocessor Internal Architecture Block Diagram'],
+    [/\b(?:bode plot|nyquist plot|gain margin|phase margin|stability margin|frequency response plot)\b/i, 'v13', 'ckt_bode_nyquist', 'Bode Magnitude/Phase Plot (GM & PM) & Nyquist Contour'],
+    [/\b(?:pcb stackup|pcb layout|fr-4|gerber|soldermask|microstrip|via drill)\b/i, 'v13', 'ckt_pcb_stackup', '4-Layer PCB Stackup, Traces, Pads & Plated Through-Via'],
     [/\b(?:constant[- ]?k|passive filter)\b/i, 'v13', 'ckt_passive_filters', 'Passive Constant-k Low-Pass, High-Pass & Band-Pass Filters'],
     [/\b(?:rc charging|rc discharging|time constant|rc transient)\b/i, 'v13', 'ckt_rc_charging', 'RC Charging & Discharging Circuit'],
     [/\b(?:step[- ]?down transformer|transformer)\b/i, 'v13', 'ckt_transformer_ideal', 'Single-Phase Two-Winding Step-Down Transformer'],
@@ -1612,21 +1629,25 @@
     const q = String(query || '').trim();
     const t = primaryTopic && primaryTopic.sec && primaryTopic.sec.title ? primaryTopic.sec.title : '';
     const hay = (q + ' ' + t).toLowerCase();
-    for (let i = 0; i < LIBRARY_SCHEMATICS.length; i++) {
-      const rule = LIBRARY_SCHEMATICS[i];
-      if (!rule[0].test(hay)) continue;
-      if (rule[2] === 'ckt_rc_charging' && /\b(low[- ]?pass|high[- ]?pass|band[- ]?pass)\b/i.test(q)) continue;
-      if (rule[2] === 'ckt_thyristor_family' && /\bscr\b/i.test(q) && !/\b(?:thyristor family|diac|triac|sus|sbs|scs|lascr)\b/i.test(q)) continue;
-      const src = rule[1] === 'v11'
-        ? W.V11_SVGS
-        : ((W.V13_CIRCUITS && W.V13_CIRCUITS[rule[2]]) ? W.V13_CIRCUITS : W.V12_CIRCUITS);
-      if (!src || !src[rule[2]]) continue;
-      const entry = src[rule[2]];
-      const raw = typeof entry === 'string' ? entry : (entry.svg || '');
-      if (!raw || !raw.includes('<svg')) continue;
-      return '<figure class="ts-fig"><div class="ts-fig-badge">Vector Schematic</div>' +
-        sanitizeSvg(raw) +
-        '<figcaption>' + esc(rule[3]) + '</figcaption></figure>';
+    const qLow = q.toLowerCase();
+    for (const target of [qLow, hay]) {
+      for (let i = 0; i < LIBRARY_SCHEMATICS.length; i++) {
+        const rule = LIBRARY_SCHEMATICS[i];
+        if (!rule[0].test(target)) continue;
+        if (rule[2] === 'ckt_rc_charging' && /\b(low[- ]?pass|high[- ]?pass|band[- ]?pass)\b/i.test(q)) continue;
+        if (rule[2] === 'ckt_thyristor_family' && /\bscr\b/i.test(q) && !/\b(?:thyristor family|diac|triac|sus|sbs|scs|lascr)\b/i.test(q)) continue;
+        if (rule[2] === 'ckt_ujt_relaxation' && /\bscr\b/i.test(q) && !/\b(?:ujt|unijunction|relaxation|intrinsic standoff)\b/i.test(q)) continue;
+        const src = rule[1] === 'v11'
+          ? W.V11_SVGS
+          : ((W.V13_CIRCUITS && W.V13_CIRCUITS[rule[2]]) ? W.V13_CIRCUITS : W.V12_CIRCUITS);
+        if (!src || !src[rule[2]]) continue;
+        const entry = src[rule[2]];
+        const raw = typeof entry === 'string' ? entry : (entry.svg || '');
+        if (!raw || !raw.includes('<svg')) continue;
+        return '<figure class="ts-fig"><div class="ts-fig-badge">Vector Schematic</div>' +
+          sanitizeSvg(raw) +
+          '<figcaption>' + esc(rule[3]) + '</figcaption></figure>';
+      }
     }
     return '';
   }
@@ -1696,7 +1717,226 @@
         });
       }
     });
-    return out.slice(0, 8);
+    const extraQas = (primary && primary.enrich && Array.isArray(primary.enrich.qa)) ? primary.enrich.qa : [];
+    extraQas.forEach(function (qa) { push(qa.q, qa.a, qa.m || 3, 'Enriched Guide'); });
+    return out.slice(0, 10);
+  }
+
+  /* ---------------- Curated Topic Enrichments (fills missing formula/table/example/QA for core EC/EE/CS sections) ---------------- */
+  const TOPIC_ENRICHMENTS = [
+    {
+      re: /pulsed radar|branch-type duplexer/i,
+      formula: 'R_unamb = c / (2 · PRF)   |   Duty Cycle = τ / T = τ · PRF   |   P_avg = P_t · (τ / T)',
+      table: { headers: ['Parameter', 'Symbol', 'Typical Value', 'Design Trade-Off'], rows: [
+        ['Pulse Width', 'τ', '0.1 – 10 µs', 'Shorter τ improves range resolution ΔR = cτ/2'],
+        ['Pulse Rep. Freq.', 'PRF', '300 Hz – 10 kHz', 'Higher PRF gives more hits; lowers R_unamb'],
+        ['Peak Power', 'P_t', '100 kW – 5 MW', 'Sets max detection range (R_max ∝ P_t^¼)'],
+        ['Duplexer Switch', 'T/R + ATR', '< 1 µs recovery', 'Blocks kW Tx pulse from burning sensitive LNA']
+      ]},
+      example: 'A pulsed radar operates at PRF = 1 kHz with pulse width τ = 2 µs and peak power P_t = 500 kW.\n• Step 1 — Unambiguous Range: R_u = c / (2·PRF) = (3×10^8) / (2×1000) = **150 km**.\n• Step 2 — Range Resolution: ΔR = c·τ / 2 = (3×10^8 × 2×10^-6) / 2 = **300 m**.\n• Step 3 — Duty Cycle & Average Power: D = τ·PRF = 2×10^-6 × 1000 = **0.002 (0.2%)**; P_avg = 500 kW × 0.002 = **1 kW**.',
+      qa: [{ q: 'Why does a pulsed radar need a duplexer (T/R & ATR switch)?', a: 'To share one high-gain dish safely between a megawatt transmitter and a microvolt receiver by shorting the Rx branch during the transmit pulse.', m: 3 }]
+    },
+    {
+      re: /radar display|a-scope|ppi/i,
+      formula: 'Range R = (c · t) / 2   (≈ 150 km per 1 ms round-trip echo delay)',
+      table: { headers: ['Display Type', 'Axes Plotted', 'Primary Use', 'Limitation'], rows: [
+        ['A-Scope', 'Echo Amplitude vs Range', 'Precision range & SNR inspection', 'Single fixed beam angle only'],
+        ['PPI (Plan Position)', 'Polar (Range r, Azimuth θ)', 'ATC, marine & weather 360° mapping', 'No direct elevation angle'],
+        ['B-Scope', 'Azimuth vs Range (rect.)', 'Fire-control & sector scanning', 'Distorts short-range geometry'],
+        ['C-Scope', 'Azimuth vs Elevation', 'Airborne target lock boresight', 'Does not show target range']
+      ]},
+      example: 'An ATC radar receives an echo **0.4 ms** after transmitting a pulse at azimuth **120°**.\n• Step 1 — Range: R = (3×10^8 × 0.4×10^-3) / 2 = **60 km**.\n• Step 2 — Plot on PPI: Radial ring at **60 km**, bearing ray at **120° SE**.',
+      qa: [{ q: 'What is the fundamental difference between A-Scope and PPI radar displays?', a: 'A-Scope plots echo strength vs time/range on a linear trace; PPI plots a sweeping 360° top-down polar map of range and azimuth bearing.', m: 3 }]
+    },
+    {
+      re: /ofc system|otdr/i,
+      formula: 'Loss (dB) = α · L   |   Distance to Fault z = (c · t) / (2 · n_core)',
+      table: { headers: ['Wavelength Window', 'Attenuation (dB/km)', 'Chromatic Disp.', 'Typical Application'], rows: [
+        ['850 nm (1st)', '2.5 – 3.5 dB/km', 'High', 'Short LAN / campus MMF links'],
+        ['1310 nm (2nd)', '0.35 – 0.45 dB/km', 'Zero (~0 ps/nm·km)', 'Metro & FTTH access trunks'],
+        ['1550 nm (3rd)', '0.18 – 0.25 dB/km', '17 ps/nm·km (SMF)', 'Long-haul submarine & DWDM + EDFA']
+      ]},
+      example: 'An OTDR launches a pulse into an SMF fiber (n = 1.48) and records a Fresnel break reflection at **t = 120 µs**.\n• Step 1 — Speed of light in glass: v = c / n = (3×10^8) / 1.48 ≈ **2.027×10^8 m/s**.\n• Step 2 — Fault distance: z = (v · t) / 2 = (2.027×10^8 × 120×10^-6) / 2 ≈ **12.16 km** from launch port.',
+      qa: [{ q: 'How does an OTDR locate a hidden underground fiber break from one end?', a: 'It launches short laser pulses and times returning Rayleigh backscatter and Fresnel reflections; step drops reveal splices while sharp spikes mark connectors or breaks.', m: 3 }]
+    },
+    {
+      re: /ujt triggering|diac-triac|relaxation oscillator/i,
+      formula: 'V_p = η · V_BB + V_D   |   f ≈ 1 / (R · C · ln(1 / (1 − η)))',
+      table: { headers: ['Device', 'Quadrants', 'Trigger Mechanism', 'Primary Application'], rows: [
+        ['UJT (2N2646)', 'Unidirectional', 'Emitter reaches V_p = ηV_BB + 0.7V', 'Sharp pulse trigger for SCR gate'],
+        ['DIAC (DB3)', 'Bidirectional', 'Breakover ±32 V (symmetrical)', 'Gate trigger for TRIAC lamp dimmer'],
+        ['TRIAC (BT136)', 'All 4 (Q1–Q4)', 'Positive or negative gate pulse', 'AC fan regulator, heater & dimmer']
+      ]},
+      example: 'A UJT relaxation oscillator has η = 0.65, V_BB = 15 V, R = 10 kΩ, C = 0.1 µF.\n• Step 1 — Peak point voltage: V_p = 0.65 × 15 + 0.7 = **10.45 V**.\n• Step 2 — Period: T ≈ R·C·ln(1/(1−0.65)) = 10^4 × 10^-7 × ln(2.857) ≈ **1.05 ms**.\n• Step 3 — Frequency: f = 1 / 1.05 ms ≈ **952 Hz**.',
+      qa: [{ q: 'Why is a DIAC placed in series with a TRIAC gate in AC dimmers?', a: 'A DIAC breaks over symmetrically at ±30 V delivering a crisp sharp pulse, eliminating asymmetric firing hysteresis and reducing RFI noise.', m: 3 }]
+    },
+    {
+      re: /v-i characteristics.*scr|key ratings of scr/i,
+      formula: 'I_L ≈ 2 – 3 × I_H   |   Snubber: dV/dt_max = 0.632 · V_s / (R_s · C_s)',
+      table: { headers: ['SCR State', 'Anode Bias', 'Gate Current', 'Condition'], rows: [
+        ['Forward Blocking', 'V_AK > 0', 'I_G = 0', 'J₁, J₃ fwd · J₂ rev — tiny leakage'],
+        ['Forward Conduction', 'V_AK > 0', 'Pulse > I_GT', 'Latched ON once I_A > I_L; V_on ≈ 1.2 V'],
+        ['Reverse Blocking', 'V_AK < 0', 'Any', 'J₁, J₃ rev — blocks up to V_RRM']
+      ]},
+      example: 'An SCR has latching current I_L = 40 mA and holding current I_H = 15 mA across a 100 Ω load on 10 V DC.\n• Step 1 — Load current: I_A = (10 − 1.2) / 100 = **88 mA**.\n• Step 2 — Since 88 mA > I_L (40 mA), SCR **latches ON** permanently after the gate pulse ends until I_A drops below 15 mA.',
+      qa: [{ q: 'Distinguish between Latching Current (I_L) and Holding Current (I_H).', a: 'I_L is the minimum anode current needed during turn-on to keep SCR ON after removing gate; I_H is the lower minimum current needed to prevent turn-off.', m: 3 }]
+    },
+    {
+      re: /inverter.*series inverter|voltage source inverter/i,
+      formula: 'V_rms (square) = V_dc   |   V₁(rms) = (2√2 / π) · V_dc ≈ 0.90 · V_dc',
+      table: { headers: ['Topology', 'Peak Switch V', 'Output V₁(rms)', 'Common Use'], rows: [
+        ['Half-Bridge VSI', 'V_dc', '0.45 · V_dc', 'Compact low-power SMPS'],
+        ['Full-Bridge VSI', 'V_dc', '0.90 · V_dc', 'Solar inverters, UPS & AC drives'],
+        ['3-Phase VSI (180°)', 'V_dc', '0.78 · V_dc (L–L)', 'EV traction & VFD induction motors']
+      ]},
+      example: 'A 1-phase full-bridge VSI feeds an R-load from a **48 V** battery bank.\n• Step 1 — RMS square-wave output: V_rms = V_dc = **48.0 V**.\n• Step 2 — Fundamental (50 Hz) RMS component: V₁ = 0.90 × 48 = **43.2 V**.',
+      qa: [{ q: 'Why are antiparallel freewheeling diodes required in a VSI?', a: 'Inductive loads keep current flowing after switches turn off; freewheeling diodes return reactive energy safely to the DC bus and prevent voltage spikes.', m: 3 }]
+    },
+    {
+      re: /classification of transducers|resistive & capacitive/i,
+      formula: 'Gauge Factor GF = (ΔR / R) / ε   |   C = ε₀ ε_r A / d',
+      table: { headers: ['Type', 'Needs Ext. Power?', 'Examples', 'Measured Quantity'], rows: [
+        ['Active (Self-Gen)', 'No', 'Thermocouple, Piezo, Solar Cell', 'Temperature, vibration, light'],
+        ['Passive', 'Yes', 'RTD, Thermistor, LVDT, Strain Gauge', 'Force, displacement, temp'],
+        ['Analog vs Digital', 'Depends', 'Potentiometer vs Optical Encoder', 'Linear/rotary position']
+      ]},
+      example: 'A metal foil strain gauge (R = 120 Ω, GF = 2.0) experiences strain ε = 500 µε (5×10^-4).\n• Step 1 — Fractional change: ΔR / R = GF × ε = 2.0 × 5×10^-4 = **0.001**.\n• Step 2 — Change in Ω: ΔR = 120 × 0.001 = **0.12 Ω** (measured with a Wheatstone bridge!).',
+      qa: [{ q: 'What separates an active transducer from a passive transducer?', a: 'Active transducers generate their own voltage/charge directly from the input energy (e.g., thermocouple); passive ones vary R, L, or C and require external excitation.', m: 3 }]
+    },
+    {
+      re: /elementary standard signals|basic operations on signals/i,
+      formula: 'y(t) = x(a·t + b): Shift FIRST (x(t + b)), then Scale time by 1/a!',
+      table: { headers: ['Operation', 'Expression', 'Visual Effect', 'Example'], rows: [
+        ['Time Delay', 'x(t − t₀)', 'Shifts RIGHT by t₀', 'Causal pipe/cable delay'],
+        ['Time Advance', 'x(t + t₀)', 'Shifts LEFT by t₀', 'Non-causal preview'],
+        ['Compression', 'x(2t)', 'Shrinks width by ½', 'Double-speed playback'],
+        ['Time Reversal', 'x(−t)', 'Mirror across t = 0', 'Convolution flip step']
+      ]},
+      example: 'Suppose pulse x(t) runs from t = 0 to t = 4. Find the active span of **y(t) = x(2t − 2)**.\n• Step 1 — Solve lower edge: 2t − 2 = 0 ⇒ **t = 1**.\n• Step 2 — Solve upper edge: 2t − 2 = 4 ⇒ **t = 3**.\n• Result: Shifted right by 1 and compressed 2× → active on **[1, 3]**!',
+      qa: [{ q: 'In y(t) = x(a·t − t₀), which transformation should you apply first?', a: 'Shift x(t) right by t₀ first, then divide every time coordinate by a (compress if |a| > 1, expand if |a| < 1).', m: 3 }]
+    },
+    {
+      re: /cross-correlation|auto-correlation/i,
+      formula: 'R_xx(0) = Energy E_x ≥ |R_xx(τ)|   |   R_xy(τ) = ∫ x(t) · y(t − τ) dt',
+      table: { headers: ['Property', 'Auto-Correlation R_xx(τ)', 'Cross-Correlation R_xy(τ)'], rows: [
+        ['Symmetry', 'Even: R_xx(−τ) = R_xx(τ)', 'R_xy(−τ) = R_yx(τ)'],
+        ['Peak Location', 'Always at zero lag τ = 0', 'At echo delay τ = t_d'],
+        ['Key Application', 'Periodic pitch detection & PSD', 'Radar echo delay & template matching']
+      ]},
+      example: 'Find discrete auto-correlation energy R_xx[0] for x[n] = [2, −1, 3].\n• Step 1 — Square each sample: 2² + (−1)² + 3² = 4 + 1 + 9 = **14**.\n• Note: Every shifted lag |R_xx[k]| will always be ≤ 14!',
+      qa: [{ q: 'Why does auto-correlation peak at lag τ = 0?', a: 'By the Cauchy–Schwarz inequality, a signal aligns perfectly with itself at zero shift, so R_xx(0) equals total signal energy and bounds all other lags.', m: 3 }]
+    },
+    {
+      re: /adders?\s*&\s*subtractors?|combinational msi/i,
+      formula: 'Full Adder: Sum = A ⊕ B ⊕ Cin   |   Cout = AB + BCin + ACin',
+      table: { headers: ['Block', 'Inputs → Outputs', 'Key Verilog Expression', 'Hardware Mapped'], rows: [
+        ['Half Adder', '2 → S, C', 'assign {c,s} = a + b;', '1 XOR + 1 AND'],
+        ['4:1 MUX', '4 data + 2 sel → 1', 'assign y = d[sel];', '1× 4-LUT'],
+        ['2:4 Decoder', '2 + en → 4 one-hot', 'assign y = en ? (4\'b1<<a) : 0;', '4 AND gates']
+      ]},
+      example: 'Trace Full Adder with A = 1, B = 1, Cin = 1:\n• Sum = 1 ⊕ 1 ⊕ 1 = **1**.\n• Cout = (1·1) + (1·1) + (1·1) = **1** → `{Cout, Sum} = 2\'b11` (decimal **3** ✓).',
+      qa: [{ q: 'How many 2:1 MUXes are needed to construct one 4:1 MUX?', a: 'Three 2:1 MUXes arranged in two stages (two controlled by S₀ feeding one controlled by S₁).', m: 3 }]
+    },
+    {
+      re: /lexical conventions|4-value logic/i,
+      formula: '<size>\'<base><value>   e.g. 8\'hA5 = 8\'b1010_0101 = 8\'d165',
+      table: { headers: ['Value', 'Meaning', 'Typical Source', 'Synthesizable?'], rows: [
+        ['0', 'Logic LOW / False', 'GND driver', 'Yes'],
+        ['1', 'Logic HIGH / True', 'VDD driver', 'Yes'],
+        ['x', 'Unknown / Conflict', 'Uninitialized reg or bus fight', 'Simulation only'],
+        ['z', 'High-Impedance (Tri-state)', 'Disabled output buffer', 'Top I/O pads']
+      ]},
+      example: 'Convert Verilog literal **6\'d13** to binary width:\n• Decimal 13 = `1101` (4 bits).\n• Zero-padded to declared 6-bit width ⇒ **`6\'b001101`** (no truncation!).',
+      qa: [{ q: 'When should a Verilog signal be declared `reg` vs `wire`?', a: 'Use `wire` for continuous `assign` and gate outputs; use `reg` for signals assigned inside `always` or `initial` blocks (it only synthesizes a flip-flop when clocked).', m: 3 }]
+    },
+    {
+      re: /arduino uno pinout|shields.*power management/i,
+      formula: 'Max Pin I = 20 mA safe (40 mA abs)   |   ADC Res = V_ref / 1023 (≈ 4.88 mV @ 5 V)',
+      table: { headers: ['Interface', 'UNO Pins', 'Speed / Spec', 'Typical Peripheral'], rows: [
+        ['UART (Serial)', 'D0 (RX), D1 (TX)', 'Up to 115,200 bps', 'USB console, GPS, Bluetooth'],
+        ['I²C (TWI)', 'A4 (SDA), A5 (SCL)', '100 / 400 kHz', 'OLED 0.96", BME280, RTC'],
+        ['SPI', 'D10–D13 (SS/MOSI/MISO/SCK)', 'Up to 8 MHz', 'SD card, TFT, LoRa SX1278'],
+        ['PWM (~)', 'D3, D5, D6, D9, D10, D11', '8-bit (0–255)', 'LED dimming & DC motor speed']
+      ]},
+      example: 'Calculate the voltage represented by **analogRead(A0) = 716** on a 5 V Arduino UNO:\n• V = (716 / 1023) × 5.0 V ≈ **3.50 V**.\n• Tip: Never feed > 5.0 V directly into A0 — use a resistor voltage divider for 12 V batteries!',
+      qa: [{ q: 'Which pins support I²C communication on Arduino UNO?', a: 'A4 (SDA — Serial Data) and A5 (SCL — Serial Clock), driven via the built-in `Wire.h` library.', m: 3 }]
+    },
+    {
+      re: /basic building blocks of an iot|logical design of iot/i,
+      formula: 'Power Budget: I_avg = (I_active·t_on + I_sleep·t_off) / (t_on + t_off)',
+      table: { headers: ['IoT Layer', 'Hardware / Protocol', 'Core Function'], rows: [
+        ['Perception', 'DHT22, HC-SR04, PIR, Servo', 'Sense world & actuate loads'],
+        ['Network', 'Wi-Fi, BLE, LoRaWAN, NB-IoT', 'Move telemetry packets securely'],
+        ['Middleware', 'MQTT Broker, REST API, TLS', 'Route pub/sub & authenticate devices'],
+        ['Application', 'Dashboard, Alerts, ML Analytics', 'Visualize KPIs & trigger rules']
+      ]},
+      example: 'An ESP32 wakes for 0.5 s drawing 80 mA and deep-sleeps for 9.5 s drawing 0.02 mA:\n• I_avg = (80×0.5 + 0.02×9.5) / 10 = **4.02 mA**.\n• On a 2000 mAh cell: Runtime ≈ 2000 / 4.02 ≈ **498 hours (~21 days)** — 20× longer than always-on!',
+      qa: [{ q: 'Compare MQTT vs HTTP for battery-powered IoT sensor nodes.', a: 'MQTT uses a tiny 2-byte header over persistent TCP pub/sub, cutting bandwidth and battery drain drastically compared to verbose stateless HTTP requests.', m: 3 }]
+    },
+    {
+      re: /overfitting.*underfitting|bias-variance/i,
+      formula: 'Total Error = Bias² + Variance + Irreducible Noise',
+      table: { headers: ['Condition', 'Train Error', 'Validation Error', 'Fix'], rows: [
+        ['Underfitting (High Bias)', 'High', 'High', 'More features, deeper model, train longer'],
+        ['Good Fit (Balanced)', 'Low', 'Low (close)', 'Deploy & monitor drift'],
+        ['Overfitting (High Var.)', 'Very Low (~0%)', 'High', 'More data, L2 reg, Dropout, early stopping']
+      ]},
+      example: 'Model A scores **99% train / 68% val**; Model B scores **91% train / 89% val**.\n• Model A is **overfitting** (memorized noise — gap 31%!).\n• Pick **Model B**: generalizes accurately to unseen test data with only a 2% gap.',
+      qa: [{ q: 'How can you spot overfitting immediately from learning curves?', a: 'Training loss keeps dropping toward zero while validation loss stops improving and begins rising — creating a widening generalization gap.', m: 3 }]
+    },
+    {
+      re: /k-means clustering|elbow method/i,
+      formula: 'J (WCSS) = Σ_{k=1..K} Σ_{x ∈ C_k} ‖x − μ_k‖²',
+      table: { headers: ['Algorithm', 'Needs K?', 'Cluster Shape', 'Handles Outliers?'], rows: [
+        ['K-Means', 'Yes', 'Spherical / convex', 'Sensitive to outliers'],
+        ['Hierarchical', 'No (cut dendrogram)', 'Any', 'Moderate'],
+        ['DBSCAN', 'No (eps, minPts)', 'Arbitrary non-linear', 'Marks noise explicitly (-1)']
+      ]},
+      example: 'For 1D points {2, 4, 10, 12} with initial centroids μ₁ = 2, μ₂ = 10:\n• Assignment: {2, 4} → C₁, {10, 12} → C₂.\n• Updated centroids: μ₁ = (2+4)/2 = **3.0**, μ₂ = (10+12)/2 = **11.0** (WCSS = 4).',
+      qa: [{ q: 'What is the Elbow Method used for in K-Means?', a: 'Plotting WCSS against K from 1 to 10; the bend ("elbow") where adding another cluster stops reducing error sharply gives the optimal K.', m: 3 }]
+    },
+    {
+      re: /multi-layer perceptron|backpropagation/i,
+      formula: 'w ← w − η · (∂L / ∂w)   |   ReLU(z) = max(0, z)   |   Sigmoid σ(z) = 1 / (1 + e^−z)',
+      table: { headers: ['Activation', 'Output Range', 'Main Benefit', 'Watch Out'], rows: [
+        ['Sigmoid', '(0, 1)', 'Binary probability output', 'Vanishing gradient at extremes'],
+        ['Tanh', '(−1, 1)', 'Zero-centered hidden units', 'Saturates for large |z|'],
+        ['ReLU', '[0, ∞)', 'Fast, solves vanishing gradient', 'Dying ReLU if z < 0 always']
+      ]},
+      example: 'One gradient-descent step: weight w = 0.8, gradient ∂L/∂w = 2.0, learning rate η = 0.1.\n• w_new = 0.8 − 0.1 × 2.0 = **0.6** (moves downhill along loss surface!).',
+      qa: [{ q: 'Why do modern hidden layers prefer ReLU over Sigmoid?', a: 'ReLU has derivative 1 for all positive inputs, avoiding vanishing gradients in deep networks and computing far faster than exponentials.', m: 3 }]
+    },
+    {
+      re: /cellular architecture|channel assignment|handoff/i,
+      formula: 'N = i² + i·j + j²   |   Reuse Ratio Q = D / R = √(3N)   |   C = M · k · S / N',
+      table: { headers: ['Technique', 'How It Boosts Capacity', 'Trade-Off'], rows: [
+        ['Cell Splitting', 'Halves cell radius → 4× more cells', 'More frequent handoffs & towers'],
+        ['Sectoring (120°)', 'Directional antennas cut co-channel I', 'Drops trunking efficiency slightly'],
+        ['Micro-Cells', 'Low-power street antennas', 'Dense urban backhaul required']
+      ]},
+      example: 'A cellular system has cluster size N = 7 and cell radius R = 2 km.\n• Step 1 — Reuse ratio: Q = √(3×7) = √21 ≈ **4.58**.\n• Step 2 — Min co-channel distance: D = Q × R = 4.58 × 2 ≈ **9.17 km**.',
+      qa: [{ q: 'Differentiate between Hard Handoff and Soft Handoff.', a: 'Hard handoff (break-before-make) disconnects the old tower before joining the new (GSM/TDMA); soft handoff (make-before-break) links both simultaneously (CDMA/3G).', m: 3 }]
+    },
+    {
+      re: /gsm architecture|gprs vs edge/i,
+      formula: 'TDMA Frame: 8 time slots × 577 µs = 4.615 ms   |   200 kHz RF carrier spacing',
+      table: { headers: ['Generation', 'Access / Data', 'Peak Rate', 'Core Feature'], rows: [
+        ['GSM (2G)', 'FDMA/TDMA circuit', '9.6 – 14.4 kbps', 'SIM card, voice & SMS'],
+        ['GPRS (2.5G)', 'Packet-switched slots', '~171 kbps', 'Always-on basic IP data'],
+        ['EDGE (2.75G)', '8-PSK modulation', '~384 kbps', '3× bits/symbol over GMSK']
+      ]},
+      example: 'Each GSM 200 kHz carrier holds **8 TDMA slots** of **577 µs**.\n• Total frame duration: 8 × 0.577 ms = **4.615 ms** per frame (~217 frames/sec).',
+      qa: [{ q: 'What is the role of HLR vs VLR inside a GSM core network?', a: 'HLR permanently stores subscriber identity, plan & current location; VLR caches active roaming subscribers currently inside that local MSC area.', m: 3 }]
+    }
+  ];
+
+  function findEnrichment(sec) {
+    if (!sec) return null;
+    const t = cleanTopicTitle(sec.title || '');
+    for (let i = 0; i < TOPIC_ENRICHMENTS.length; i++) {
+      if (TOPIC_ENRICHMENTS[i].re.test(t)) return TOPIC_ENRICHMENTS[i];
+    }
+    return null;
   }
 
   /* ---------------- Render Personalized Recommendations + Pattern Analytics ---------------- */
@@ -1807,6 +2047,11 @@
     const activeModel = has3dModels
       ? (res.models.find(function (x) { return x.model.model_id === STATE.activeModelId; }) || res.models[0]).model
       : null;
+    const enrich = primary ? findEnrichment(primary.sec) : null;
+    if (primary && enrich) primary.enrich = enrich;
+    const effFormula = primary ? (primary.sec.formula || (enrich && enrich.formula) || '') : '';
+    const effTable = primary ? (primary.sec.table || (enrich && enrich.table) || null) : null;
+    const effExample = primary ? (primary.sec.example || (enrich && enrich.example) || '') : '';
     const qas = collectQa(res, primary);
     const stageId = 'ts3dStage_' + targetId.replace(/[^a-zA-Z0-9_]/g, '');
 
@@ -1821,9 +2066,9 @@
     const scopeChips = [];
     if (primary) {
       scopeChips.push(areaName(primary.branch));
-      if (primary.sec.formula) scopeChips.push('📐 Key Formula');
-      if (primary.sec.table || (Array.isArray(primary.sec.tables) && primary.sec.tables.length)) scopeChips.push('📊 Data Table');
-      if (primary.sec.example) scopeChips.push('✏️ Worked Example');
+      if (effFormula) scopeChips.push('📐 Key Formula');
+      if (effTable || (Array.isArray(primary.sec.tables) && primary.sec.tables.length)) scopeChips.push('📊 Data Table');
+      if (effExample) scopeChips.push('✏️ Worked Example');
       if (primary.sec.code) scopeChips.push('💻 Code Snippet');
     }
     if (circuit.hasSvg) scopeChips.push('⚡ Vector Diagram');
@@ -1872,8 +2117,8 @@
               ? '<div class="ts-callout"><strong>Intuition &amp; why it matters:</strong> ' + esc(matchedWhy) + '</div>'
               : (primary && primary.sec.tip
                   ? '<div class="ts-callout"><strong>Core takeaway:</strong> ' + fmtInline(primary.sec.tip) + '</div>'
-                  : (primary && primary.sec.formula
-                      ? '<div class="ts-callout"><strong>Core relation:</strong> <code>' + fmtInline(primary.sec.formula) + '</code> — explore the full derivation, diagrams &amp; examples in Steps 2–5 below.</div>'
+                  : (effFormula
+                      ? '<div class="ts-callout"><strong>Core relation:</strong> <code>' + fmtInline(effFormula) + '</code> — explore the full derivation, diagrams &amp; examples in Steps 2–5 below.</div>'
                       : (primary
                           ? '<p class="ts-p">Core lesson in <strong>' + esc(cleanCourseTitle(primary.courseName)) + '</strong> covering <em>' + esc(cleanTopicTitle(primary.sec.title)) + '</em>. Use the step-by-step explanation, schematic &amp; practice cards below.</p>'
                           : '<p class="ts-p ts-muted">No quick overview stored locally for “' + esc(sanitizeProse(res.query)) + '” — review the learning objectives below or click <b>Expand with Live AI</b>.</p>')))));
@@ -1916,15 +2161,15 @@
               ? '<div class="ts-subhd">Step-by-Step Working / Procedure</div><ol class="ts-list">' +
                 primary.sec.steps.map(function (st) { return '<li>' + fmtInline(st) + '</li>'; }).join('') + '</ol>'
               : '') +
-            (primary.sec.formula
-              ? '<div class="ts-formula"><span class="ts-formula-lbl">Key Formula</span><code>' + fmtInline(primary.sec.formula) + '</code></div>'
+            (effFormula
+              ? '<div class="ts-formula"><span class="ts-formula-lbl">Key Formula</span><code>' + fmtInline(effFormula) + '</code></div>'
               : '') +
             symHtml +
-            (primary.sec.table ? tblHtml(primary.sec.table) : '') +
+            (effTable ? tblHtml(effTable) : '') +
             extraTablesHtml +
             (primary.sec.code ? '<pre class="ts-code">' + esc(sanitizeProse(primary.sec.code)) + '</pre>' : '') +
-            (primary.sec.example
-              ? '<div class="ts-example"><div class="ts-subhd">✏️ Worked Example (Step-by-Step)</div>' + bodyToHtml(primary.sec.example) + '</div>'
+            (effExample
+              ? '<div class="ts-example"><div class="ts-subhd">✏️ Worked Example (Step-by-Step)</div>' + bodyToHtml(effExample) + '</div>'
               : '') +
             (primary.sec.mistake
               ? '<div class="ts-warn"><strong>⚠️ Common Mistake to Avoid:</strong> ' + fmtInline(primary.sec.mistake) + '</div>'

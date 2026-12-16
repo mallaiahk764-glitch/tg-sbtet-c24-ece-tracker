@@ -599,8 +599,8 @@ test('Topic Studio Pro features: fuzzy typeahead, vs compare, calculators, live 
     assert.ok(out.includes('v13-case-card'), `Missing case explanation cards for ${mid}`);
     modes.forEach((_, idx) => sandbox.EDU_3D_ENGINE.setMode(cid, idx));
   }
-  assert.equal(Object.keys(modeMap).length, 14);
-  assert.equal(totalCases, 43);
+  assert.equal(Object.keys(modeMap).length, 36);
+  assert.equal(totalCases, 95);
   const scrHtml = makeEl('stage_mode_m3d_scr').innerHTML;
   for (const label of ['Reverse Blocking', 'Forward Blocking', 'Forward Conduction', 'Forward Breakover']) {
     assert.ok(scrHtml.includes(label), `Missing SCR mode: ${label}`);
@@ -715,9 +715,10 @@ test('Topic Studio Pro features: fuzzy typeahead, vs compare, calculators, live 
   sandbox.topicStudioSearch('Optical Fiber', 'tsInlineResults');
   assert.equal(/class="ts-res-title">Complete Summary/.test(makeEl('tsInlineResults').innerHTML), false);
 
-  // Full-site audit locks: 30 rich 3D models, 14 multi-mode devices (43 cases), clean SVGs & Step 1 scope chips
+  // Full-site audit locks: 72 V13 SVGs (all wired), 36 rich 3D models, 36/36 multi-mode (95 cases), clean SVGs, enrichments, favicon.svg & CORS
   const E = sandbox.EDU_3D_ENGINE;
-  assert.equal(E.MODELS.length, 30);
+  assert.equal(E.MODELS.length, 36);
+  assert.equal(Object.keys(sandbox.V13_CIRCUITS || {}).length, 72);
   assert.ok(E.MODELS.every((m) => Array.isArray(m.parts) && m.parts.length >= 3), 'Every 3D model must have >= 3 inspectable parts');
   assert.ok(E.MODELS.every((m) => !/tg-sbtet/i.test(m.source_url || '')), '3D source URLs must not leak legacy domain');
   for (const [id, v] of Object.entries(sandbox.V13_CIRCUITS || {})) {
@@ -730,4 +731,16 @@ test('Topic Studio Pro features: fuzzy typeahead, vs compare, calculators, live 
   assert.ok(/Intuition &amp; why it matters|Everyday intuition:|Why it matters:|Core takeaway:/.test(thyrHtml));
   sandbox.topicStudioSearch('Verilog Operators', 'tsInlineResults');
   assert.equal(/5M SEE|HIGH-YIELD|EXAM GOLD/i.test(makeEl('tsInlineResults').innerHTML), false);
+  // New Task 11 SVG, 3D model & TOPIC_ENRICHMENTS checks
+  sandbox.topicStudioSearch('PID Controller', 'tsInlineResults');
+  assert.ok(makeEl('tsInlineResults').innerHTML.includes('PID Controller'), 'Should wire ckt_pid_controller SVG');
+  sandbox.topicStudioSearch('Pulsed Radar & Branch-Type Duplexer', 'tsInlineResults');
+  const prHtml = makeEl('tsInlineResults').innerHTML;
+  assert.ok(prHtml.includes('Worked Example (Step-by-Step)'), 'Should surface TOPIC_ENRICHMENTS worked example');
+  assert.ok(prHtml.includes('R_unamb'), 'Should surface TOPIC_ENRICHMENTS formula');
+  // Favicon & CORS checks
+  assert.ok(fs.existsSync(path.join(ROOT, 'favicon.svg')), 'favicon.svg must exist');
+  assert.ok(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').includes('/favicon.svg'));
+  assert.ok(fs.readFileSync(path.join(ROOT, 'api/ai.js'), 'utf8').includes('https://topic-studio.vercel.app'));
+  assert.ok(fs.readFileSync(path.join(ROOT, 'api/ai.js'), 'utf8').includes('https://tg-sbtet-c24-ece-tracker.vercel.app'));
 });
