@@ -244,7 +244,8 @@
   /* ---------------- Curated keywords for all 36 EDU_3D_ENGINE models ---------------- */
   const MODEL_ALIASES = {
     m3d_resistor: ['resistor', 'resistance', 'color code', 'colour code', 'carbon film', 'ohm', 'ohms law', 'axial'],
-    m3d_capacitor: ['capacitor', 'capacitance', 'dielectric', 'parallel plate', 'rc transient', 'rc filter', 'low-pass', 'low pass', 'high-pass', 'high pass', 'band-pass', 'cutoff frequency', 'esr', 'farad'],
+    m3d_rc_filter: ['rc low-pass', 'rc low pass', 'rc low-pass filter', 'rc high-pass', 'rc high pass', 'rc filter', 'low-pass filter', 'low pass filter', 'high-pass filter', 'high pass filter', 'rc transient', 'time constant', 'cutoff frequency'],
+    m3d_capacitor: ['capacitor', 'capacitance', 'dielectric', 'parallel plate', 'rc low-pass', 'rc filter', 'low-pass', 'low pass', 'esr', 'farad'],
     m3d_inductor: ['inductor', 'inductance', 'solenoid', 'coil', 'ferrite', 'choke', 'henry', 'flux', 'lenz', 'magnetic flux', 'electromagnet', 'self inductance', 'back emf', 'boost inductor'],
     m3d_transformer: ['transformer', 'step down', 'step up', 'turns ratio', 'mutual inductance', 'eddy current', 'hysteresis', 'laminated core', 'faraday', 'rectifier', 'core flux', 'isolation transformer', 'autotransformer', 'center tap', 'flyback transformer'],
     m3d_toroid: ['toroid', 'toroidal', 'ring core', 'choke', 'stray flux'],
@@ -377,38 +378,38 @@
         example: 'Let `R = 1 kΩ` and `C = 1 µF`.\n\n1. Time constant: `τ = 1000 × 10⁻⁶ = 1 ms`.\n2. Cutoff frequency: `f_c = 1 / (2π × 1000 × 10⁻⁶) ≈ 159.15 Hz`.\n3. At `f = 159.15 Hz`: `|H| = 0.707` (−3 dB), phase lag = `−45°`.\n4. At `f = 1591.5 Hz` (one decade above `f_c`): `|H| ≈ 0.0995` (≈ −20 dB attenuation).',
         tip: 'For steeper roll-off (−40 dB/decade), cascade two buffered RC stages or use an active Sallen-Key second-order filter. Use the interactive **RC Filter Calculator & Bode Lab** right below to test values live.',
         svgRaw: '<svg viewBox="0 0 560 220" width="100%" role="img" aria-label="RC Low-Pass Filter schematic and magnitude roll-off" style="max-width:560px;height:auto;display:block;margin:8px auto">' +
-          '<rect x="4" y="4" width="552" height="212" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>' +
-          '<text x="155" y="28" text-anchor="middle" fill="#1e293b" font-size="13" font-weight="700" font-family="system-ui,sans-serif">First-Order RC Low-Pass Filter</text>' +
-          '<circle cx="48" cy="88" r="5" fill="#fff" stroke="#2563eb" stroke-width="2"/>' +
-          '<text x="48" y="74" text-anchor="middle" fill="#2563eb" font-size="12" font-weight="700" font-family="system-ui,sans-serif">V_in</text>' +
-          '<line x1="53" y1="88" x2="96" y2="88" stroke="#0f172a" stroke-width="2.2"/>' +
-          '<polyline points="96,88 103,76 115,100 127,76 139,100 151,76 163,100 170,88" fill="none" stroke="#2563eb" stroke-width="2.4" stroke-linejoin="round"/>' +
-          '<text x="133" y="64" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="700" font-family="system-ui,sans-serif">R</text>' +
-          '<line x1="170" y1="88" x2="262" y2="88" stroke="#0f172a" stroke-width="2.2"/>' +
-          '<circle cx="212" cy="88" r="3.5" fill="#0f172a"/>' +
-          '<circle cx="266" cy="88" r="5" fill="#fff" stroke="#0f766e" stroke-width="2"/>' +
-          '<text x="266" y="74" text-anchor="middle" fill="#0f766e" font-size="12" font-weight="700" font-family="system-ui,sans-serif">V_out</text>' +
-          '<line x1="212" y1="88" x2="212" y2="122" stroke="#0f172a" stroke-width="2.2"/>' +
-          '<line x1="192" y1="122" x2="232" y2="122" stroke="#0f766e" stroke-width="3"/>' +
-          '<line x1="192" y1="134" x2="232" y2="134" stroke="#0f766e" stroke-width="3"/>' +
-          '<text x="242" y="133" fill="#0f172a" font-size="12" font-weight="700" font-family="system-ui,sans-serif">C</text>' +
-          '<line x1="212" y1="134" x2="212" y2="174" stroke="#0f172a" stroke-width="2.2"/>' +
+          '<rect x="4" y="4" width="552" height="212" rx="12" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>' +
+          '<text x="155" y="28" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="800" font-family="system-ui,sans-serif">First-Order RC Low-Pass Filter</text>' +
+          '<circle cx="48" cy="88" r="5" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>' +
+          '<text x="48" y="74" text-anchor="middle" fill="#38bdf8" font-size="12" font-weight="700" font-family="system-ui,sans-serif">V_in</text>' +
+          '<line x1="53" y1="88" x2="96" y2="88" stroke="#94a3b8" stroke-width="2.2"/>' +
+          '<polyline points="96,88 103,76 115,100 127,76 139,100 151,76 163,100 170,88" fill="none" stroke="#fbbf24" stroke-width="2.5" stroke-linejoin="round"/>' +
+          '<text x="133" y="64" text-anchor="middle" fill="#fbbf24" font-size="12" font-weight="700" font-family="system-ui,sans-serif">R</text>' +
+          '<line x1="170" y1="88" x2="262" y2="88" stroke="#34d399" stroke-width="2.2"/>' +
+          '<circle cx="212" cy="88" r="3.8" fill="#fbbf24"/>' +
+          '<circle cx="266" cy="88" r="5" fill="#0f172a" stroke="#34d399" stroke-width="2"/>' +
+          '<text x="266" y="74" text-anchor="middle" fill="#34d399" font-size="12" font-weight="700" font-family="system-ui,sans-serif">V_out</text>' +
+          '<line x1="212" y1="88" x2="212" y2="122" stroke="#94a3b8" stroke-width="2.2"/>' +
+          '<line x1="192" y1="122" x2="232" y2="122" stroke="#38bdf8" stroke-width="3"/>' +
+          '<line x1="192" y1="134" x2="232" y2="134" stroke="#38bdf8" stroke-width="3"/>' +
+          '<text x="242" y="133" fill="#38bdf8" font-size="12" font-weight="700" font-family="system-ui,sans-serif">C</text>' +
+          '<line x1="212" y1="134" x2="212" y2="174" stroke="#94a3b8" stroke-width="2.2"/>' +
           '<line x1="48" y1="174" x2="266" y2="174" stroke="#64748b" stroke-width="2"/>' +
-          '<line x1="198" y1="174" x2="226" y2="174" stroke="#0f172a" stroke-width="2.4"/>' +
-          '<line x1="203" y1="181" x2="221" y2="181" stroke="#0f172a" stroke-width="2"/>' +
-          '<line x1="208" y1="188" x2="216" y2="188" stroke="#0f172a" stroke-width="1.8"/>' +
-          '<text x="155" y="204" text-anchor="middle" fill="#475569" font-size="11" font-family="system-ui,sans-serif">f_c = 1 / (2πRC)  ·  −3 dB at f_c</text>' +
-          '<line x1="330" y1="54" x2="330" y2="174" stroke="#334155" stroke-width="1.6"/>' +
-          '<line x1="330" y1="174" x2="530" y2="174" stroke="#334155" stroke-width="1.6"/>' +
-          '<text x="430" y="28" text-anchor="middle" fill="#1e293b" font-size="13" font-weight="700" font-family="system-ui,sans-serif">Magnitude Response (|H| dB)</text>' +
-          '<path d="M332,74 L410,74 C432,74 440,86 446,94 L524,162" fill="none" stroke="#2563eb" stroke-width="2.6"/>' +
-          '<line x1="432" y1="74" x2="432" y2="174" stroke="#dc2626" stroke-width="1.3" stroke-dasharray="4 3"/>' +
-          '<circle cx="432" cy="84" r="3.5" fill="#dc2626"/>' +
-          '<text x="336" y="68" fill="#475569" font-size="10.5" font-family="system-ui,sans-serif">0 dB</text>' +
-          '<text x="437" y="83" fill="#dc2626" font-size="10.5" font-weight="700" font-family="system-ui,sans-serif">−3 dB</text>' +
-          '<text x="432" y="190" text-anchor="middle" fill="#dc2626" font-size="11" font-weight="700" font-family="system-ui,sans-serif">f_c</text>' +
-          '<text x="492" y="128" fill="#2563eb" font-size="10.5" font-weight="600" font-family="system-ui,sans-serif">−20 dB/dec</text>' +
-          '<text x="518" y="190" text-anchor="end" fill="#475569" font-size="10.5" font-family="system-ui,sans-serif">freq (log)</text>' +
+          '<line x1="198" y1="174" x2="226" y2="174" stroke="#cbd5e1" stroke-width="2.4"/>' +
+          '<line x1="203" y1="181" x2="221" y2="181" stroke="#cbd5e1" stroke-width="2"/>' +
+          '<line x1="208" y1="188" x2="216" y2="188" stroke="#cbd5e1" stroke-width="1.8"/>' +
+          '<text x="155" y="204" text-anchor="middle" fill="#cbd5e1" font-size="11" font-family="system-ui,sans-serif">f_c = 1 / (2πRC)  ·  −3 dB at f_c</text>' +
+          '<line x1="330" y1="54" x2="330" y2="174" stroke="#94a3b8" stroke-width="1.6"/>' +
+          '<line x1="330" y1="174" x2="530" y2="174" stroke="#94a3b8" stroke-width="1.6"/>' +
+          '<text x="430" y="28" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="800" font-family="system-ui,sans-serif">Magnitude Response (|H| dB)</text>' +
+          '<path d="M332,74 L410,74 C432,74 440,86 446,94 L524,162" fill="none" stroke="#34d399" stroke-width="2.6"/>' +
+          '<line x1="432" y1="74" x2="432" y2="174" stroke="#f472b6" stroke-width="1.4" stroke-dasharray="4 3"/>' +
+          '<circle cx="432" cy="84" r="3.8" fill="#f472b6"/>' +
+          '<text x="336" y="68" fill="#cbd5e1" font-size="10.5" font-family="system-ui,sans-serif">0 dB</text>' +
+          '<text x="438" y="83" fill="#f472b6" font-size="10.5" font-weight="700" font-family="system-ui,sans-serif">−3 dB</text>' +
+          '<text x="432" y="190" text-anchor="middle" fill="#f472b6" font-size="11" font-weight="700" font-family="system-ui,sans-serif">f_c</text>' +
+          '<text x="492" y="128" fill="#34d399" font-size="10.5" font-weight="700" font-family="system-ui,sans-serif">−20 dB/dec</text>' +
+          '<text x="518" y="190" text-anchor="end" fill="#cbd5e1" font-size="10.5" font-family="system-ui,sans-serif">freq (log)</text>' +
           '</svg>'
       },
       ch: {
@@ -441,24 +442,24 @@
         formula: 'f_c = 1 / (2πRC)   |   |H(f)| = (f/f_c) / √(1 + (f/f_c)²)   |   φ = +tan⁻¹(f_c/f)',
         example: 'For AC coupling with `R = 10 kΩ` and `C = 1 µF`: `f_c = 1 / (2π × 10⁴ × 10⁻⁶) ≈ 15.9 Hz`, passing the full audio band (20 Hz – 20 kHz) while blocking DC bias.',
         svgRaw: '<svg viewBox="0 0 420 185" width="100%" role="img" aria-label="RC High-Pass Filter schematic" style="max-width:420px;height:auto;display:block;margin:8px auto">' +
-          '<rect x="4" y="4" width="412" height="177" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>' +
-          '<text x="210" y="28" text-anchor="middle" fill="#1e293b" font-size="13" font-weight="700" font-family="system-ui,sans-serif">First-Order RC High-Pass Filter</text>' +
-          '<circle cx="62" cy="76" r="5" fill="#fff" stroke="#2563eb" stroke-width="2"/>' +
-          '<text x="62" y="61" text-anchor="middle" fill="#2563eb" font-size="12" font-weight="700" font-family="system-ui,sans-serif">V_in</text>' +
-          '<line x1="67" y1="76" x2="152" y2="76" stroke="#0f172a" stroke-width="2.2"/>' +
-          '<line x1="152" y1="56" x2="152" y2="96" stroke="#0f766e" stroke-width="3"/>' +
-          '<line x1="164" y1="56" x2="164" y2="96" stroke="#0f766e" stroke-width="3"/>' +
-          '<text x="158" y="46" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="700" font-family="system-ui,sans-serif">C</text>' +
-          '<line x1="164" y1="76" x2="346" y2="76" stroke="#0f172a" stroke-width="2.2"/>' +
-          '<circle cx="262" cy="76" r="3.5" fill="#0f172a"/>' +
-          '<circle cx="350" cy="76" r="5" fill="#fff" stroke="#0f766e" stroke-width="2"/>' +
-          '<text x="350" y="61" text-anchor="middle" fill="#0f766e" font-size="12" font-weight="700" font-family="system-ui,sans-serif">V_out</text>' +
-          '<line x1="262" y1="76" x2="262" y2="92" stroke="#0f172a" stroke-width="2.2"/>' +
-          '<polyline points="262,92 250,98 274,108 250,118 274,128 250,138 262,144" fill="none" stroke="#2563eb" stroke-width="2.4" stroke-linejoin="round"/>' +
-          '<text x="284" y="122" fill="#0f172a" font-size="12" font-weight="700" font-family="system-ui,sans-serif">R</text>' +
-          '<line x1="262" y1="144" x2="262" y2="156" stroke="#0f172a" stroke-width="2.2"/>' +
+          '<rect x="4" y="4" width="412" height="177" rx="12" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>' +
+          '<text x="210" y="28" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="800" font-family="system-ui,sans-serif">First-Order RC High-Pass Filter</text>' +
+          '<circle cx="62" cy="76" r="5" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>' +
+          '<text x="62" y="61" text-anchor="middle" fill="#38bdf8" font-size="12" font-weight="700" font-family="system-ui,sans-serif">V_in</text>' +
+          '<line x1="67" y1="76" x2="152" y2="76" stroke="#94a3b8" stroke-width="2.2"/>' +
+          '<line x1="152" y1="56" x2="152" y2="96" stroke="#38bdf8" stroke-width="3"/>' +
+          '<line x1="164" y1="56" x2="164" y2="96" stroke="#38bdf8" stroke-width="3"/>' +
+          '<text x="158" y="46" text-anchor="middle" fill="#38bdf8" font-size="12" font-weight="700" font-family="system-ui,sans-serif">C</text>' +
+          '<line x1="164" y1="76" x2="346" y2="76" stroke="#34d399" stroke-width="2.2"/>' +
+          '<circle cx="262" cy="76" r="3.8" fill="#fbbf24"/>' +
+          '<circle cx="350" cy="76" r="5" fill="#0f172a" stroke="#34d399" stroke-width="2"/>' +
+          '<text x="350" y="61" text-anchor="middle" fill="#34d399" font-size="12" font-weight="700" font-family="system-ui,sans-serif">V_out</text>' +
+          '<line x1="262" y1="76" x2="262" y2="92" stroke="#94a3b8" stroke-width="2.2"/>' +
+          '<polyline points="262,92 250,98 274,108 250,118 274,128 250,138 262,144" fill="none" stroke="#fbbf24" stroke-width="2.5" stroke-linejoin="round"/>' +
+          '<text x="284" y="122" fill="#fbbf24" font-size="12" font-weight="700" font-family="system-ui,sans-serif">R</text>' +
+          '<line x1="262" y1="144" x2="262" y2="156" stroke="#94a3b8" stroke-width="2.2"/>' +
           '<line x1="62" y1="156" x2="350" y2="156" stroke="#64748b" stroke-width="2"/>' +
-          '<text x="210" y="172" text-anchor="middle" fill="#475569" font-size="11" font-family="system-ui,sans-serif">Blocks DC  ·  +20 dB/dec below f_c = 1 / (2πRC)</text>' +
+          '<text x="210" y="172" text-anchor="middle" fill="#cbd5e1" font-size="11" font-family="system-ui,sans-serif">Blocks DC  ·  +20 dB/dec below f_c = 1 / (2πRC)</text>' +
           '</svg>'
       },
       ch: {
@@ -490,33 +491,33 @@
         example: 'With `R_in = 10 kΩ`, `R_f = 100 kΩ`, and `V_in = +0.5 V`: `A_v = −100 / 10 = −10`, giving `V_out = −5.0 V`.',
         tip: 'Input impedance equals `R_in` (not infinite), so pick `R_in` large enough to avoid loading the source without creating excessive thermal noise.',
         svgRaw: '<svg viewBox="0 0 480 205" width="100%" role="img" aria-label="Inverting Op-Amp schematic" style="max-width:480px;height:auto;display:block;margin:8px auto">' +
-          '<rect x="4" y="4" width="472" height="197" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>' +
-          '<text x="240" y="26" text-anchor="middle" fill="#1e293b" font-size="13" font-weight="700" font-family="system-ui,sans-serif">Inverting Op-Amp Amplifier</text>' +
-          '<circle cx="48" cy="108" r="5" fill="#fff" stroke="#2563eb" stroke-width="2"/>' +
-          '<text x="48" y="94" text-anchor="middle" fill="#2563eb" font-size="12" font-weight="700" font-family="system-ui,sans-serif">V_in</text>' +
-          '<line x1="53" y1="108" x2="92" y2="108" stroke="#0f172a" stroke-width="2.2"/>' +
-          '<polyline points="92,108 98,97 108,119 118,97 128,119 138,97 146,108" fill="none" stroke="#2563eb" stroke-width="2.2"/>' +
-          '<text x="119" y="90" text-anchor="middle" fill="#0f172a" font-size="11.5" font-weight="700" font-family="system-ui,sans-serif">R_in</text>' +
-          '<line x1="146" y1="108" x2="210" y2="108" stroke="#0f172a" stroke-width="2.2"/>' +
-          '<circle cx="176" cy="108" r="3.5" fill="#dc2626"/>' +
-          '<line x1="176" y1="108" x2="176" y2="54" stroke="#0f172a" stroke-width="2"/>' +
-          '<line x1="176" y1="54" x2="226" y2="54" stroke="#0f172a" stroke-width="2"/>' +
-          '<polyline points="226,54 232,43 242,65 252,43 262,65 272,43 280,54" fill="none" stroke="#0f766e" stroke-width="2.2"/>' +
-          '<text x="253" y="40" text-anchor="middle" fill="#0f172a" font-size="11.5" font-weight="700" font-family="system-ui,sans-serif">R_f</text>' +
-          '<line x1="280" y1="54" x2="368" y2="54" stroke="#0f172a" stroke-width="2"/>' +
-          '<line x1="368" y1="54" x2="368" y2="122" stroke="#0f172a" stroke-width="2"/>' +
-          '<polygon points="210,82 210,162 328,122" fill="#fff" stroke="#0f172a" stroke-width="2.4"/>' +
-          '<text x="224" y="113" fill="#dc2626" font-size="14" font-weight="800" font-family="system-ui,sans-serif">−</text>' +
-          '<text x="224" y="143" fill="#0f766e" font-size="14" font-weight="800" font-family="system-ui,sans-serif">+</text>' +
-          '<line x1="210" y1="138" x2="176" y2="138" stroke="#0f172a" stroke-width="2"/>' +
-          '<line x1="176" y1="138" x2="176" y2="168" stroke="#0f172a" stroke-width="2"/>' +
-          '<line x1="162" y1="168" x2="190" y2="168" stroke="#0f172a" stroke-width="2.2"/>' +
-          '<line x1="167" y1="174" x2="185" y2="174" stroke="#0f172a" stroke-width="1.8"/>' +
-          '<line x1="328" y1="122" x2="412" y2="122" stroke="#0f172a" stroke-width="2.2"/>' +
-          '<circle cx="368" cy="122" r="3.5" fill="#0f172a"/>' +
-          '<circle cx="416" cy="122" r="5" fill="#fff" stroke="#0f766e" stroke-width="2"/>' +
-          '<text x="416" y="108" text-anchor="middle" fill="#0f766e" font-size="12" font-weight="700" font-family="system-ui,sans-serif">V_out</text>' +
-          '<text x="260" y="188" text-anchor="middle" fill="#475569" font-size="11" font-family="system-ui,sans-serif">V_out = −(R_f / R_in) · V_in  ·  Virtual ground at (−)</text>' +
+          '<rect x="4" y="4" width="472" height="197" rx="12" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>' +
+          '<text x="240" y="26" text-anchor="middle" fill="#f1f5f9" font-size="13" font-weight="700" font-family="system-ui,sans-serif">Inverting Op-Amp Amplifier</text>' +
+          '<circle cx="48" cy="108" r="5" fill="#0f172a" stroke="#60a5fa" stroke-width="2"/>' +
+          '<text x="48" y="94" text-anchor="middle" fill="#60a5fa" font-size="12" font-weight="700" font-family="system-ui,sans-serif">V_in</text>' +
+          '<line x1="53" y1="108" x2="92" y2="108" stroke="#e2e8f0" stroke-width="2.2"/>' +
+          '<polyline points="92,108 98,97 108,119 118,97 128,119 138,97 146,108" fill="none" stroke="#fbbf24" stroke-width="2.2"/>' +
+          '<text x="119" y="90" text-anchor="middle" fill="#fde68a" font-size="11.5" font-weight="700" font-family="system-ui,sans-serif">R_in</text>' +
+          '<line x1="146" y1="108" x2="210" y2="108" stroke="#e2e8f0" stroke-width="2.2"/>' +
+          '<circle cx="176" cy="108" r="3.5" fill="#f87171"/>' +
+          '<line x1="176" y1="108" x2="176" y2="54" stroke="#e2e8f0" stroke-width="2"/>' +
+          '<line x1="176" y1="54" x2="226" y2="54" stroke="#e2e8f0" stroke-width="2"/>' +
+          '<polyline points="226,54 232,43 242,65 252,43 262,65 272,43 280,54" fill="none" stroke="#34d399" stroke-width="2.2"/>' +
+          '<text x="253" y="40" text-anchor="middle" fill="#a7f3d0" font-size="11.5" font-weight="700" font-family="system-ui,sans-serif">R_f</text>' +
+          '<line x1="280" y1="54" x2="368" y2="54" stroke="#e2e8f0" stroke-width="2"/>' +
+          '<line x1="368" y1="54" x2="368" y2="122" stroke="#e2e8f0" stroke-width="2"/>' +
+          '<polygon points="210,82 210,162 328,122" fill="#1e293b" stroke="#e2e8f0" stroke-width="2.4"/>' +
+          '<text x="224" y="113" fill="#f87171" font-size="14" font-weight="800" font-family="system-ui,sans-serif">−</text>' +
+          '<text x="224" y="143" fill="#34d399" font-size="14" font-weight="800" font-family="system-ui,sans-serif">+</text>' +
+          '<line x1="210" y1="138" x2="176" y2="138" stroke="#e2e8f0" stroke-width="2"/>' +
+          '<line x1="176" y1="138" x2="176" y2="168" stroke="#e2e8f0" stroke-width="2"/>' +
+          '<line x1="162" y1="168" x2="190" y2="168" stroke="#e2e8f0" stroke-width="2.2"/>' +
+          '<line x1="167" y1="174" x2="185" y2="174" stroke="#e2e8f0" stroke-width="1.8"/>' +
+          '<line x1="328" y1="122" x2="412" y2="122" stroke="#e2e8f0" stroke-width="2.2"/>' +
+          '<circle cx="368" cy="122" r="3.5" fill="#e2e8f0"/>' +
+          '<circle cx="416" cy="122" r="5" fill="#0f172a" stroke="#34d399" stroke-width="2"/>' +
+          '<text x="416" y="108" text-anchor="middle" fill="#34d399" font-size="12" font-weight="700" font-family="system-ui,sans-serif">V_out</text>' +
+          '<text x="260" y="188" text-anchor="middle" fill="#94a3b8" font-size="11" font-family="system-ui,sans-serif">V_out = −(R_f / R_in) · V_in  ·  Virtual ground at (−)</text>' +
           '</svg>'
       },
       ch: {
@@ -548,56 +549,56 @@
         formula: 'A_v ≈ −g_m (R_C ∥ R_L)   |   g_m = I_C / V_T   |   Z_in ≈ R_1 ∥ R_2 ∥ r_π',
         example: 'At `I_C = 1 mA` (`V_T ≈ 26 mV`), `g_m ≈ 38.5 mS`. With `R_C ∥ R_L = 2.2 kΩ`, `A_v ≈ −38.5×10⁻³ × 2200 ≈ −84.7` (180° inverted).',
         svgRaw: '<svg viewBox="0 0 500 245" width="100%" role="img" aria-label="BJT Common-Emitter voltage-divider amplifier schematic" style="max-width:500px;height:auto;display:block;margin:8px auto">' +
-          '<rect x="4" y="4" width="492" height="237" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>' +
-          '<text x="250" y="25" text-anchor="middle" fill="#1e293b" font-size="13" font-weight="700" font-family="system-ui,sans-serif">BJT Common-Emitter (CE) Amplifier · Voltage-Divider Bias</text>' +
-          '<line x1="150" y1="44" x2="365" y2="44" stroke="#dc2626" stroke-width="2.4"/>' +
-          '<text x="372" y="48" fill="#dc2626" font-size="12" font-weight="700" font-family="system-ui,sans-serif">+V_CC</text>' +
-          '<line x1="175" y1="44" x2="175" y2="62" stroke="#0f172a" stroke-width="2"/>' +
-          '<polyline points="175,62 165,67 185,75 165,83 185,91 165,99 175,104" fill="none" stroke="#2563eb" stroke-width="2"/>' +
-          '<text x="150" y="86" text-anchor="end" fill="#0f172a" font-size="11.5" font-weight="700" font-family="system-ui,sans-serif">R₁</text>' +
-          '<line x1="175" y1="104" x2="175" y2="142" stroke="#0f172a" stroke-width="2"/>' +
-          '<polyline points="175,142 165,147 185,155 165,163 185,171 165,179 175,184" fill="none" stroke="#2563eb" stroke-width="2"/>' +
-          '<text x="150" y="166" text-anchor="end" fill="#0f172a" font-size="11.5" font-weight="700" font-family="system-ui,sans-serif">R₂</text>' +
-          '<line x1="175" y1="184" x2="175" y2="210" stroke="#0f172a" stroke-width="2"/>' +
-          '<circle cx="48" cy="126" r="5" fill="#fff" stroke="#2563eb" stroke-width="2"/>' +
-          '<text x="48" y="112" text-anchor="middle" fill="#2563eb" font-size="11.5" font-weight="700" font-family="system-ui,sans-serif">V_in</text>' +
-          '<line x1="53" y1="126" x2="96" y2="126" stroke="#0f172a" stroke-width="2"/>' +
-          '<line x1="96" y1="112" x2="96" y2="140" stroke="#0f766e" stroke-width="2.6"/>' +
-          '<line x1="105" y1="112" x2="105" y2="140" stroke="#0f766e" stroke-width="2.6"/>' +
-          '<text x="101" y="104" text-anchor="middle" fill="#0f766e" font-size="10.5" font-weight="700" font-family="system-ui,sans-serif">C_in</text>' +
-          '<line x1="105" y1="126" x2="256" y2="126" stroke="#0f172a" stroke-width="2"/>' +
-          '<circle cx="175" cy="126" r="3.5" fill="#0f172a"/>' +
-          '<circle cx="278" cy="126" r="24" fill="#fff" stroke="#0f172a" stroke-width="2"/>' +
-          '<line x1="266" y1="110" x2="266" y2="142" stroke="#0f172a" stroke-width="3"/>' +
-          '<line x1="256" y1="126" x2="266" y2="126" stroke="#0f172a" stroke-width="2"/>' +
-          '<line x1="266" y1="118" x2="294" y2="96" stroke="#0f172a" stroke-width="2"/>' +
-          '<line x1="266" y1="134" x2="294" y2="156" stroke="#0f172a" stroke-width="2"/>' +
-          '<polygon points="294,156 283,153 288,145" fill="#0f172a"/>' +
-          '<text x="278" y="170" text-anchor="middle" fill="#475569" font-size="10" font-weight="700" font-family="system-ui,sans-serif">NPN</text>' +
-          '<line x1="294" y1="44" x2="294" y2="56" stroke="#0f172a" stroke-width="2"/>' +
-          '<polyline points="294,56 284,60 304,67 284,74 304,81 294,85" fill="none" stroke="#2563eb" stroke-width="2"/>' +
-          '<text x="314" y="74" fill="#0f172a" font-size="11.5" font-weight="700" font-family="system-ui,sans-serif">R_C</text>' +
-          '<line x1="294" y1="85" x2="294" y2="96" stroke="#0f172a" stroke-width="2"/>' +
-          '<circle cx="294" cy="91" r="3.5" fill="#0f172a"/>' +
-          '<line x1="294" y1="91" x2="386" y2="91" stroke="#0f172a" stroke-width="2"/>' +
-          '<line x1="386" y1="77" x2="386" y2="105" stroke="#0f766e" stroke-width="2.6"/>' +
-          '<line x1="395" y1="77" x2="395" y2="105" stroke="#0f766e" stroke-width="2.6"/>' +
-          '<text x="391" y="69" text-anchor="middle" fill="#0f766e" font-size="10.5" font-weight="700" font-family="system-ui,sans-serif">C_out</text>' +
-          '<line x1="395" y1="91" x2="438" y2="91" stroke="#0f172a" stroke-width="2"/>' +
-          '<circle cx="443" cy="91" r="5" fill="#fff" stroke="#0f766e" stroke-width="2"/>' +
-          '<text x="443" y="77" text-anchor="middle" fill="#0f766e" font-size="11.5" font-weight="700" font-family="system-ui,sans-serif">V_out</text>' +
-          '<line x1="294" y1="156" x2="294" y2="164" stroke="#0f172a" stroke-width="2"/>' +
-          '<polyline points="294,164 284,169 304,177 284,185 304,193 294,198" fill="none" stroke="#2563eb" stroke-width="2"/>' +
-          '<text x="275" y="185" text-anchor="end" fill="#0f172a" font-size="11" font-weight="700" font-family="system-ui,sans-serif">R_E</text>' +
-          '<line x1="294" y1="198" x2="294" y2="210" stroke="#0f172a" stroke-width="2"/>' +
-          '<line x1="294" y1="164" x2="352" y2="164" stroke="#0f172a" stroke-width="1.8"/>' +
-          '<line x1="352" y1="164" x2="352" y2="180" stroke="#0f172a" stroke-width="1.8"/>' +
-          '<line x1="340" y1="180" x2="364" y2="180" stroke="#0f766e" stroke-width="2.4"/>' +
-          '<line x1="340" y1="188" x2="364" y2="188" stroke="#0f766e" stroke-width="2.4"/>' +
-          '<text x="372" y="188" fill="#0f766e" font-size="10.5" font-weight="700" font-family="system-ui,sans-serif">C_E</text>' +
-          '<line x1="352" y1="188" x2="352" y2="210" stroke="#0f172a" stroke-width="1.8"/>' +
-          '<line x1="150" y1="210" x2="375" y2="210" stroke="#64748b" stroke-width="2.2"/>' +
-          '<text x="250" y="230" text-anchor="middle" fill="#475569" font-size="11" font-family="system-ui,sans-serif">A_v ≈ −g_m (R_C ∥ R_L)  ·  180° phase inversion</text>' +
+          '<rect x="4" y="4" width="492" height="237" rx="12" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>' +
+          '<text x="250" y="25" text-anchor="middle" fill="#f1f5f9" font-size="13" font-weight="700" font-family="system-ui,sans-serif">BJT Common-Emitter (CE) Amplifier · Voltage-Divider Bias</text>' +
+          '<line x1="150" y1="44" x2="365" y2="44" stroke="#f87171" stroke-width="2.4"/>' +
+          '<text x="372" y="48" fill="#f87171" font-size="12" font-weight="700" font-family="system-ui,sans-serif">+V_CC</text>' +
+          '<line x1="175" y1="44" x2="175" y2="62" stroke="#e2e8f0" stroke-width="2"/>' +
+          '<polyline points="175,62 165,67 185,75 165,83 185,91 165,99 175,104" fill="none" stroke="#fbbf24" stroke-width="2"/>' +
+          '<text x="150" y="86" text-anchor="end" fill="#fde68a" font-size="11.5" font-weight="700" font-family="system-ui,sans-serif">R₁</text>' +
+          '<line x1="175" y1="104" x2="175" y2="142" stroke="#e2e8f0" stroke-width="2"/>' +
+          '<polyline points="175,142 165,147 185,155 165,163 185,171 165,179 175,184" fill="none" stroke="#fbbf24" stroke-width="2"/>' +
+          '<text x="150" y="166" text-anchor="end" fill="#fde68a" font-size="11.5" font-weight="700" font-family="system-ui,sans-serif">R₂</text>' +
+          '<line x1="175" y1="184" x2="175" y2="210" stroke="#e2e8f0" stroke-width="2"/>' +
+          '<circle cx="48" cy="126" r="5" fill="#0f172a" stroke="#60a5fa" stroke-width="2"/>' +
+          '<text x="48" y="112" text-anchor="middle" fill="#60a5fa" font-size="11.5" font-weight="700" font-family="system-ui,sans-serif">V_in</text>' +
+          '<line x1="53" y1="126" x2="96" y2="126" stroke="#e2e8f0" stroke-width="2"/>' +
+          '<line x1="96" y1="112" x2="96" y2="140" stroke="#38bdf8" stroke-width="2.6"/>' +
+          '<line x1="105" y1="112" x2="105" y2="140" stroke="#38bdf8" stroke-width="2.6"/>' +
+          '<text x="101" y="104" text-anchor="middle" fill="#7dd3fc" font-size="10.5" font-weight="700" font-family="system-ui,sans-serif">C_in</text>' +
+          '<line x1="105" y1="126" x2="256" y2="126" stroke="#e2e8f0" stroke-width="2"/>' +
+          '<circle cx="175" cy="126" r="3.5" fill="#e2e8f0"/>' +
+          '<circle cx="278" cy="126" r="24" fill="#1e293b" stroke="#e2e8f0" stroke-width="2"/>' +
+          '<line x1="266" y1="110" x2="266" y2="142" stroke="#e2e8f0" stroke-width="3"/>' +
+          '<line x1="256" y1="126" x2="266" y2="126" stroke="#e2e8f0" stroke-width="2"/>' +
+          '<line x1="266" y1="118" x2="294" y2="96" stroke="#e2e8f0" stroke-width="2"/>' +
+          '<line x1="266" y1="134" x2="294" y2="156" stroke="#e2e8f0" stroke-width="2"/>' +
+          '<polygon points="294,156 283,153 288,145" fill="#e2e8f0"/>' +
+          '<text x="278" y="170" text-anchor="middle" fill="#cbd5e1" font-size="10" font-weight="700" font-family="system-ui,sans-serif">NPN</text>' +
+          '<line x1="294" y1="44" x2="294" y2="56" stroke="#e2e8f0" stroke-width="2"/>' +
+          '<polyline points="294,56 284,60 304,67 284,74 304,81 294,85" fill="none" stroke="#fbbf24" stroke-width="2"/>' +
+          '<text x="314" y="74" fill="#fde68a" font-size="11.5" font-weight="700" font-family="system-ui,sans-serif">R_C</text>' +
+          '<line x1="294" y1="85" x2="294" y2="96" stroke="#e2e8f0" stroke-width="2"/>' +
+          '<circle cx="294" cy="91" r="3.5" fill="#e2e8f0"/>' +
+          '<line x1="294" y1="91" x2="386" y2="91" stroke="#e2e8f0" stroke-width="2"/>' +
+          '<line x1="386" y1="77" x2="386" y2="105" stroke="#38bdf8" stroke-width="2.6"/>' +
+          '<line x1="395" y1="77" x2="395" y2="105" stroke="#38bdf8" stroke-width="2.6"/>' +
+          '<text x="391" y="69" text-anchor="middle" fill="#7dd3fc" font-size="10.5" font-weight="700" font-family="system-ui,sans-serif">C_out</text>' +
+          '<line x1="395" y1="91" x2="438" y2="91" stroke="#e2e8f0" stroke-width="2"/>' +
+          '<circle cx="443" cy="91" r="5" fill="#0f172a" stroke="#34d399" stroke-width="2"/>' +
+          '<text x="443" y="77" text-anchor="middle" fill="#34d399" font-size="11.5" font-weight="700" font-family="system-ui,sans-serif">V_out</text>' +
+          '<line x1="294" y1="156" x2="294" y2="164" stroke="#e2e8f0" stroke-width="2"/>' +
+          '<polyline points="294,164 284,169 304,177 284,185 304,193 294,198" fill="none" stroke="#fbbf24" stroke-width="2"/>' +
+          '<text x="275" y="185" text-anchor="end" fill="#fde68a" font-size="11" font-weight="700" font-family="system-ui,sans-serif">R_E</text>' +
+          '<line x1="294" y1="198" x2="294" y2="210" stroke="#e2e8f0" stroke-width="2"/>' +
+          '<line x1="294" y1="164" x2="352" y2="164" stroke="#e2e8f0" stroke-width="1.8"/>' +
+          '<line x1="352" y1="164" x2="352" y2="180" stroke="#e2e8f0" stroke-width="1.8"/>' +
+          '<line x1="340" y1="180" x2="364" y2="180" stroke="#38bdf8" stroke-width="2.4"/>' +
+          '<line x1="340" y1="188" x2="364" y2="188" stroke="#38bdf8" stroke-width="2.4"/>' +
+          '<text x="372" y="188" fill="#7dd3fc" font-size="10.5" font-weight="700" font-family="system-ui,sans-serif">C_E</text>' +
+          '<line x1="352" y1="188" x2="352" y2="210" stroke="#e2e8f0" stroke-width="1.8"/>' +
+          '<line x1="150" y1="210" x2="375" y2="210" stroke="#94a3b8" stroke-width="2.2"/>' +
+          '<text x="250" y="230" text-anchor="middle" fill="#94a3b8" font-size="11" font-family="system-ui,sans-serif">A_v ≈ −g_m (R_C ∥ R_L)  ·  180° phase inversion</text>' +
           '</svg>'
       },
       ch: {
@@ -634,20 +635,20 @@
         ],
         example: '**Brown – Black – Red – Gold**: digits `1, 0`, multiplier `10² = 100`, tolerance `±5%` → `10 × 100 = 1000 Ω = 1 kΩ ±5%`.',
         svgRaw: '<svg viewBox="0 0 500 165" width="100%" role="img" aria-label="4-band axial resistor color code diagram for 1 kilo-ohm" style="max-width:500px;height:auto;display:block;margin:8px auto">' +
-          '<rect x="4" y="4" width="492" height="157" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>' +
-          '<text x="250" y="25" text-anchor="middle" fill="#1e293b" font-size="13" font-weight="700" font-family="system-ui,sans-serif">4-Band Axial Resistor — Brown · Black · Red · Gold</text>' +
-          '<line x1="36" y1="86" x2="122" y2="86" stroke="#64748b" stroke-width="8" stroke-linecap="round"/>' +
-          '<line x1="378" y1="86" x2="464" y2="86" stroke="#64748b" stroke-width="8" stroke-linecap="round"/>' +
-          '<rect x="118" y="54" width="264" height="64" rx="22" fill="#f3dfc1" stroke="#b08968" stroke-width="2.4"/>' +
+          '<rect x="4" y="4" width="492" height="157" rx="12" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>' +
+          '<text x="250" y="25" text-anchor="middle" fill="#f1f5f9" font-size="13" font-weight="700" font-family="system-ui,sans-serif">4-Band Axial Resistor — Brown · Black · Red · Gold</text>' +
+          '<line x1="36" y1="86" x2="122" y2="86" stroke="#94a3b8" stroke-width="8" stroke-linecap="round"/>' +
+          '<line x1="378" y1="86" x2="464" y2="86" stroke="#94a3b8" stroke-width="8" stroke-linecap="round"/>' +
+          '<rect x="118" y="54" width="264" height="64" rx="22" fill="#e8cfa6" stroke="#a37d59" stroke-width="2.4"/>' +
           '<rect x="158" y="55" width="22" height="62" fill="#7c3f18"/>' +
-          '<rect x="202" y="55" width="22" height="62" fill="#111827"/>' +
+          '<rect x="202" y="55" width="22" height="62" fill="#09090b"/>' +
           '<rect x="246" y="55" width="22" height="62" fill="#dc2626"/>' +
-          '<rect x="320" y="55" width="22" height="62" fill="#d97706"/>' +
-          '<text x="169" y="138" text-anchor="middle" fill="#7c3f18" font-size="11" font-weight="700" font-family="system-ui,sans-serif">1 (Brown)</text>' +
-          '<text x="213" y="138" text-anchor="middle" fill="#111827" font-size="11" font-weight="700" font-family="system-ui,sans-serif">0 (Black)</text>' +
-          '<text x="257" y="138" text-anchor="middle" fill="#dc2626" font-size="11" font-weight="700" font-family="system-ui,sans-serif">×100 (Red)</text>' +
-          '<text x="331" y="138" text-anchor="middle" fill="#b45309" font-size="11" font-weight="700" font-family="system-ui,sans-serif">±5% (Gold)</text>' +
-          '<text x="250" y="155" text-anchor="middle" fill="#475569" font-size="11" font-weight="700" font-family="system-ui,sans-serif">Result: 10 × 100 Ω = 1 kΩ ±5%</text>' +
+          '<rect x="320" y="55" width="22" height="62" fill="#f59e0b"/>' +
+          '<text x="169" y="138" text-anchor="middle" fill="#d97706" font-size="11" font-weight="700" font-family="system-ui,sans-serif">1 (Brown)</text>' +
+          '<text x="213" y="138" text-anchor="middle" fill="#e2e8f0" font-size="11" font-weight="700" font-family="system-ui,sans-serif">0 (Black)</text>' +
+          '<text x="257" y="138" text-anchor="middle" fill="#f87171" font-size="11" font-weight="700" font-family="system-ui,sans-serif">×100 (Red)</text>' +
+          '<text x="331" y="138" text-anchor="middle" fill="#fbbf24" font-size="11" font-weight="700" font-family="system-ui,sans-serif">±5% (Gold)</text>' +
+          '<text x="250" y="155" text-anchor="middle" fill="#94a3b8" font-size="11" font-weight="700" font-family="system-ui,sans-serif">Result: 10 × 100 Ω = 1 kΩ ±5%</text>' +
           '</svg>'
       },
       ch: {
@@ -679,34 +680,34 @@
         example: 'With a `5 V` supply driving a silicon diode (`V_D = 0.7 V`) at `I_F = 10 mA`: `R = (5 − 0.7) / 0.01 = 430 Ω` (use standard `470 Ω`).',
         tip: 'Always verify diode polarity: the silver/printed band on the physical diode marks the **cathode (N-side)**.',
         svgRaw: '<svg viewBox="0 0 560 205" width="100%" role="img" aria-label="PN junction diode schematic and V-I characteristic curve" style="max-width:560px;height:auto;display:block;margin:8px auto">' +
-          '<rect x="4" y="4" width="552" height="197" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>' +
-          '<text x="150" y="25" text-anchor="middle" fill="#1e293b" font-size="13" font-weight="700" font-family="system-ui,sans-serif">PN Junction Diode &amp; Symbol</text>' +
-          '<rect x="52" y="54" width="76" height="50" rx="6" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>' +
-          '<rect x="128" y="54" width="44" height="50" fill="#fef3c7" stroke="#d97706" stroke-width="1.8" stroke-dasharray="4 2"/>' +
-          '<rect x="172" y="54" width="76" height="50" rx="6" fill="#dcfce7" stroke="#0f766e" stroke-width="2"/>' +
-          '<text x="90" y="84" text-anchor="middle" fill="#1e40af" font-size="14" font-weight="800" font-family="system-ui,sans-serif">P (+)</text>' +
-          '<text x="150" y="75" text-anchor="middle" fill="#92400e" font-size="9" font-weight="700" font-family="system-ui,sans-serif">Depl.</text>' +
-          '<text x="150" y="88" text-anchor="middle" fill="#92400e" font-size="9" font-weight="700" font-family="system-ui,sans-serif">−  +</text>' +
-          '<text x="210" y="84" text-anchor="middle" fill="#0f766e" font-size="14" font-weight="800" font-family="system-ui,sans-serif">N (−)</text>' +
-          '<line x1="26" y1="79" x2="52" y2="79" stroke="#0f172a" stroke-width="2.4"/>' +
-          '<line x1="248" y1="79" x2="274" y2="79" stroke="#0f172a" stroke-width="2.4"/>' +
-          '<line x1="66" y1="150" x2="132" y2="150" stroke="#0f172a" stroke-width="2.4"/>' +
-          '<polygon points="132,130 132,170 168,150" fill="#2563eb" stroke="#0f172a" stroke-width="2"/>' +
-          '<line x1="168" y1="130" x2="168" y2="170" stroke="#0f172a" stroke-width="3.2"/>' +
-          '<line x1="168" y1="150" x2="234" y2="150" stroke="#0f172a" stroke-width="2.4"/>' +
-          '<text x="86" y="138" text-anchor="middle" fill="#1e40af" font-size="11" font-weight="700" font-family="system-ui,sans-serif">Anode (+)</text>' +
-          '<text x="214" y="138" text-anchor="middle" fill="#0f766e" font-size="11" font-weight="700" font-family="system-ui,sans-serif">Cathode (−)</text>' +
-          '<text x="150" y="190" text-anchor="middle" fill="#475569" font-size="10.5" font-family="system-ui,sans-serif">V_γ ≈ 0.7 V (Si)  ·  0.3 V (Ge)</text>' +
-          '<text x="425" y="25" text-anchor="middle" fill="#1e293b" font-size="13" font-weight="700" font-family="system-ui,sans-serif">V–I Characteristic Curve</text>' +
-          '<line x1="315" y1="132" x2="532" y2="132" stroke="#334155" stroke-width="1.6"/>' +
-          '<line x1="418" y1="42" x2="418" y2="180" stroke="#334155" stroke-width="1.6"/>' +
-          '<path d="M332,175 L335,137 C345,134 405,134 418,132 C448,132 464,130 475,120 C486,108 492,76 497,46" fill="none" stroke="#2563eb" stroke-width="2.8"/>' +
-          '<line x1="472" y1="132" x2="472" y2="146" stroke="#dc2626" stroke-width="1.5"/>' +
-          '<text x="472" y="159" text-anchor="middle" fill="#dc2626" font-size="10.5" font-weight="700" font-family="system-ui,sans-serif">0.7 V</text>' +
-          '<text x="425" y="52" fill="#0f766e" font-size="10.5" font-weight="700" font-family="system-ui,sans-serif">+I_F</text>' +
-          '<text x="526" y="147" text-anchor="end" fill="#475569" font-size="10" font-family="system-ui,sans-serif">+V_F</text>' +
-          '<text x="336" y="122" fill="#dc2626" font-size="9.5" font-weight="700" font-family="system-ui,sans-serif">Breakdown</text>' +
-          '<text x="394" y="176" text-anchor="end" fill="#475569" font-size="9.5" font-family="system-ui,sans-serif">−I_R (leakage)</text>' +
+          '<rect x="4" y="4" width="552" height="197" rx="12" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>' +
+          '<text x="150" y="25" text-anchor="middle" fill="#f1f5f9" font-size="13" font-weight="700" font-family="system-ui,sans-serif">PN Junction Diode &amp; Symbol</text>' +
+          '<rect x="52" y="54" width="76" height="50" rx="6" fill="#1e3a8a" stroke="#60a5fa" stroke-width="2"/>' +
+          '<rect x="128" y="54" width="44" height="50" fill="#451a03" stroke="#fbbf24" stroke-width="1.8" stroke-dasharray="4 2"/>' +
+          '<rect x="172" y="54" width="76" height="50" rx="6" fill="#064e3b" stroke="#34d399" stroke-width="2"/>' +
+          '<text x="90" y="84" text-anchor="middle" fill="#bfdbfe" font-size="14" font-weight="800" font-family="system-ui,sans-serif">P (+)</text>' +
+          '<text x="150" y="75" text-anchor="middle" fill="#fde68a" font-size="9" font-weight="700" font-family="system-ui,sans-serif">Depl.</text>' +
+          '<text x="150" y="88" text-anchor="middle" fill="#fde68a" font-size="9" font-weight="700" font-family="system-ui,sans-serif">−  +</text>' +
+          '<text x="210" y="84" text-anchor="middle" fill="#a7f3d0" font-size="14" font-weight="800" font-family="system-ui,sans-serif">N (−)</text>' +
+          '<line x1="26" y1="79" x2="52" y2="79" stroke="#e2e8f0" stroke-width="2.4"/>' +
+          '<line x1="248" y1="79" x2="274" y2="79" stroke="#e2e8f0" stroke-width="2.4"/>' +
+          '<line x1="66" y1="150" x2="132" y2="150" stroke="#e2e8f0" stroke-width="2.4"/>' +
+          '<polygon points="132,130 132,170 168,150" fill="#3b82f6" stroke="#e2e8f0" stroke-width="2"/>' +
+          '<line x1="168" y1="130" x2="168" y2="170" stroke="#e2e8f0" stroke-width="3.2"/>' +
+          '<line x1="168" y1="150" x2="234" y2="150" stroke="#e2e8f0" stroke-width="2.4"/>' +
+          '<text x="86" y="138" text-anchor="middle" fill="#93c5fd" font-size="11" font-weight="700" font-family="system-ui,sans-serif">Anode (+)</text>' +
+          '<text x="214" y="138" text-anchor="middle" fill="#6ee7b7" font-size="11" font-weight="700" font-family="system-ui,sans-serif">Cathode (−)</text>' +
+          '<text x="150" y="190" text-anchor="middle" fill="#94a3b8" font-size="10.5" font-family="system-ui,sans-serif">V_γ ≈ 0.7 V (Si)  ·  0.3 V (Ge)</text>' +
+          '<text x="425" y="25" text-anchor="middle" fill="#f1f5f9" font-size="13" font-weight="700" font-family="system-ui,sans-serif">V–I Characteristic Curve</text>' +
+          '<line x1="315" y1="132" x2="532" y2="132" stroke="#64748b" stroke-width="1.6"/>' +
+          '<line x1="418" y1="42" x2="418" y2="180" stroke="#64748b" stroke-width="1.6"/>' +
+          '<path d="M332,175 L335,137 C345,134 405,134 418,132 C448,132 464,130 475,120 C486,108 492,76 497,46" fill="none" stroke="#38bdf8" stroke-width="2.8"/>' +
+          '<line x1="472" y1="132" x2="472" y2="146" stroke="#f87171" stroke-width="1.5"/>' +
+          '<text x="472" y="159" text-anchor="middle" fill="#f87171" font-size="10.5" font-weight="700" font-family="system-ui,sans-serif">0.7 V</text>' +
+          '<text x="425" y="52" fill="#34d399" font-size="10.5" font-weight="700" font-family="system-ui,sans-serif">+I_F</text>' +
+          '<text x="526" y="147" text-anchor="end" fill="#94a3b8" font-size="10" font-family="system-ui,sans-serif">+V_F</text>' +
+          '<text x="336" y="122" fill="#f87171" font-size="9.5" font-weight="700" font-family="system-ui,sans-serif">Breakdown</text>' +
+          '<text x="394" y="176" text-anchor="end" fill="#94a3b8" font-size="9.5" font-family="system-ui,sans-serif">−I_R (leakage)</text>' +
           '</svg>'
       },
       ch: {
@@ -2499,6 +2500,12 @@
     const previewHtml = activeModel && W.EDU_3D_ENGINE && typeof W.EDU_3D_ENGINE.buildPreviewCardHtml === 'function'
       ? '<div id="' + esc(stageId) + '" class="ts-3d-host">' + W.EDU_3D_ENGINE.buildPreviewCardHtml(stageId, activeModel) + '</div>'
       : '';
+    const FULL_CIRCUIT_3D = new Set(['m3d_rc_filter', 'm3d_bridge_rect', 'm3d_arduino', 'm3d_8051', 'm3d_8085']);
+    const scope3dNote = activeModel
+      ? (FULL_CIRCUIT_3D.has(activeModel.model_id)
+          ? '<div class="ts-3d-scope-note full"><strong>✅ Full 3D Circuit Assembly:</strong> Showing the complete interactive <b>' + esc(activeModel.name) + '</b> layout — tap pins below to inspect every stage.</div>'
+          : '<div class="ts-3d-scope-note"><strong>🔍 3D Component Zoom:</strong> Showing the internal structure of <b>' + esc(activeModel.name) + '</b> inside this topic. Other parts of the full circuit (resistors, sources, load, connections) are shown in the Step 3 schematic above.</div>')
+      : '';
     const familyNote = (activeModel && activeModel.model_id === 'm3d_scr' && /\b(?:diac|triac|sus|sbs|scs|lascr)\b/i.test(res.query + ' ' + (primary && primary.sec ? primary.sec.title : '')))
       ? '<div class="ts-callout"><strong>3D Building-Block Reference:</strong> Showing the 4-layer <b>P–N–P–N SCR</b> unit cell. <b>DIAC / TRIAC / SBS</b> use bidirectional anti-parallel P–N–P–N pairs; <b>SUS</b> adds an ~8 V Zener; <b>SCS</b> adds an anode gate (G_A); <b>LASCR</b> adds an optical window (hν).</div>'
       : '';
@@ -2508,7 +2515,7 @@
         ((has3dModels || circuit.has3dStage) ? '<span class="ts-tag-ok">3D Available</span>' : '<span class="ts-tag-muted">No 3D Model Mapped</span>') +
         '</div>' +
         (has3dModels
-          ? familyNote + modelTabs + previewHtml +
+          ? scope3dNote + familyNote + modelTabs + previewHtml +
             (circuit.has3dStage ? '<p class="ts-muted">Tip: A live interactive 3D circuit stage is also embedded in Step 3 above.</p>' : '')
           : (circuit.has3dStage
               ? '<div class="ts-none">Interactive 3D circuit view is rendered right inside <strong>Step 3</strong> above.</div>'

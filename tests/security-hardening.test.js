@@ -599,8 +599,8 @@ test('Topic Studio Pro features: fuzzy typeahead, vs compare, calculators, live 
     assert.ok(out.includes('v13-case-card'), `Missing case explanation cards for ${mid}`);
     modes.forEach((_, idx) => sandbox.EDU_3D_ENGINE.setMode(cid, idx));
   }
-  assert.equal(Object.keys(modeMap).length, 36);
-  assert.equal(totalCases, 95);
+  assert.equal(Object.keys(modeMap).length, 37);
+  assert.equal(totalCases, 98);
   const scrHtml = makeEl('stage_mode_m3d_scr').innerHTML;
   for (const label of ['Reverse Blocking', 'Forward Blocking', 'Forward Conduction', 'Forward Breakover']) {
     assert.ok(scrHtml.includes(label), `Missing SCR mode: ${label}`);
@@ -715,9 +715,9 @@ test('Topic Studio Pro features: fuzzy typeahead, vs compare, calculators, live 
   sandbox.topicStudioSearch('Optical Fiber', 'tsInlineResults');
   assert.equal(/class="ts-res-title">Complete Summary/.test(makeEl('tsInlineResults').innerHTML), false);
 
-  // Full-site audit locks: 84 V13 SVGs (all wired), 36 rich 3D models, 36/36 multi-mode (95 cases), clean SVGs, enrichments, favicon.svg & CORS
+  // Full-site audit locks: 84 V13 SVGs (all wired), 37 rich 3D models (incl. full-circuit m3d_rc_filter), per-device legends, clean SVGs, enrichments, favicon.svg & CORS
   const E = sandbox.EDU_3D_ENGINE;
-  assert.equal(E.MODELS.length, 36);
+  assert.equal(E.MODELS.length, 37);
   assert.equal(Object.keys(sandbox.V13_CIRCUITS || {}).length, 84);
   assert.ok(E.MODELS.every((m) => Array.isArray(m.parts) && m.parts.length >= 3), 'Every 3D model must have >= 3 inspectable parts');
   assert.ok(E.MODELS.every((m) => !/tg-sbtet/i.test(m.source_url || '')), '3D source URLs must not leak legacy domain');
@@ -798,4 +798,28 @@ test('Topic Studio Pro features: fuzzy typeahead, vs compare, calculators, live 
     assert.ok(h.includes('Circuit / Diagram Available'), `Query "${q}" must display a real SVG schematic`);
     assert.ok(h.includes(marker), `Query "${q}" must render expected schematic marker "${marker}"`);
   }
+
+  // Task 15 (PR #19) 3D dark-mode CSS, full-circuit RC filter 3D model, scope note & per-device legends/pills
+  const css = fs.readFileSync(path.join(ROOT, 'assets/styles.css'), 'utf8');
+  assert.ok(css.includes('[data-theme="dark"] .v13-3d-shell'));
+  assert.ok(css.includes('[data-theme="dark"] .v13-mini-btn'));
+  assert.ok(css.includes('[data-theme="dark"] .v13-part-chip'));
+
+  sandbox.topicStudioSearch('RC Low-Pass Filter', 'tsInlineResults');
+  const rcHtml = makeEl('tsInlineResults').innerHTML;
+  assert.ok(rcHtml.includes('m3d_rc_filter'), 'RC Low-Pass Filter must mount full-circuit 3D model m3d_rc_filter');
+  assert.ok(rcHtml.includes('Full 3D Circuit Assembly'), 'Full circuit 3D model must show Full 3D Circuit Assembly badge');
+
+  sandbox.topicStudioSearch('Buck Converter', 'tsInlineResults');
+  assert.ok(makeEl('tsInlineResults').innerHTML.includes('3D Component Zoom'), 'Single-component 3D model must show 3D Component Zoom note');
+
+  // Verify m3d_capacitor legend & mode pills no longer show diode wording, and sc.addSphere exists (fixes radar_dish/solar_cell/logic_gate/rc_filter)
+  const capHost = makeEl('tsCap3dTest');
+  E.mount('tsCap3dTest', 'm3d_capacitor', { modeIdx: 1 });
+  const src02 = fs.readFileSync(path.join(ROOT, 'assets/modules/02-v13-circuits-3d.js'), 'utf8');
+  assert.equal(src02.includes("if (mid === 'm3d_capacitor') return [['v13-dot-e', 'Electric Field Flux (V/d)']"), true);
+  assert.equal(src02.includes("if (mid === 'm3d_capacitor') return md.id === 'hi' || /high/i.test(md.label) ? 'High C'"), true);
+  assert.equal(src02.includes('function addSphere('), true, 'createScene must define addSphere');
+  assert.equal(src02.includes('return { addBox, addCyl, addLine, addDot, addSphere, flush };'), true, 'createScene must export addSphere');
+  assert.ok(capHost);
 });

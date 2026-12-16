@@ -3690,6 +3690,21 @@
         { id:'core', n:3, name:'Master–Slave Latch Core', pos:[0,0.15,0], fn:'Cross-coupled NAND/NOR feedback loop holding 1 bit stably.', wp:'Master samples while CLK=0; Slave outputs cleanly on ↑ CLK.', rel:'Building block of SRAM registers, FPGAs & shift registers.' },
         { id:'qout', n:4, name:'Outputs Q & Complement Q̄', pos:[1.35,0.15,0], fn:'Drives next logic stage with buffered logic level.', wp:'Characteristic equation: Q(t+1) = D.', rel:'Glowing cyan LED = stored Logic 1.' }
       ]
+    },
+    {
+      model_id:'m3d_rc_filter', br:'EC', sid:'ec105', uid:'u3', ch:'ec105:ch3', tid:'ec105:u3:t0',
+      name:'Complete RC Low-Pass Filter Circuit (3D)', code:'FILTERS', format:'Parametric WebGL/Canvas3D',
+      license:'Built-in Open Educational Model (CC0)', source_url:'https://topic-studio.vercel.app/#3d-rc-filter',
+      desc:'Full 3D assembly of a first-order RC Low-Pass Filter (V_in → Resistor R → V_out tap → Capacitor C → GND). Slide frequency ratio f/f_c to watch low frequencies pass to V_out while high frequencies shunt to GND through C!',
+      supportsExplode:true, supportsCutaway:true,
+      ctrl:{ label:'Frequency Ratio (f / f_c)', min:0.1, max:5, step:0.1, val:1.0, unit:'×f_c' },
+      parts:[
+        { id:'vin', n:1, name:'V_in Input Terminal', pos:[-1.85,0.55,0], fn:'Feeds AC / step input signal into series resistor R.', wp:'Source voltage V_in drives RC voltage divider.', rel:'Left red terminal on breadboard rail.' },
+        { id:'res', n:2, name:'Series Resistor R', pos:[-0.65,0.55,0], fn:'Limits charging current and sets RC time constant τ = R·C.', wp:'Drops increasing voltage at high f as X_C shrinks below R.', rel:'In series between V_in and V_out junction.' },
+        { id:'vout', n:3, name:'V_out Junction Tap', pos:[0.45,0.55,0], fn:'Output taken directly across capacitor C.', wp:'|H(f)| = 1/√(1+(f/f_c)²); at f = f_c, output is 70.7% (−3 dB, −45°).', rel:'Gold node between R and top plate of C.' },
+        { id:'cap', n:4, name:'Shunt Capacitor C', pos:[0.45,-0.15,0], fn:'Passes high-frequency noise to GND while holding DC / low-f.', wp:'Reactance X_C = 1/(2πfC) falls sharply as frequency rises.', rel:'Connected vertically from V_out node down to GND rail.' },
+        { id:'gnd', n:5, name:'Ground Bus (GND)', pos:[0.0,-0.85,0], fn:'Common 0 V reference return path.', wp:'Shunts attenuated high-frequency AC current safely back to source.', rel:'Bottom blue bus rail across the circuit.' }
+      ]
     }
   ];
 
@@ -3799,6 +3814,9 @@
     function addDot(p, r, color, partId){
       dots.push({ p, r, color, a: alphaFor(partId, 1) });
     }
+    function addSphere(x, y, z, r, color, partId){
+      addDot([x, y, z], Math.max(3.5, (r || 0.1) * 52), color, partId);
+    }
 
     function flush(ctx, proj, wire){
       const items = [];
@@ -3839,7 +3857,7 @@
         }
       }
     }
-    return { addBox, addCyl, addLine, addDot, flush };
+    return { addBox, addCyl, addLine, addDot, addSphere, flush };
   }
 
   function wrapPos(v, len){
@@ -4100,6 +4118,11 @@
       { id:'hold', label:'Hold (CLK = 0)', ctrlVal:0, cond:'Between Edges', junctions:'Memory Latched', state:'OFF', path:'Cross-coupled feedback locks previous Q ignoring D noise', desc:'Edge-triggered isolation prevents combinational glitches from corrupting stored state.' },
       { id:'set1', label:'Capture D = 1', ctrlVal:1, cond:'↑ CLK with D = 1', junctions:'Q → HIGH (1)', state:'ON', path:'Rising edge transfers D=1 cleanly to buffered output Q', desc:'LED glows cyan indicating Logic 1 captured synchronously.' },
       { id:'rst0', label:'Capture D = 0', ctrlVal:2, cond:'↑ CLK with D = 0', junctions:'Q → LOW (0)', state:'OFF', path:'Rising edge clears output Q cleanly to Logic 0', desc:'Q̄ rises to Logic 1 complementing Q.' }
+    ],
+    m3d_rc_filter: [
+      { id:'pass', label:'Passband (f = 0.1·f_c)', ctrlVal:0.1, cond:'f ≪ f_c (X_C ≫ R)', junctions:'|H| ≈ 0.995 (−0.04 dB)', state:'ON', path:'Signal passes through R straight to V_out; C blocks low frequency', desc:'Output amplitude nearly equals V_in with almost zero phase lag (~−5.7°).' },
+      { id:'cut', label:'Cutoff (f = f_c)', ctrlVal:1.0, cond:'f = 1 / 2πRC (X_C = R)', junctions:'|H| = 0.707 (−3 dB)', state:'WARN', path:'Equal voltage drop across R and C; energy splits evenly', desc:'Half-power corner frequency: V_out = 70.7% of V_in with −45° phase lag.' },
+      { id:'shunt', label:'Stopband (f = 5·f_c)', ctrlVal:5.0, cond:'f ≫ f_c (X_C ≪ R)', junctions:'|H| ≈ 0.196 (−14.2 dB)', state:'OFF', path:'C acts like low-impedance bypass shunting AC straight to GND', desc:'High-frequency noise drops at −20 dB/decade above f_c.' }
     ]
   };
 
@@ -4801,7 +4824,62 @@
       sc.addSphere(1.55, 0.25, 0, 0.2, m===1?'#22d3ee':'#334155', 'qout');
       return m===0 ? 'HOLD Mode · Clock LOW · Stored Bit Latched Safely' : (m===1 ? 'CAPTURE D=1 · ↑CLK · Q = 1 (LED ON)' : 'CAPTURE D=0 · ↑CLK · Q = 0 (LED OFF)');
     }
+    if (mid === 'm3d_rc_filter') {
+      const ratio = Math.max(0.1, Number(v) || 1);
+      const gain = 1 / Math.sqrt(1 + ratio * ratio);
+      const db = 20 * Math.log10(gain);
+      const ph = -Math.atan(ratio) * 180 / Math.PI;
+      // Base GND bus + PCB strip
+      sc.addBox(0, -0.88 - ex * 0.35, 0, 4.3, 0.14, 0.65, '#1e3a8a', 'gnd');
+      sc.addLine([-2.0, 0.55 + ex * 0.25, 0], [-1.15, 0.55 + ex * 0.25, 0], '#f87171', 4, 'vin');
+      sc.addCyl(-1.92, 0.55 + ex * 0.25, 0, 0.13, 0.32, 'y', 10, '#ef4444', 'vin');
+      // Axial Resistor R with color bands
+      sc.addCyl(-0.62, 0.55 + ex * 0.25, 0, 0.24, 1.05, 'x', 12, '#d6b27c', 'res');
+      sc.addCyl(-0.88, 0.55 + ex * 0.25, 0, 0.246, 0.10, 'x', 12, '#92400e', 'res');
+      sc.addCyl(-0.66, 0.55 + ex * 0.25, 0, 0.246, 0.10, 'x', 12, '#0f172a', 'res');
+      sc.addCyl(-0.44, 0.55 + ex * 0.25, 0, 0.246, 0.10, 'x', 12, '#dc2626', 'res');
+      // V_out wire & gold tap turret
+      sc.addLine([-0.08, 0.55 + ex * 0.25, 0], [1.65, 0.55 + ex * 0.25, 0], '#34d399', 4, 'vout');
+      sc.addSphere(0.45, 0.55 + ex * 0.25, 0, 0.15, '#fbbf24', 'vout');
+      sc.addCyl(1.68, 0.55 + ex * 0.25, 0, 0.12, 0.28, 'y', 10, '#34d399', 'vout');
+      // Shunt Capacitor C (plates + cyan dielectric slab)
+      sc.addLine([0.45, 0.55 + ex * 0.25, 0], [0.45, 0.18, 0], '#94a3b8', 3, 'cap');
+      sc.addBox(0.45, 0.12, 0, 0.72, 0.08, 0.72, '#cbd5e1', 'cap');
+      sc.addBox(0.45, -0.14, 0, 0.66, 0.34, 0.66, st.cutaway ? '#38bdf8' : '#0284c7', 'cap');
+      sc.addBox(0.45, -0.38, 0, 0.72, 0.08, 0.72, '#94a3b8', 'cap');
+      sc.addLine([0.45, -0.42, 0], [0.45, -0.82 - ex * 0.35, 0], '#60a5fa', 3, 'gnd');
+      // Animated pulses: emerald flow toward V_out (strong at low f), cyan shunt down C→GND (strong at high f)
+      const p = (t * 0.85) % 1;
+      sc.addSphere(-1.8 + p * 2.25, 0.55 + ex * 0.25, 0, 0.085, '#fbbf24', 'vin');
+      sc.addSphere(0.45 + p * 1.18, 0.55 + ex * 0.25, 0, 0.06 + 0.06 * gain, '#34d399', 'vout');
+      if (ratio >= 0.6) sc.addSphere(0.45, 0.50 - p * 1.25, 0, 0.06 + 0.05 * Math.min(1, ratio / 3), '#38bdf8', 'cap');
+      return `f/f_c = ${ratio.toFixed(1)}× · |H| = ${gain.toFixed(3)} (${db.toFixed(1)} dB) · Phase = ${ph.toFixed(0)}°`;
+    }
     return '';
+  }
+
+  // Per-model physically accurate 3D legend & operating-mode pill labels (never stamp diode wording on passive/RF/digital models!)
+  function getLegendForModel(mid) {
+    if (mid === 'm3d_capacitor') return [['v13-dot-e', 'Electric Field Flux (V/d)'], ['v13-dot-h', 'Charge Plates (+Q / −Q)'], ['v13-dot-b', 'Insulating Dielectric (ε_r)']];
+    if (mid === 'm3d_rc_filter') return [['v13-dot-h', 'V_in / Resistor R Drop'], ['v13-dot-e', 'V_out Pass Signal'], ['v13-dot-b', 'High-f Shunt (C → GND)']];
+    if (['m3d_resistor', 'm3d_heatsink'].includes(mid)) return [['v13-dot-h', 'Conventional Current (I)'], ['v13-dot-e', 'Drift Electrons (e⁻)'], ['v13-dot-b', 'Joule Heat (I²R)']];
+    if (['m3d_inductor', 'm3d_transformer', 'm3d_toroid', 'm3d_relay', 'm3d_motor'].includes(mid)) return [['v13-dot-h', 'Coil Current (I)'], ['v13-dot-e', 'Magnetic Flux (B / Φ)'], ['v13-dot-b', 'Induced EMF / Force']];
+    if (['m3d_em_wave', 'm3d_coax', 'm3d_dipole', 'm3d_waveguide', 'm3d_satellite', 'm3d_radar_dish', 'm3d_fiber'].includes(mid)) return [['v13-dot-e', 'E-Field / Light Ray'], ['v13-dot-h', 'H-Field / Cladding'], ['v13-dot-b', 'Wave Propagation (k)']];
+    if (['m3d_kmap_cube', 'm3d_8085', 'm3d_8051', 'm3d_fpga', 'm3d_arduino', 'm3d_ic_dip8', 'm3d_logic_gate', 'm3d_bridge_rect', 'm3d_crt_tube'].includes(mid)) return [['v13-dot-e', 'Active / HIGH Signal'], ['v13-dot-h', 'Control / Bus Path'], ['v13-dot-b', 'LOW / Ground Reference']];
+    if (['m3d_laplace', 'm3d_neural', 'm3d_vectors', 'm3d_shm'].includes(mid)) return [['v13-dot-e', 'Output / Response'], ['v13-dot-h', 'Input / Force'], ['v13-dot-b', 'Reference Axis / Threshold']];
+    return [['v13-dot-e', 'Electrons (e⁻)'], ['v13-dot-h', 'Holes (h⁺) / Conventional (I)'], ['v13-dot-b', 'Depletion / Barrier']];
+  }
+  function getModePill(mid, md) {
+    if (['m3d_si_lattice', 'm3d_pn_junction', 'm3d_bjt_npn', 'm3d_jfet', 'm3d_mosfet', 'm3d_cmos_inv', 'm3d_scr', 'm3d_solar_cell'].includes(mid)) {
+      return md.state === 'ON' ? 'Conducting' : md.state === 'BRK' ? 'Breakdown' : md.state === 'WARN' ? 'Low Gain' : 'Blocking';
+    }
+    if (mid === 'm3d_capacitor') return md.id === 'hi' || /high/i.test(md.label) ? 'High C' : /low/i.test(md.label) ? 'Low C' : 'Nominal';
+    if (mid === 'm3d_rc_filter') return md.state === 'ON' ? 'Passband' : md.state === 'WARN' ? '−3 dB Cutoff' : 'Attenuated';
+    if (['m3d_resistor', 'm3d_heatsink'].includes(mid)) return md.state === 'ON' ? 'Active' : md.state === 'WARN' ? 'Warm' : 'Nominal';
+    if (['m3d_inductor', 'm3d_transformer', 'm3d_toroid'].includes(mid)) return md.state === 'ON' ? 'High Flux' : md.state === 'WARN' ? 'Nominal' : 'Low Flux';
+    if (['m3d_relay', 'm3d_motor', 'm3d_shm'].includes(mid)) return md.state === 'ON' ? 'Energized' : md.state === 'WARN' ? 'Transition' : 'Idle';
+    if (['m3d_em_wave', 'm3d_coax', 'm3d_dipole', 'm3d_waveguide', 'm3d_satellite', 'm3d_radar_dish', 'm3d_fiber'].includes(mid)) return md.state === 'ON' ? 'Propagating' : md.state === 'WARN' ? 'Marginal' : 'Attenuated';
+    return md.state === 'ON' ? 'Active' : md.state === 'BRK' ? 'Peak' : md.state === 'WARN' ? 'Caution' : 'Standby';
   }
 
   // Lazy-mount a 3D model INSIDE a specific DOM container (with progress bar & full cleanup)
@@ -4847,11 +4925,10 @@
 
     const finishMount = () => {
       if (st.disposed) return;
+      const legendItems = getLegendForModel(modelId);
       const modesHtml = modes ? `
           <div class="v13-3d-legend">
-            <span><i class="v13-dot-e"></i> Electrons (e⁻)</span>
-            <span><i class="v13-dot-h"></i> Holes (h⁺) / Conventional Current (I)</span>
-            <span><i class="v13-dot-b"></i> Reverse-Biased Barrier</span>
+            ${legendItems.map(([cls, txt]) => `<span><i class="${cls}"></i> ${esc(txt)}</span>`).join('')}
           </div>
           <div class="v13-3d-modes" id="${esc(containerId)}_modes">
             <span class="v13-modes-lbl">Operating Modes (click to switch 3D state):</span>
@@ -4860,7 +4937,7 @@
           <div class="v13-cases-grid" id="${esc(containerId)}_cases">
             ${modes.map((md, idx) => `
               <button type="button" class="v13-case-card${idx === st.modeIdx ? ' active' : ''}" data-midx="${idx}" data-on-click="EDU_3D_ENGINE.setMode('${esc(containerId)}',${idx})">
-                <div class="v13-case-hd"><b>${esc(md.label)}</b><span class="v13-case-pill v13-st-${esc(md.state.toLowerCase())}">${esc(md.state === 'ON' ? 'Conducting' : md.state === 'BRK' ? 'Breakdown' : md.state === 'WARN' ? 'Low Gain' : 'Blocking')}</span></div>
+                <div class="v13-case-hd"><b>${esc(md.label)}</b><span class="v13-case-pill v13-st-${esc(md.state.toLowerCase())}">${esc(getModePill(modelId, md))}</span></div>
                 <div class="v13-case-cond"><code>${esc(md.cond)}</code> · <span>${esc(md.junctions)}</span></div>
                 <div class="v13-case-path"><strong>Path:</strong> ${esc(md.path)}</div>
                 <p class="v13-case-desc">${esc(md.desc)}</p>
