@@ -398,9 +398,9 @@
     m3d_rc_filter: ['rc low-pass', 'rc low pass', 'rc low-pass filter', 'rc high-pass', 'rc high pass', 'rc filter', 'low-pass filter', 'low pass filter', 'high-pass filter', 'high pass filter', 'rc transient', 'time constant', 'cutoff frequency'],
     m3d_lc_oscillator: ['colpitts', 'hartley', 'lc oscillator', 'tank circuit', 'rf oscillator', 'split capacitor', 'tapped inductor', 'clapp', 'armstrong'],
     m3d_rc_oscillator: ['rc phase-shift', 'rc phase shift', 'phase-shift oscillator', 'phase shift oscillator', 'rc oscillator', 'wien bridge', 'wien oscillator', 'barkhausen', 'audio sine'],
-    m3d_opamp_amp: ['op-amp', 'opamp', 'inverting amplifier', 'non-inverting', 'instrumentation amplifier', 'schmitt trigger', 'comparator', 'negative feedback', 'feedback amplifier', 'feedback topologies', 'summing amplifier', 'differential amplifier', 'voltage follower', 'integrator', 'differentiator', 'logarithmic amplifier', 'log amplifier', 'log amp', 'antilogarithmic amplifier', 'antilog amplifier', 'antilog amp', 'exponential amplifier', 'transdiode'],
+    m3d_opamp_amp: ['op-amp', 'opamp', 'inverting amplifier', 'non-inverting', 'schmitt trigger', 'negative feedback', 'feedback amplifier', 'feedback topologies', 'voltage follower', 'logarithmic amplifier', 'log amplifier', 'log amp', 'antilogarithmic amplifier', 'antilog amplifier', 'antilog amp', 'exponential amplifier', 'transdiode'],
     m3d_sigma_delta_adc: ['sigma-delta', 'sigma delta', 'delta-sigma', 'delta sigma', 'oversampling adc', 'noise shaping', 'decimation filter', 'pdm bitstream', 'sinc3'],
-    m3d_rlc_series: ['series rlc', 'rlc circuit', 'rlc series', 'impedance triangle', 'thevenin', 'norton', 'kvl', 'kcl', 'star delta', 'star-delta', 'superposition', 'maximum power transfer'],
+    m3d_rlc_series: ['series rlc', 'rlc circuit', 'rlc series', 'impedance triangle', 'rlc resonance', 'series resonance', 'parallel resonance'],
     m3d_voltage_reg: ['7805', 'ic 7805', '7812', 'lm317', 'voltage regulator', 'linear regulator', 'power supply', 'regulated dc', 'dropout voltage'],
     m3d_pcb_stackup: ['pcb stack-up', 'pcb stackup', 'pcb', 'fr-4', '4-layer', 'via construction', 'plated through', 'microstrip', 'stripline', 'gerber'],
     m3d_capacitor: ['capacitor', 'capacitance', 'dielectric', 'parallel plate', 'rc low-pass', 'rc filter', 'low-pass', 'low pass', 'esr', 'farad'],
@@ -410,34 +410,34 @@
     m3d_relay: ['relay', 'spdt', 'electromagnetic relay', 'armature', 'flyback diode', 'contactor'],
     m3d_si_lattice: ['silicon', 'crystal lattice', 'intrinsic', 'extrinsic', 'doping', 'pentavalent', 'trivalent', 'semiconductor', 'covalent bond', 'n-type', 'p-type', 'hole drift', 'electron drift', 'donor', 'acceptor', 'boron', 'phosphorus', 'arsenic', 'drift velocity', 'recombination'],
     m3d_pn_junction: ['pn junction', 'diode', 'depletion', 'rectifier', 'half wave', 'full wave', 'bridge rectifier', 'zener', 'forward bias', 'reverse bias', 'barrier potential', 'clipper', 'clamper', 'schottky', 'varactor', 'tunnel diode', 'pin diode', 'photodiode', 'led', 'avalanche', 'breakdown', 'reverse breakdown', 'zener breakdown', 'zero bias', 'knee voltage', 'shockley'],
-    m3d_bjt_npn: ['bjt', 'npn', 'pnp', 'bipolar junction', 'common emitter', 'common base', 'common collector', 'emitter follower', 'darlington', 'ce amplifier', 'push-pull', 'push pull', 'class b', 'class ab', 'power amplifier', 'q-point', 'biasing', 'base current', 'collector current', 'thermal runaway', 'early effect', 'active region', 'reverse active', 'reverse-active', 'cutoff', 'cut-off', 'saturation region', 'switch mode'],
+    m3d_bjt_npn: ['bjt', 'npn', 'pnp', 'bipolar junction', 'common emitter', 'ce amplifier', 'q-point', 'biasing', 'base current', 'collector current', 'thermal runaway', 'early effect', 'active region', 'reverse active', 'reverse-active', 'cutoff', 'cut-off', 'saturation region', 'switch mode'],
     m3d_jfet: ['jfet', 'pinch off', 'pinch-off', 'field effect transistor', 'drain characteristics', 'transconductance', 'n-channel', 'p-channel', 'ohmic region', 'idss', 'depletion wedge'],
-    m3d_mosfet: ['mosfet', 'nmos', 'pmos', 'igbt', 'vmos', 'dmos', 'power mosfet', 'mos transistor', 'enhancement', 'depletion mosfet', 'insulated gate', 'gate oxide', 'threshold voltage', 'channel inversion', 'triode', 'triode region', 'linear region', 'pinch off', 'pinch-off', 'inversion layer', 'finfet', 'body effect', 'buck', 'boost', 'buck-boost', 'chopper', 'vlsi', 'wafer', 'photolithography'],
+    m3d_mosfet: ['mosfet', 'nmos', 'pmos', 'igbt', 'vmos', 'dmos', 'power mosfet', 'mos transistor', 'enhancement', 'depletion mosfet', 'insulated gate', 'gate oxide', 'threshold voltage', 'channel inversion', 'triode', 'triode region', 'linear region', 'pinch off', 'pinch-off', 'inversion layer', 'finfet', 'body effect', 'buck', 'boost', 'buck-boost', 'chopper'],
     m3d_heatsink: ['heatsink', 'heat sink', 'to-220', 'power transistor', 'thermal resistance', 'power dissipation', 'cooling fin'],
     m3d_kmap_cube: ['k-map', 'kmap', 'karnaugh', 'boolean', 'gray code', 'logic simplification', 'minterm', 'maxterm', 'hypercube', 'digital logic'],
-    m3d_em_wave: ['em wave', 'electromagnetic wave', 'maxwell', 'poynting', 'polarization', 'transverse wave', 'propagation', 'am modulator', 'am amplitude', 'envelope waveform', 'am detector', 'amplitude modulation', 'fm discriminator', 'superhet', 'superheterodyne', 'mixer', 'digital modulation', 'ask', 'fsk', 'bpsk', 'qpsk'],
+    m3d_em_wave: ['em wave', 'electromagnetic wave', 'maxwell equations', 'maxwell equation', 'poynting', 'polarization', 'transverse wave', 'propagation', 'am modulator', 'am amplitude', 'envelope waveform', 'am detector', 'amplitude modulation', 'fm discriminator', 'superhet', 'superheterodyne', 'mixer', 'digital modulation', 'ask', 'fsk', 'bpsk', 'qpsk'],
     m3d_crt_tube: ['crt', 'cro', 'cathode ray', 'oscilloscope', 'electron gun', 'deflection plate', 'phosphor screen'],
     m3d_8085: ['8085', '8255', '8255a', 'ppi', 'microprocessor', 'opcode', 'accumulator', 'alu', 'address bus', 'data bus', 'flag register'],
     m3d_8051: ['8051', 'microcontroller', 'sfr', 'port 0', 'timer 0', 'uart', 'keil', 'embedded'],
     m3d_coax: ['coax', 'coaxial', 'transmission line', 'characteristic impedance', 'vswr', 'smith chart', 'reflection coefficient'],
     m3d_dipole: ['dipole', 'antenna', 'half wave dipole', 'radiation pattern', 'gain', 'directivity', 'friis', 'yagi', 'cellular', 'frequency reuse', 'hexagonal cluster'],
     m3d_waveguide: ['waveguide', 'te10', 'microwave', 'cutoff frequency', 'hollow guide', 's-parameter', 'cavity'],
-    m3d_cmos_inv: ['cmos', 'inverter', 'p-well', 'n-well', 'twin-tub', 'twin tub', 'latch-up', 'latchup', 'vlsi fabrication', 'cmos fabrication', 'stick diagram', 'static power', 'pmos pull-up', 'nmos pull-down', 'noise margin', 'cmos gate', 'cmos nand', 'cmos nor', 'transmission gate'],
+    m3d_cmos_inv: ['cmos', 'cmos inverter', 'p-well', 'n-well', 'twin-tub', 'twin tub', 'latch-up', 'latchup', 'vlsi fabrication', 'cmos fabrication', 'stick diagram', 'static power', 'pmos pull-up', 'nmos pull-down', 'noise margin'],
     m3d_satellite: ['satellite', 'geo', 'meo', 'leo', 'orbit', 'transponder', 'uplink', 'downlink', 'footprint', 'link budget'],
     m3d_fiber: ['optical fiber', 'optical fibre', 'fiber optic', 'total internal reflection', 'numerical aperture', 'snell', 'single mode', 'multimode', 'dispersion', 'dwm', 'dwdm', 'tcp/ip', 'osi', 'encapsulation'],
     m3d_fpga: ['fpga', 'clb', 'lookup table', 'lut', 'verilog', 'hdl', 'cpld', 'asic', 'synthesis'],
-    m3d_scr: ['scr', 'thyristor', 'triac', 'diac', 'ujt', 'unijunction', 'relaxation oscillator', 'gto', 'lascr', 'scs', 'sus', 'sbs', 'silicon controlled rectifier', 'snubber', 'power electronics', 'latching current', 'holding current', 'firing angle', 'controlled rectifier', 'forward blocking', 'reverse blocking', 'forward conduction', 'forward breakover', 'breakover', 'phase control', 'half controlled', 'full controlled', 'regenerative', 'latching'],
+    m3d_scr: ['scr', 'thyristor', 'diac', 'gto', 'lascr', 'scs', 'sus', 'sbs', 'silicon controlled rectifier', 'snubber', 'latching current', 'holding current', 'firing angle', 'controlled rectifier', 'forward blocking', 'reverse blocking', 'forward conduction', 'forward breakover', 'breakover', 'phase control', 'half controlled', 'full controlled', 'regenerative', 'latching'],
     m3d_laplace: ['laplace', 'pole zero', 'pole-zero', 'transfer function', 's-plane', 'bibo stability', 'heaviside', 'control loop', 'control system', 'pid', 'bode', 'nyquist', 'convolution', 'lti system'],
-    m3d_arduino: ['arduino', 'uno', 'atmega328', 'iot', 'esp32', 'pwm', 'gpio', 'adc'],
+    m3d_arduino: ['arduino', 'uno', 'atmega328', 'iot', 'esp32', 'gpio', 'arduino pwm', 'arduino adc'],
     m3d_neural: ['neural network', 'mlp', 'perceptron', 'deep learning', 'backpropagation', 'activation function', 'softmax', 'self-attention', 'transformer architecture', 'ai model'],
     m3d_vectors: ['vector', 'cross product', 'right hand rule', 'dot product', 'curl', 'gradient', 'divergence', 'conic', 'ellipse', 'parabola', 'hyperbola', 'eccentricity'],
     m3d_shm: ['shm', 'simple harmonic', 'spring mass', 'oscillation', 'pendulum', 'angular frequency', 'damping', 'resonance mechanical', 'trigonometric', 'unit circle', 'derivative', 'definite integral', 'calculus'],
     m3d_radar_dish: ['radar', 'radar block', 'radar dish', 'parabolic dish', 'radar antenna', 'mti radar', 'cw radar', 'doppler radar', 'pulsed radar', 'ppi display', 'duplexer', 'azimuth scan', 'radar range'],
     m3d_motor: ['induction motor', 'dc motor', 'ac motor', 'squirrel cage', 'slip', 'stator', 'armature', 'rotating magnetic field', '3-phase motor', 'blc', 'bldc', 'stepper motor'],
     m3d_solar_cell: ['solar cell', 'photovoltaic', 'pv panel', 'mppt', 'photodiode', 'open circuit voltage', 'irradiance', 'am1.5'],
-    m3d_ic_dip8: ['ic 555', '555 timer', '555 astable', 'ic 741', '741 op-amp', 'dip-8', 'dip8', 'astable multivibrator', 'monostable', 'pll', 'phase-locked loop', 'ic 565', 'leadframe', 'bond wire'],
+    m3d_ic_dip8: ['ic 555', '555 timer', '555 astable', 'ic 741', '741 op-amp', 'dip-8', 'dip8', 'astable multivibrator', 'monostable', 'leadframe', 'bond wire'],
     m3d_bridge_rect: ['bridge rectifier', 'full wave bridge', 'full-wave bridge', 'filter capacitor', 'ripple factor', 'piv', 'rectifier filter', 'd1 d2 d3 d4'],
-    m3d_logic_gate: ['d flip flop', 'd-flip-flop', 'd flip-flop', 'jk flip flop', 'flip flop', 'flip-flop', 'master slave', 'latch', 'edge triggered', 'sequential memory', 'shift register', 'setup time', 'hold time', 'full adder', 'half adder', 'nand gate', 'nand universal', 'nand', 'mux', 'multiplexer', 'ripple counter', 'up-counter', 'mod-16', 'ring counter', 'logic gate']
+    m3d_logic_gate: ['d flip flop', 'd-flip-flop', 'd flip-flop', 'sequential memory', 'setup time', 'hold time', 'edge triggered', 'nand universal']
   };
 
   /* ---------------- Stop words & tokenizer ---------------- */
@@ -1386,17 +1386,32 @@
       if (m.model_id === 'm3d_waveguide' && /\b(oven|cooker|kitchen)\b/.test(qObj.raw)) {
         s = 0;
       }
-      if (m.model_id === 'm3d_bjt_npn' && /\b(mosfet|cmos|nmos|pmos|jfet|igbt|triode)\b/.test(qObj.raw) && !/\bbjt\b|\bnpn\b|\bpnp\b/.test(qObj.raw)) {
+      if (m.model_id === 'm3d_em_wave' && /\bbridge\b/.test(qObj.raw)) {
+        s = 0;
+      }
+      if (m.model_id === 'm3d_sigma_delta_adc' && /\b(?:pcm|sar|flash|dual[- ]?slope)\b/.test(qObj.raw) && !/\b(?:sigma[- ]?delta|delta[- ]?sigma)\b/.test(qObj.raw)) {
+        s = 0;
+      }
+      if (m.model_id === 'm3d_bjt_npn' && /\b(mosfet|cmos|nmos|pmos|jfet|igbt|triode|common[- ]?base|common[- ]?collector|emitter\s+follower|darlington|cascode|push[- ]?pull|class[- ]?[abc]|class[- ]?ab)\b/.test(qObj.raw) && !/\b(?:bjt|npn|pnp|common[- ]?emitter|ce\s+amp)\b/.test(qObj.raw)) {
         s = 0;
       }
       if (m.model_id === 'm3d_mosfet' && /\bjfet\b/.test(qObj.raw) && !/\b(mosfet|nmos|pmos|igbt)\b/.test(qObj.raw)) {
         s = 0;
       }
-      if (m.model_id === 'm3d_pn_junction' && /\b(scr|thyristor|triac|diac|gto|lascr|forward blocking|reverse blocking|forward breakover|breakover)\b/.test(qObj.raw) && !/\b(pn junction|diode|zener|schottky|varactor)\b/.test(qObj.raw)) {
+      if (m.model_id === 'm3d_cmos_inv' && /\b(nand|nor|xor|transmission\s+gate|ttl)\b/.test(qObj.raw) && !/\binverter\b/.test(qObj.raw)) {
         s = 0;
       }
-      if (m.model_id === 'm3d_scr' && /\b(scr|thyristor|triac|diac|gto|lascr|forward blocking|reverse blocking|forward conduction|breakover)\b/.test(qObj.raw)) {
+      if (m.model_id === 'm3d_opamp_amp' && /\b(instrumentation|difference\s+amp|subtractor|summing|integrator|differentiator|comparator|precision\s+rectif|peak\s+detector|sample\s+and\s+hold|sallen[- ]?key|butterworth|chebyshev|w[ie]{2}n|phase[- ]?shift)\b/.test(qObj.raw) && !/\b(?:inverting\s+amp|non[- ]?inverting|schmitt)\b/.test(qObj.raw)) {
+        s = 0;
+      }
+      if (m.model_id === 'm3d_pn_junction' && /\b(scr|thyristor|triac|diac|gto|lascr|forward blocking|reverse blocking|forward breakover|breakover|precision\s+rectif)\b/.test(qObj.raw) && !/\b(pn junction|diode|zener|schottky|varactor)\b/.test(qObj.raw)) {
+        s = 0;
+      }
+      if (m.model_id === 'm3d_scr' && /\b(scr|thyristor|diac|gto|lascr|forward blocking|reverse blocking|forward conduction|breakover)\b/.test(qObj.raw)) {
         s += 45;
+      }
+      if (m.model_id === 'm3d_scr' && /\b(triac|ujt|unijunction|relaxation\s+oscillat)\b/.test(qObj.raw) && !/\b(scr|thyristor|diac|gto|lascr|sus|sbs|scs)\b/.test(qObj.raw)) {
+        s = 0;
       }
       if (m.model_id === 'm3d_neural' && /\btransformer\b/.test(qObj.raw) && !/\b(ai|neural|deep|attention|llm|gpt|nlp)\b/.test(qObj.raw)) {
         s = 0;
@@ -1505,6 +1520,85 @@
     };
   }
 
+  // Declarative cross-topology / subtype exclusivity rules (global guard across
+  // searchAll, findLibrarySchematic, and buildCircuitHtml). If the user query
+  // explicitly names one subtype (side A) and a candidate title belongs to a
+  // mutually exclusive subtype (side B) without matching side A, it is rejected
+  // so sibling circuits (e.g. Instrumentation Amp vs Inverting Amp, Maxwell vs
+  // Wheatstone DC, Class B vs Class A, Full vs Half Adder, Precision vs Passive
+  // Rectifier) never masquerade as each other.
+  const TOPIC_SUBTYPE_CONFLICTS = [
+    // Op-Amp topologies
+    [/\binstrumentation\s+amp\w*\b/, /\b(?:invert\w*|non[- ]?invert\w*|voltage\s+follower|summing|adder|subtractor|difference\s+amp\w*|integrator|differentiator|schmitt|comparator|log\w*\s+amp\w*|antilog\w*|precision\s+rectif\w*)\b/, /\binstrumentation\b/],
+    [/\bnon[- ]?invert\w*\b/, /\binverting\b/, /\bnon[- ]?invert\w*\b/],
+    [/\binverting\b(?!.*non[- ]?invert)/, /\bnon[- ]?invert\w*\b/, /\binverting\b/],
+    [/\b(?:difference\s+amp\w*|differential\s+amp\w*|subtractor)\b/, /\b(?:invert\w*|non[- ]?invert\w*|voltage\s+follower|instrumentation|summing|integrator|differentiator|schmitt|comparator)\b/, /\b(?:difference|differential|subtractor)\b/],
+    [/\b(?:summing\s+amp\w*|op[- ]?amp\s+adder|analog\s+adder)\b/, /\b(?:invert\w*|non[- ]?invert\w*|half\s+adder|full\s+adder|binary\s+adder|ripple\s+carry|bcd\s+adder|instrumentation|integrator|differentiator)\b/, /\b(?:summing|analog\s+adder|op[- ]?amp\s+adder)\b/],
+    [/\bvoltage\s+follower\b/, /\b(?:invert\w*|instrumentation|summing|integrator|differentiator|adder|subtractor|schmitt)\b/, /\b(?:follower|buffer)\b/],
+    [/\bintegrator\b/, /\b(?:differentiator|invert\w*|non[- ]?invert\w*|instrumentation|summing|schmitt|comparator)\b/, /\bintegrator\b/],
+    [/\bdifferentiator\b/, /\b(?:integrator|invert\w*|non[- ]?invert\w*|instrumentation|summing|schmitt|comparator)\b/, /\bdifferentiator\b/],
+    [/\b(?:log\w*\s+amp\w*|antilog\w*\s+amp\w*)\b/, /\b(?:invert\w*|non[- ]?invert\w*|instrumentation|summing|schmitt|comparator|integrator|differentiator)\b/, /\b(?:log\w*|antilog\w*|exponential)\b/],
+    [/\bprecision\s+rectif\w*\b/, /\b(?:half[- ]?wave\s+rectif\w*|full[- ]?wave\s+rectif\w*|bridge\s+rectif\w*|inverting\s+amp\w*|non[- ]?inverting\s+amp\w*)\b/, /\bprecision\b/],
+    // BJT / power-amp topologies
+    [/\bcommon[- ]?base\b|\bcb\s+amp\w*\b/, /\b(?:common[- ]?emitter|ce\s+amp\w*|common[- ]?collector|cc\s+amp\w*|emitter\s+follower)\b/, /\b(?:common[- ]?base|cb\s+amp\w*)\b/],
+    [/\b(?:common[- ]?collector|cc\s+amp\w*|emitter\s+follower)\b/, /\b(?:common[- ]?emitter|ce\s+amp\w*|common[- ]?base|cb\s+amp\w*)\b/, /\b(?:common[- ]?collector|cc\s+amp\w*|emitter\s+follower)\b/],
+    [/\bcommon[- ]?emitter\b|\bce\s+amp\w*\b/, /\b(?:common[- ]?base|common[- ]?collector|emitter\s+follower)\b/, /\b(?:common[- ]?emitter|ce\s+amp\w*)\b/],
+    [/\bclass[- ]?a\b/, /\bclass[- ]?(?:b|c|ab)\b|\bpush[- ]?pull\b/, /\bclass[- ]?a\b/],
+    [/\bclass[- ]?c\b/, /\bclass[- ]?(?:a|b|ab)\b|\bpush[- ]?pull\b/, /\bclass[- ]?c\b/],
+    [/\bclass[- ]?b\b|\bpush[- ]?pull\b/, /\bclass[- ]?(?:a|c)\b/, /\b(?:class[- ]?b|push[- ]?pull)\b/],
+    // Filter / oscillator topologies
+    [/\bsallen[- ]?key\b/, /\b(?:rc\s+(?:low|high)[- ]?pass|passive\s+(?:rc|filter)|constant[- ]?k|inverting\s+amp\w*|non[- ]?inverting\s+amp\w*)\b/, /\bsallen[- ]?key\b/],
+    [/\bhigh[- ]?pass\b/, /\b(?:low[- ]?pass|band[- ]?pass|band[- ]?stop|notch)\b/, /\bhigh[- ]?pass\b/],
+    [/\blow[- ]?pass\b/, /\b(?:high[- ]?pass|band[- ]?pass|band[- ]?stop|notch)\b/, /\blow[- ]?pass\b/],
+    [/\bband[- ]?pass\b/, /\b(?:low[- ]?pass|high[- ]?pass|band[- ]?stop|notch)\b/, /\bband[- ]?pass\b/],
+    [/\b(?:band[- ]?stop|notch)\b/, /\b(?:low[- ]?pass|high[- ]?pass|band[- ]?pass)\b/, /\b(?:band[- ]?stop|notch)\b/],
+    [/\bw[ie]{2}n\s+(?:bridge|oscillat\w*)\b/, /\b(?:colpitts|hartley|phase[- ]?shift|crystal|555|wheatstone|bridge\s+rectif\w*)\b/, /\bw[ie]{2}n\b/],
+    [/\bcolpitts\b/, /\b(?:hartley|w[ie]{2}n|phase[- ]?shift|crystal|555)\b/, /\bcolpitts\b/],
+    [/\bhartley\b/, /\b(?:colpitts|w[ie]{2}n|phase[- ]?shift|crystal|555)\b/, /\bhartley\b/],
+    // Rectifiers & power converters
+    [/\bhalf[- ]?wave\b/, /\b(?:full[- ]?wave|bridge\s+rectif\w*|center[- ]?tap\w*|dipole|antenna)\b/, /\bhalf[- ]?wave\b/],
+    [/\bfull[- ]?wave\b/, /\bhalf[- ]?wave\b/, /\bfull[- ]?wave\b/],
+    [/\bbuck[- ]?boost\b/, /\b(?:buck\s+converter|boost\s+converter|step[- ]?down\s+chopper|step[- ]?up\s+chopper)\b/, /\bbuck[- ]?boost\b/],
+    [/\bboost\b(?!.*buck)/, /\b(?:buck|flyback)\b/, /\bboost\b/],
+    [/\bbuck\b(?!.*boost)/, /\b(?:boost|flyback)\b/, /\bbuck\b/],
+    // Bridges (measuring vs rectifier)
+    [/\bmaxwell\s+bridge\b/, /\b(?:wheatstone\s+dc|precision\s+dc\s+wheatstone|schering|kelvin|hay\s+bridge|w[ie]{2}n|rectif\w*)\b/, /\bmaxwell\b/],
+    [/\b(?:schering|kelvin|hay)\s+bridge\b/, /\b(?:wheatstone|maxwell|rectif\w*)\b/, /\b(?:schering|kelvin|hay)\b/],
+    [/\bwheatstone\b/, /\b(?:maxwell|schering|kelvin|hay|rectif\w*)\b/, /\bwheatstone\b/],
+    // Digital logic & sequential subtypes
+    [/\bhalf\s+adder\b/, /\bfull\s+adder\b/, /\bhalf\s+adder\b/],
+    [/\bfull\s+adder\b/, /\bhalf\s+adder\b/, /\bfull\s+adder\b/],
+    [/\b(?:sr|rs)\s+flip[- ]?flop\b/, /\b(?:jk|d|t)\s+flip[- ]?flop\b|\b555\b/, /\b(?:sr|rs)\b/],
+    [/\bjk\s+flip[- ]?flop\b/, /\b(?:sr|rs|d|t)\s+flip[- ]?flop\b/, /\bjk\b/],
+    [/\b(?:cmos\s+nand|nand\s+gate\s+cmos)\b/, /\b(?:ttl|cmos\s+nor|cmos\s+inverter)\b/, /\bnand\b/],
+    [/\bttl\b/, /\b(?:cmos|ecl|nmos|pmos)\b/, /\bttl\b/],
+    [/\bmonostable\b/, /\bastable\b/, /\bmonostable\b/],
+    [/\bastable\b/, /\bmonostable\b/, /\bastable\b/],
+    // ADC subtypes
+    [/\b(?:sigma[- ]?delta|delta[- ]?sigma)\b/, /\b(?:sar\s+adc|successive\s+approximation|flash\s+adc|dual[- ]?slope|r[- ]?2r)\b/, /\b(?:sigma[- ]?delta|delta[- ]?sigma)\b/],
+    [/\b(?:sar\s+adc|successive\s+approximation)\b/, /\b(?:sigma[- ]?delta|delta[- ]?sigma|flash\s+adc|dual[- ]?slope)\b/, /\b(?:sar|successive)\b/],
+    [/\bflash\s+adc\b/, /\b(?:sigma[- ]?delta|delta[- ]?sigma|sar\s+adc|dual[- ]?slope)\b/, /\bflash\b/]
+  ];
+
+  function hasSubtypeConflict(queryText, candidateTitle) {
+    const qLow = String(queryText || '').toLowerCase();
+    const tLow = String(candidateTitle || '').toLowerCase().replace(/non[- ]?invert\w*/g, 'noninverting');
+    const qNorm = qLow.replace(/non[- ]?invert\w*/g, 'noninverting');
+    if (!qNorm || !tLow) return false;
+    for (let i = 0; i < TOPIC_SUBTYPE_CONFLICTS.length; i++) {
+      const rule = TOPIC_SUBTYPE_CONFLICTS[i];
+      const qHit = rule[0].test(qLow);
+      if (!qHit) continue;
+      // Avoid matching bare "inverting" inside "noninverting"
+      const isInvOnly = (rule[0].source === '\\binverting\\b(?!.*non[- ]?invert)');
+      if (isInvOnly && qNorm.includes('noninverting') && !qNorm.replace(/noninverting/g, '').includes('inverting')) continue;
+      const candHasWrong = rule[1].test(candidateTitle.toLowerCase());
+      const candHasRight = rule[2].test(candidateTitle.toLowerCase());
+      if (candHasWrong && !candHasRight) return true;
+    }
+    return false;
+  }
+
   function searchAll(query) {
     const safeQuery = String(query == null ? '' : query).replace(/\0/g, '').trim().slice(0, MAX_QUERY_LEN);
     const qObj = tokenize(safeQuery);
@@ -1539,6 +1633,7 @@
           if (effObj.tokens.length === 2 && ratio < 0.99 && titleRatio < 0.99) return;
           if (effObj.tokens.length >= 3 && ratio < 0.66 && titleRatio < 0.66) return;
           if (!passesSpecificityGate(titleHay, bodyHay, qObj)) return;
+          if (hasSubtypeConflict(safeQuery, sec.title)) return;
 
           let s = 0;
           s += scoreText(sec.title, qObj, { phrase: 140, word: 38, sub: 8, allMatch: 80 });
@@ -1601,6 +1696,7 @@
         if (effObj.tokens.length === 2 && ratio < 0.99 && titleRatio < 0.99) return;
         if (effObj.tokens.length >= 3 && ratio < 0.66 && titleRatio < 0.66) return;
         if (!passesSpecificityGate(titleHay, bodyHay, qObj)) return;
+        if (hasSubtypeConflict(safeQuery, sec.title)) return;
       }
       let s = slugHit ? 190 : 0;
       s += scoreText(sec.title, qObj, { phrase: 160, word: 42, sub: 10, allMatch: 95 });
@@ -2176,14 +2272,14 @@
     [/\b(?:cw radar|mti radar|doppler radar|moving target indicator|delay line canceller|fmcw)\b/i, 'v13', 'ckt_cw_mti_radar', 'CW Doppler & MTI Radar Block Diagram'],
     [/\b(?:pid control|pid controller|proportional integral|tuning ziegler)\b/i, 'v13', 'ckt_pid_controller', 'Closed-Loop PID Controller Block Diagram & Step Response'],
     [/\b(?:pll|phase[- ]?locked loop|vco|phase detector)\b/i, 'v13', 'ckt_pll_block', 'Phase-Locked Loop (PLL) Block Diagram'],
-    [/\b(?:adc|dac|r[- ]?2r|sar adc|flash adc|successive approximation|quantization)\b/i, 'v13', 'ckt_adc_dac', '4-Bit R-2R Ladder DAC & Successive Approximation (SAR) ADC'],
+    [/\b(?:r[- ]?2r|sar\s+adc|flash\s+adc|successive\s+approximation|binary[- ]?weighted\s+dac)\b/i, 'v13', 'ckt_adc_dac', '4-Bit R-2R Ladder DAC & Successive Approximation (SAR) ADC'],
     [/\b(?:flip[- ]?flop timing|setup time|hold time|d[- ]?flip[- ]?flop|jk[- ]?flip[- ]?flop|timing diagram)\b/i, 'v13', 'ckt_flipflop_timing', 'D & JK Flip-Flop Logic Timing & Edge-Trigger Diagrams'],
     [/\b(?:ujt|unijunction|relaxation oscillator|intrinsic standoff)\b/i, 'v13', 'ckt_ujt_relaxation', 'UJT Relaxation Oscillator Schematic & Waveforms'],
     [/\b(?:induction motor|dc motor|ac motor|squirrel cage|shunt motor|slip speed|torque[- ]?slip)\b/i, 'v13', 'ckt_motor_dc_ac', 'DC Shunt Motor & 3-Phase Induction Motor Torque–Slip Curve'],
     [/\b(?:8085|8085 architecture|8085 pinout|ale latch|ad0[- ]?ad7|flag register 8085)\b/i, 'v13', 'ckt_8085_arch', '8085 Microprocessor Internal Architecture Block Diagram'],
     [/\b(?:bode plot|nyquist plot|gain margin|phase margin|stability margin|frequency response plot)\b/i, 'v13', 'ckt_bode_nyquist', 'Bode Magnitude/Phase Plot (GM & PM) & Nyquist Contour'],
     [/\b(?:pcb stackup|pcb layout|fr-4|gerber|soldermask|microstrip|via drill)\b/i, 'v13', 'ckt_pcb_stackup', '4-Layer PCB Stackup, Traces, Pads & Plated Through-Via'],
-    [/\bwien\s*bridge\s*osc|\bwien\s*oscillator/i, 'v13', 'ckt_wien_osc', 'Wien Bridge Sine-Wave Oscillator (Lead-Lag RC)'],
+    [/\bw[ie]{2}n\s*(?:bridge\s*)?osc|\bw[ie]{2}n\s*bridge\b/i, 'v13', 'ckt_wien_osc', 'Wien Bridge Sine-Wave Oscillator (Lead-Lag RC)'],
     [/\bsallen[- ]?key/i, 'v13', 'ckt_sallen_key', 'Sallen-Key 2nd-Order Active Low-Pass Filter'],
     [/\b(?:constant[- ]?k|passive filter)\b/i, 'v13', 'ckt_passive_filters', 'Passive Constant-k Low-Pass, High-Pass & Band-Pass Filters'],
     [/\b(?:rc charging|rc discharging|time constant|rc transient)\b/i, 'v13', 'ckt_rc_charging', 'RC Charging & Discharging Circuit'],
@@ -2191,7 +2287,7 @@
     [/\b(?:cmos inverter|cmos vtc|cmos logic)\b/i, 'v11', 'cmos_inverter', 'CMOS Inverter Schematic & VTC Transfer Curve'],
     [/\b(?:stick diagram|cmos stick|lambda rule)\b/i, 'v13', 'ckt_cmos_stick', 'CMOS Inverter Stick Diagram'],
     [/\b(?:cmos nand|nand gate cmos)\b/i, 'v13', 'ckt_cmos_nand', 'CMOS NAND Gate Schematic'],
-    [/\b(?:mosfet|nmos|pmos|igbt)\b/i, 'v13', 'ckt_mosfet_enh', 'N-Channel Enhancement MOSFET — Symbol, Cross-Section & Modes'],
+    [/\b(?:mosfet|nmos|pmos)\b/i, 'v13', 'ckt_mosfet_enh', 'N-Channel Enhancement MOSFET — Symbol, Cross-Section & Modes'],
     [/\b(?:jfet|pinch[- ]?off|drain characteristics)\b/i, 'v13', 'ckt_jfet_chars', 'N-Channel JFET Self-Bias & Drain Characteristics'],
     [/\b(?:555|ic 555|astable multivibrator)\b/i, 'v13', 'ckt_555_astable', 'IC 555 Astable Multivibrator Schematic'],
     [/\b(?:741|ic 741|op[- ]?amp pinout)\b/i, 'v11', 'opamp_741', 'IC 741 Op-Amp Pinout & Symbol'],
@@ -2201,7 +2297,8 @@
     [/\b(?:bridge rectifier)\b/i, 'v13', 'ckt_bridge_filter', 'Full-Wave Bridge Rectifier with Capacitor Filter'],
     [/\b(?:clipper|clamper|wave shaping)\b/i, 'v13', 'ckt_half_wave_clamp', 'Diode Clipper & Clamper Wave-Shaping Circuits'],
     [/\b(?:class[- ]?b|push[- ]?pull)\b/i, 'v13', 'ckt_class_b_pushpull', 'Class-B Push-Pull Power Amplifier'],
-    [/\b(?:wheatstone|maxwell bridge)\b/i, 'v13', 'ckt_wheatstone_dc', 'Precision DC Wheatstone Bridge'],
+    [/\bmaxwell\s+bridge\b/i, 'v12', 'ckt_wheatstone_maxwell', 'Wheatstone DC Bridge & Maxwell AC Inductance Bridge'],
+    [/\bwheatstone\b/i, 'v13', 'ckt_wheatstone_dc', 'Precision DC Wheatstone Bridge'],
     [/\b(?:rlc resonance|series rlc|q[- ]?factor)\b/i, 'v11', 'rlc_resonance', 'Series RLC Resonance Curve & Bandwidth'],
     [/\b(?:kcl|kvl|star[- ]?delta|kirchhoff)\b/i, 'v13', 'ckt_kvl_kcl_stardelta', 'KCL Node, KVL Loop & Star–Delta Transform'],
     [/\b(?:voltage divider|thevenin)\b/i, 'v13', 'ckt_voltage_divider_thevenin', 'Voltage Divider & Thevenin Equivalent'],
@@ -2264,14 +2361,23 @@
     const q = String(query || '').trim();
     const t = primaryTopic && primaryTopic.sec && primaryTopic.sec.title ? primaryTopic.sec.title : '';
     const qObj = tokenize(q);
-    const titleAligned = !!t && qObj.tokens.length > 0 && tokenMatchRatio(t, getEffectiveObj(qObj)) >= 0.66;
+    const titleAligned = !!t && qObj.tokens.length > 0 && tokenMatchRatio(t, getEffectiveObj(qObj)) >= 0.66 && !hasSubtypeConflict(q, t);
     const qLow = q.toLowerCase();
     const targets = titleAligned ? [qLow, (q + ' ' + t).toLowerCase()] : [qLow];
     for (const target of targets) {
       for (let i = 0; i < LIBRARY_SCHEMATICS.length; i++) {
         const rule = LIBRARY_SCHEMATICS[i];
         if (!rule[0].test(target)) continue;
-        if (rule[2] === 'ckt_rc_charging' && /\b(low[- ]?pass|high[- ]?pass|band[- ]?pass)\b/i.test(q)) continue;
+        // Global subtype-exclusivity gate: never attach a sibling schematic whose title conflicts with the query
+        if (hasSubtypeConflict(q, rule[3])) continue;
+        if (rule[2] === 'ckt_rc_charging' && /\b(low[- ]?pass|high[- ]?pass|band[- ]?pass|band[- ]?stop|notch|sallen[- ]?key|butterworth|chebyshev)\b/i.test(q)) continue;
+        if (rule[2] === 'ckt_opamp_configs' && /\b(instrumentation|difference|subtractor|summing|adder|integrator|differentiator|schmitt|comparator|log\w*|antilog\w*|precision\s+rectif|sallen[- ]?key)\b/i.test(q)) continue;
+        if (rule[2] === 'ckt_555_astable' && /\b(monostable|sr\s+flip|jk\s+flip|d\s+flip)\b/i.test(q)) continue;
+        if (rule[2] === 'ckt_full_adder' && /\b(half\s+adder|summing|op[- ]?amp|analog\s+adder)\b/i.test(q)) continue;
+        if (rule[2] === 'ckt_ce_amplifier' && /\b(common[- ]?base|common[- ]?collector|emitter\s+follower|darlington|cascode)\b/i.test(q)) continue;
+        if (rule[2] === 'ckt_class_b_pushpull' && /\b(class[- ]?a\b|class[- ]?c\b)\b/i.test(q)) continue;
+        if (rule[2] === 'ckt_cmos_nand' && /\b(ttl|nor|inverter)\b/i.test(q)) continue;
+        if (rule[2] === 'ckt_scr_rectifier' && /\b(ujt|unijunction|relaxation\s+oscillat|triac|diac)\b/i.test(q) && !/\bscr\b/i.test(q)) continue;
         if (rule[2] === 'ckt_thyristor_family' && /\bscr\b/i.test(q) && !/\b(?:thyristor family|diac|triac|sus|sbs|scs|lascr)\b/i.test(q)) continue;
         if (rule[2] === 'ckt_ujt_relaxation' && /\bscr\b/i.test(q) && !/\b(?:ujt|unijunction|relaxation|intrinsic standoff)\b/i.test(q)) continue;
         const src = rule[1] === 'v11'
@@ -2293,7 +2399,8 @@
     const qObj = tokenize(query);
     const effQ = getEffectiveObj(qObj);
     const primaryTitle = primaryTopic && primaryTopic.sec && primaryTopic.sec.title ? primaryTopic.sec.title : '';
-    const primaryMatchesQuery = !!primaryTitle && effQ.tokens.length > 0 && tokenMatchRatio(primaryTitle, effQ) >= 0.66;
+    const subtypeMismatch = !!primaryTitle && hasSubtypeConflict(query, primaryTitle);
+    const primaryMatchesQuery = !subtypeMismatch && !!primaryTitle && effQ.tokens.length > 0 && tokenMatchRatio(primaryTitle, effQ) >= 0.66;
     const ctx = primaryTopic
       ? {
           sid: primaryTopic.sid,
@@ -2315,7 +2422,7 @@
       }
     }
     let primarySvg = '';
-    if (primaryTopic && primaryTopic.sec) {
+    if (!subtypeMismatch && primaryTopic && primaryTopic.sec) {
       if (primaryTopic.sec.svgRaw) {
         primarySvg = '<figure class="ts-fig"><div class="ts-fig-badge">Schematic Diagram</div>' + sanitizeSvg(primaryTopic.sec.svgRaw) +
           '<figcaption>' + esc(cleanTopicTitle(primaryTopic.sec.title)) + ' · ' + esc(cleanCourseTitle(primaryTopic.courseName)) + '</figcaption></figure>';
