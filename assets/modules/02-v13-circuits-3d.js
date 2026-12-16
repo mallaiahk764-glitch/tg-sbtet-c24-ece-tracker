@@ -1673,8 +1673,8 @@
           <text x="415" y="132" text-anchor="middle" fill="#64748b" font-size="9.5" stroke="none">2π</text>
           <text x="505" y="132" text-anchor="middle" fill="#64748b" font-size="9.5" stroke="none">3π</text>
           <text x="595" y="132" text-anchor="middle" fill="#64748b" font-size="9.5" stroke="none">4π</text>
-          <text x="540" y="48" fill="#dc2626" font-size="10" font-weight="800" stroke="none">— sin(θ)</text>
-          <text x="470" y="48" fill="#16a34a" font-size="10" font-weight="800" stroke="none">-- cos(θ) leads 90°</text>
+          <text x="556" y="48" fill="#dc2626" font-size="9.5" font-weight="800" stroke="none">— sin(θ)</text>
+          <text x="412" y="48" fill="#16a34a" font-size="9.5" font-weight="800" stroke="none">-- cos(θ) leads 90°</text>
         </g>
       </svg>`,
       notes: 'Foundation for AC phasors (EC-105), impedance triangles (EC-304), Fourier series (SC-401), and I/Q modulation (EC-303).',
@@ -1765,11 +1765,11 @@
         <g font-family="sans-serif">
           <text x="320" y="22" text-anchor="middle" fill="#2563eb" font-size="11.5" font-weight="800">VERILOG HDL DIGITAL DESIGN &amp; FPGA IMPLEMENTATION FLOW</text>
           ${[
-            ['#2563eb','1. Design Spec','Ports & timing'],
+            ['#2563eb','1. Design Spec','Ports &amp; timing'],
             ['#7c3aed','2. RTL Code','module ... endmodule'],
             ['#0891b2','3. Testbench','Functional sim'],
             ['#16a34a','4. Synthesis','Gate netlist'],
-            ['#ea580c','5. Place & Route','STA timing'],
+            ['#ea580c','5. Place &amp; Route','STA timing'],
             ['#dc2626','6. Program FPGA','.bit / GDSII'],
           ].map(([c,t,s],i)=>{
             const x=18+i*102;
@@ -2049,7 +2049,7 @@
           <path d="M500 183 L520 196 M508 176 L528 189" fill="none" stroke="#f59e0b" stroke-width="2"/>
           <text x="480" y="203" font-size="8.5" font-weight="700" stroke="none" fill="#334155">K</text>
           <text x="598" y="203" font-size="8.5" font-weight="700" stroke="none" fill="#334155">A</text>
-          <text x="502" y="174" font-size="8" font-weight="800" stroke="none" fill="#d97706">hν</text>
+          <text x="500" y="210" font-size="8" font-weight="800" stroke="none" fill="#d97706">hν</text>
           <text x="544" y="253" text-anchor="middle" font-size="8.5" font-weight="700" fill="#6d28d9" stroke="none">Unidirectional · Light Gate</text>
           <text x="544" y="265" text-anchor="middle" font-size="8" fill="#475569" stroke="none">Optically isolated HV switching</text>
         </g>
@@ -2110,7 +2110,7 @@
           <text x="292" y="66" font-size="8.5" font-weight="800" fill="#047857" stroke="none">S (−)</text>
           <text x="530" y="66" font-size="8.5" font-weight="800" fill="#1d4ed8" stroke="none">D (+)</text>
           <!-- Modes strip -->
-          <text x="426" y="191" text-anchor="middle" font-size="8.2" font-weight="700" fill="#334155" stroke="none">Cutoff: V_GS &lt; V_T (OFF)  ·  Linear/Triode: V_DS &lt; V_GS−V_T (Uniform)  ·  Sat: V_DS ≥ V_GS−V_T (Pinched)</text>
+          <text x="426" y="206" text-anchor="middle" font-size="7.4" font-weight="700" fill="#334155" stroke="none">Cutoff: V_GS&lt;V_T · Triode: V_DS&lt;V_GS−V_T · Sat: V_DS≥V_GS−V_T</text>
         </g>
       </svg>`,
       notes: 'Voltage-controlled unipolar device: insulated gate draws zero DC current; majority electrons flow Source → Drain.',
@@ -2323,7 +2323,7 @@
           <text x="493" y="128" text-anchor="middle" fill="#92400e">Internal DAC</text>
           <path d="M412 66 H436 M502 66 H526 M570 84 V125 H542 M444 125 H469 V84" fill="none" stroke="#0f172a" stroke-width="1.6"/>
           <text x="480" y="162" text-anchor="middle" fill="#334155">Binary search takes exactly N clock cycles (N-bit)</text>
-          <text x="480" y="178" text-anchor="middle" fill="#7c3aed">Flash = 1 clk (2ᴺ−1 comps)  ·  Dual-Slope = slow, high noise rej.</text>
+          <text x="470" y="178" text-anchor="middle" font-size="7.8" fill="#7c3aed">Flash: 1 clk (2ᴺ−1 comps) · Dual-Slope: high noise rej.</text>
         </g>
       </svg>`,
       notes: 'Side-by-side R-2R ladder DAC and N-bit SAR ADC conversion architectures.',
@@ -3013,7 +3013,7 @@
         </g>
         <g font-size="8.6" font-weight="700" fill="#e2e8f0">
           <text x="378" y="92" text-anchor="middle" font-size="11" fill="#34d399">LM7805</text>
-          <text x="342" y="114" fill="#fbbf24">1:IN</text><text x="378" y="118" text-anchor="middle" fill="#cbd5e1">2:GND</text><text x="414" y="114" text-anchor="end" fill="#34d399">3:OUT</text>
+          <text x="336" y="111" font-size="7.2" fill="#fbbf24">1:IN</text><text x="378" y="121" text-anchor="middle" font-size="7.2" fill="#cbd5e1">2:GND</text><text x="420" y="111" text-anchor="end" font-size="7.2" fill="#34d399">3:OUT</text>
           <text x="244" y="152" text-anchor="middle" fill="#38bdf8">1000µF</text><text x="294" y="152" text-anchor="middle" fill="#c084fc">0.33µF</text>
           <text x="484" y="152" text-anchor="middle" fill="#38bdf8">0.1µF</text><text x="588" y="90" fill="#34d399">+5.0 V</text>
           <text x="588" y="176" fill="#94a3b8">GND</text>
@@ -3873,7 +3873,7 @@
   // Projection helpers
   function makeProj(w, h, yaw, pitch, zoom, panX, panY){
     const cy=Math.cos(yaw), sy=Math.sin(yaw), cp=Math.cos(pitch), sp=Math.sin(pitch);
-    const scale = Math.min(w, h) * 0.24 * zoom;
+    const scale = Math.min(w * 0.145, h * 0.24) * zoom;
     const fov = 6.2;
     return function(x, y, z){
       const x1 = x*cy + z*sy;
@@ -5051,7 +5051,7 @@
       sc.addTag(-1.92, -0.52, 0, 'AC ~', '#38bdf8', 'd12');
       sc.addTag(-0.92, 0.96, 0, 'D₁', on12 ? '#34d399' : '#94a3b8', 'd12');
       sc.addTag(-0.20, 0.96, 0, 'D₃', on34 ? '#38bdf8' : '#94a3b8', 'd34');
-      sc.addTag(-0.92, 0.0, 0, 'D₄', on34 ? '#38bdf8' : '#94a3b8', 'd34');
+      sc.addTag(-1.14, -0.06, 0, 'D₄', on34 ? '#38bdf8' : '#94a3b8', 'd34');
       sc.addTag(-0.20, 0.0, 0, 'D₂', on12 ? '#34d399' : '#94a3b8', 'd12');
       sc.addTag(0.78, -0.58, 0, 'C', '#38bdf8', 'cap');
       sc.addTag(1.52, 0.78, 0, '+DC', '#34d399', 'load');
@@ -5074,10 +5074,10 @@
       sc.addTag(0.0, 1.12, 0, 'V_DD (+5V)', '#f87171', 'core');
       sc.addTag(0.0, -0.92, 0, 'GND', '#94a3b8', 'core');
       sc.addTag(-1.68, 0.32, 0, 'D', m === 1 ? '#34d399' : '#cbd5e1', 'din');
-      sc.addTag(-1.72, -0.22, 0, '↑CLK', '#fbbf24', 'clk');
+      sc.addTag(-1.78, -0.52, 0, '↑CLK', '#fbbf24', 'clk');
       sc.addTag(1.94, 0.32, 0, 'Q', '#38bdf8', 'qout');
       sc.addTag(1.94, -0.22, 0, 'Q̄', '#f472b6', 'qout');
-      sc.addTag(0.0, 0.12, 0.52, 'D-FF', '#e2e8f0', 'core');
+      sc.addTag(0.0, -0.26, 0.52, 'D-FF', '#e2e8f0', 'core');
       return m === 0 ? 'HOLD Mode · Clock LOW · Stored Bit Latched Safely' : (m === 1 ? 'CAPTURE D=1 · ↑CLK · Q = 1, Q̄ = 0' : 'CAPTURE D=0 · ↑CLK · Q = 0, Q̄ = 1');
     }
     if (mid === 'm3d_rc_filter') {
@@ -5195,8 +5195,8 @@
       sc.addTag(-2.22, -0.34 - ex * 0.10, 0, 'R₂', '#fbbf24', 'q1');
       sc.addTag(-1.26, 0.22, 0, 'B', '#e2e8f0', 'q1');
       sc.addTag(-0.74, 0.36, 0, 'C', '#34d399', 'q1');
-      sc.addTag(-0.74, -0.14, 0, 'E', '#cbd5e1', 'q1');
-      sc.addTag(-0.56, -0.72, 0, 'R_E‖C_E', '#cbd5e1', 'q1');
+      sc.addTag(-0.62, -0.16, 0, 'E', '#cbd5e1', 'q1');
+      sc.addTag(-1.26, -0.74, 0, 'R_E‖C_E', '#cbd5e1', 'q1');
       sc.addTag(-0.54, 0.90 + ex * 0.18, 0, 'RFC', '#38bdf8', 'rfc');
       sc.addTag(-0.14, topY + 0.30, 0, 'C_c', '#7dd3fc', 'q1');
       sc.addTag(-1.68, -0.22, 0, 'C_b', '#7dd3fc', 'c2');
@@ -5206,7 +5206,7 @@
       sc.addTag(1.48, 0.0, 0, 'L', '#fbbf24', 'ind');
       sc.addTag(1.73, topY + 0.28, 0, 'C_out', '#7dd3fc', 'ind');
       sc.addTag(2.14, topY - 0.28, 0, 'V_out', '#34d399', 'ind');
-      sc.addTag(-0.32, botY - 0.20, 0, '180° FB', '#34d399', 'c2');
+      sc.addTag(-0.36, botY - 0.30, 0, '180° FB', '#34d399', 'c2');
       sc.addTag(0.0, gndY - 0.22, 0, 'GND (0 V)', '#94a3b8', 'c2');
       return `A·β = ${ab.toFixed(1)}× · ${ab < 0.9 ? 'Decaying (Below Barkhausen)' : ab > 1.25 ? 'Overdriven (Clips Rails)' : 'Sustained Pure VHF Sine (Midpoint GND)'}`;
     }
@@ -5243,12 +5243,12 @@
       sc.addLine([-1.76, -0.60, 0], [-1.76, 0.30, 0], '#fbbf24', 2.2, 'rc3');
       sc.addSphere(1.62 - p * 3.38, -0.60, 0, 0.08, ab < 0.9 ? '#64748b' : '#34d399', 'vout');
       // Labels
-      sc.addTag(-1.32, 0.98, 0, '+V', '#f87171', 'opamp');
+      sc.addTag(-1.60, 0.84, 0, '+V', '#f87171', 'opamp');
       sc.addTag(-1.08, 1.18, 0, 'R_f', '#fbbf24', 'opamp');
       sc.addTag(-2.22, -0.44, 0, 'R₁', '#fbbf24', 'opamp');
-      sc.addTag(-1.32, 0.16, 0.25, 'Op-Amp', '#e2e8f0', 'opamp');
-      sc.addTag(-0.08, 0.72, 0, 'RC₁', '#38bdf8', 'rc1');
-      sc.addTag(0.68, 0.72, 0, 'RC₂', '#38bdf8', 'rc2');
+      sc.addTag(-1.32, -0.36, 0.25, 'Op-Amp', '#e2e8f0', 'opamp');
+      sc.addTag(-0.08, 0.86, 0, 'RC₁', '#38bdf8', 'rc1');
+      sc.addTag(0.68, 0.86, 0, 'RC₂', '#38bdf8', 'rc2');
       sc.addTag(1.44, 0.72, 0, 'RC₃', '#38bdf8', 'rc3');
       sc.addTag(1.94, 0.68, 0, 'V_out', '#34d399', 'vout');
       sc.addTag(-0.1, -0.72, 0, '0°/360° FB', '#fbbf24', 'rc3');
@@ -5287,7 +5287,7 @@
       sc.addTag(-1.12, 0.54, 0, 'R_in', '#fbbf24', 'rin');
       sc.addTag(-0.14, 0.22, 0.26, '−', '#f87171', 'opamp');
       sc.addTag(-0.14, -0.22, 0.26, '+', '#34d399', 'opamp');
-      sc.addTag(0.28, 0.0, 0.26, '741', '#e2e8f0', 'opamp');
+      sc.addTag(0.22, 0.36, 0.26, '741', '#e2e8f0', 'opamp');
       sc.addTag(0.56, 0.64, 0, '+15V', '#f87171', 'opamp');
       sc.addTag(0.58, -0.68, 0, '−15V', '#60a5fa', 'opamp');
       sc.addTag(0.32, 1.20 + ex * 0.22, 0, 'R_f', '#34d399', 'rf');
@@ -5319,7 +5319,7 @@
       else if (lp < 0.88) { cx = 1.65 - ((lp - 0.62) / 0.26) * 3.37; cy = gndY + 0.06; }
       else { cx = -1.72; cy = gndY + ((lp - 0.88) / 0.12) * (0.58 - gndY); }
       sc.addSphere(cx, cy, 0, 0.06 + 0.06 * q, q > 0.85 ? '#34d399' : '#38bdf8', 'loop');
-      sc.addTag(-1.72, -0.08, 0.26, 'V_s ~', '#f87171', 'src');
+      sc.addTag(-1.72, -0.58, 0.26, 'V_s ~', '#f87171', 'src');
       sc.addTag(-0.78, 0.96 + ex * 0.15, 0, 'R', '#fbbf24', 'res');
       sc.addTag(0.34, 0.96 + ex * 0.15, 0, 'L', '#fbbf24', 'ind');
       sc.addTag(1.36, 0.98 + ex * 0.15, 0, 'C', '#38bdf8', 'cap');
@@ -5354,9 +5354,9 @@
       sc.addCyl(1.98, 0.25, 0, 0.10, 0.22, 'y', 10, regOk ? '#34d399' : '#fbbf24', 'vout');
       sc.addSphere(-1.8 + p * 1.35, 0.25, 0, 0.085, '#f87171', 'vin');
       sc.addSphere(0.45 + p * 1.48, 0.25, 0, 0.085, regOk ? '#34d399' : '#fbbf24', 'vout');
-      sc.addTag(-1.84, 0.52, 0, 'V_in', '#f87171', 'vin');
+      sc.addTag(-1.90, 0.66, 0, 'V_in', '#f87171', 'vin');
       sc.addTag(-1.12, -0.58, 0, '0.33µF', '#38bdf8', 'cin');
-      sc.addTag(0.0, 0.18, 0.26, '7805', '#e2e8f0', 'reg');
+      sc.addTag(0.0, -0.36, 0.26, '7805', '#e2e8f0', 'reg');
       sc.addTag(0.0, 1.18 + ex * 0.25, 0, 'Heatsink', '#fbbf24', 'sink');
       sc.addTag(1.06, -0.58, 0, '0.1µF', '#38bdf8', 'vout');
       sc.addTag(1.68, -0.58, 0, 'R_L', '#fbbf24', 'vout');

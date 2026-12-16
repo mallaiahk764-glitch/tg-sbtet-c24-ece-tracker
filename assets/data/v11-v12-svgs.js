@@ -206,7 +206,7 @@ window.V11_SVGS = {
     <path d="M106,48 A10,10 0 0,0 126,48" fill="none" stroke="#0d9488" stroke-width="2"/>
     <text x="116" y="109" text-anchor="middle" font-size="13" font-weight="800" fill="var(--text,#0f172a)">μA741</text>
     <g font-size="9.5" font-weight="700">
-      <text x="62" y="68" text-anchor="end" fill="var(--text-2,#475569)">1 Offset Null</text><text x="62" y="94" text-anchor="end" fill="#ef4444">2 − Inv In</text>
+      <text x="62" y="68" text-anchor="end" font-size="8.0" fill="var(--text-2,#475569)">1 Off. Null</text><text x="62" y="94" text-anchor="end" fill="#ef4444">2 − Inv In</text>
       <text x="62" y="120" text-anchor="end" fill="#059669">3 + Non-Inv</text><text x="62" y="146" text-anchor="end" fill="#6366f1">4 −V_EE</text>
       <text x="170" y="68" fill="var(--text-2,#475569)">8 NC</text><text x="170" y="94" fill="#dc2626">7 +V_CC</text>
       <text x="170" y="120" fill="#0284c7">6 V_out</text><text x="170" y="146" fill="var(--text-2,#475569)">5 Offset Null</text>
@@ -304,7 +304,7 @@ window.V11_SVGS = {
       <text x="300" y="86" font-size="9.2" fill="var(--text-2,#475569)">Gain: β = I_C/I_B (High!)</text>
       <text x="300" y="102" font-size="9" fill="#dc2626">180° inverted · Max power!</text>
       <rect x="404" y="24" width="172" height="92" rx="8" fill="#6366f116" stroke="#6366f1" stroke-width="1.6"/>
-      <text x="490" y="48" fill="#6366f1">Common Collector (CC)</text>
+      <text x="590" y="48" text-anchor="end" font-size="9.5" fill="#6366f1">Common Collector (CC)</text>
       <text x="490" y="68" font-size="9.5" fill="var(--text,#0f172a)">In: B–C | Out: E–C</text>
       <text x="490" y="86" font-size="9.2" fill="var(--text-2,#475569)">A_v ≈ 1 · High Z_in</text>
       <text x="490" y="102" font-size="9" fill="var(--text-2,#475569)">0° phase · Buffer</text>
@@ -1278,7 +1278,7 @@ window.V12_CIRCUITS = {
         <text x="473" y="94" fill="#34d399">Ratio Det.</text><text x="473" y="108" font-size="8.5" fill="#94a3b8">FM → Audio</text>
         <text x="567" y="94" fill="#f87171">De-Emph.</text><text x="567" y="108" font-size="8.5" fill="#94a3b8">RC LPF</text>
         <text x="191" y="170" fill="#fbbf24">Local Osc (f_LO)</text>
-        <text x="430" y="170" font-size="9.5" fill="#94a3b8">Gang-tuned with RF Amp  ·  Image f_si = f_s + 21.4 MHz</text>
+        <text x="656" y="170" text-anchor="end" font-size="8.4" fill="#94a3b8">Gang-tuned with RF Amp · Image f_si = f_s + 21.4 MHz</text>
       </g>
     </svg>`
   },
@@ -1357,7 +1357,7 @@ window.V12_CIRCUITS = {
         <text x="357" y="119" fill="#22d3ee">DUPLEXER</text><text x="357" y="135" font-size="8.5" fill="#94a3b8">T/R Switch</text>
         <text x="211" y="162" fill="#34d399">Superhet RX</text><text x="211" y="177" font-size="8.5" fill="#94a3b8">LNA + IF</text>
         <text x="76" y="162" fill="#a78bfa">PPI Display</text><text x="76" y="177" font-size="8.5" fill="#94a3b8">Range/Angle</text>
-        <text x="626" y="102" font-size="9.5" fill="#fbbf24">Target (σ)</text>
+        <text x="660" y="102" text-anchor="end" font-size="8.8" fill="#fbbf24">Target (σ)</text>
         <text x="536" y="64" font-size="9" fill="#f87171">TX Pulse →</text>
         <text x="576" y="164" font-size="9" fill="#34d399">← Echo</text>
       </g>
@@ -1498,7 +1498,7 @@ window.V12_CIRCUITS = {
         <text x="348" y="86" font-size="9" fill="#38bdf8">V_in</text><text x="536" y="74" font-size="9" fill="#34d399">V_out</text>
         <text x="458" y="172" text-anchor="middle" font-size="8.5" fill="#94a3b8">GND</text>
         <text x="542" y="122" fill="#fbbf24">R</text>
-        <text x="564" y="92" font-size="9" fill="#a78bfa">0V top (shifted −V_m)</text>
+        <text x="642" y="92" text-anchor="end" font-size="8.0" fill="#a78bfa">0V top (−V_m shift)</text>
         <text x="54" y="186" font-size="9.5" fill="#94a3b8">Removes +ve peaks above 0.7 V</text>
         <text x="382" y="186" font-size="9.5" fill="#94a3b8">Shifts wave to [−2V_m, 0] · RC ≫ T</text>
       </g>

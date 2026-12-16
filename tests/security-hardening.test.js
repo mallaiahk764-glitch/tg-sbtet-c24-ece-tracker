@@ -860,4 +860,14 @@ test('Topic Studio Pro features: fuzzy typeahead, vs compare, calculators, live 
   assert.equal(src02.includes('function addTag('), true, 'createScene must define addTag for 3D labels');
   assert.equal(src02.includes("['v13-dot-g', '180° Feedback Tap']"), true, 'Colpitts 3D legend must use emerald dot matching feedback wire');
   assert.equal(fs.readFileSync(path.join(ROOT, 'assets/styles.css'), 'utf8').includes('.v13-dot-g'), true, 'styles.css must define .v13-dot-g');
+
+  // Verify zero-input guard on V20_SIMS (no raw NaN/Infinity), strict XML '&amp;' on ckt_verilog_flow, and v13OpenSim mapping
+  assert.equal(sandbox.V13_CIRCUITS.ckt_verilog_flow.svg.includes('Ports &amp; timing'), true, 'ckt_verilog_flow must escape & as &amp;');
+  assert.equal(sandbox.V13_CIRCUITS.ckt_verilog_flow.svg.includes('Place &amp; Route'), true, 'ckt_verilog_flow must escape & as &amp;');
+  const src03 = fs.readFileSync(path.join(ROOT, 'assets/modules/03-v13-v14-ui.js'), 'utf8');
+  assert.equal(src03.includes("ic555: '555_astable'") && src03.includes("fiber: 'ofc_tir'"), true, 'v13OpenSim must map ic555 & fiber to real v8 sim IDs');
+  const rlcOut = makeEl('sim_rlc_zero_out');
+  makeEl('sim_rlc_zero_R').value = '0'; makeEl('sim_rlc_zero_L').value = '0'; makeEl('sim_rlc_zero_C').value = '0';
+  sandbox.v20Sim('sim_rlc_zero', 'rlc');
+  assert.equal(/\b(NaN|Infinity)\b/.test(rlcOut.innerHTML), false, 'v20Sim must never leak NaN or Infinity on zero inputs');
 });

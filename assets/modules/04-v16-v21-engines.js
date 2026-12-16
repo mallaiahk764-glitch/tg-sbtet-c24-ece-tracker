@@ -1490,21 +1490,15 @@ window.v18Coverage = function(rows){
   /* --- 1. Series resistive circuit --- */
   SCHEM.series = function (o) {
     o = o || {};
-    const W = 460, H = 260;
+    const W = 460, H = 282;
     let s = title('Series Circuit — one current path', W);
-    s += L(70, 60, 390, 60);            // top rail
-    s += batt(70, 160, 120);            // source on left
-    s += L(70, 60, 70, 100);
-    s += L(70, 220, 70, 235) + L(70, 235, 390, 235);
-    s += res(150, 60, 0, '');           // placeholder avoided
-    // draw horizontal resistors on top rail
-    s = title('Series Circuit — one current path', W) + L(70, 60, 110, 60) + resH(150, 60, 70, 'R₁') + L(190, 60, 250, 60) + resH(290, 60, 70, 'R₂') + L(330, 60, 390, 60);
-    s += batt(70, 160, 120) + L(70, 90, 70, 95) + L(70, 60, 70, 95);
-    s += L(70, 225, 70, 235) + L(70, 235, 390, 235) + L(390, 235, 390, 60);
+    // draw horizontal resistors on top rail (closed flush with zero wire gaps!)
+    s += L(70, 60, 115, 60) + resH(150, 60, 70, 'R₁') + L(185, 60, 255, 60) + resH(290, 60, 70, 'R₂') + L(325, 60, 390, 60);
+    s += L(70, 60, 70, 100) + batt(70, 160, 120) + L(70, 220, 70, 226) + L(70, 226, 390, 226) + L(390, 226, 390, 60);
     s += dot(70, 60) + dot(390, 60);
-    s += meter(230, 235, 'I');
-    s += T(230, 130, 'I is the same through every element', { fs: 10, c: '#475569' });
-    s += T(230, 150, 'V_source = V₁ + V₂', { fs: 10.5, c: C.accent, fw: 700 });
+    s += meter(230, 226, 'I');
+    s += T(230, 126, 'I is the same through every element', { fs: 10, c: '#475569' });
+    s += T(230, 146, 'V_source = V₁ + V₂', { fs: 10.5, c: C.accent, fw: 700 });
     s += cap('Current has exactly one path. Remove any element and the circuit opens.', W, H);
     return { svg: svg(s, W, H), relation: 'R_total = R₁ + R₂ + … ;  I = V / R_total', syms: { V: 'supply voltage (V)', R_total: 'sum of resistances (Ω)', I: 'common current (A)' }, sim: { kind: 'series', V: 12, R1: 4, R2: 8 } };
   };
@@ -2315,6 +2309,8 @@ window.v18Coverage = function(rows){
     S.fields.forEach(fl => { const el = document.getElementById(id + '_' + fl[0]); f[fl[0]] = el ? parseFloat(el.value) : 0; });
     let out;
     try { out = S.calc(f); } catch (e) { out = [['—', 'check your inputs']]; }
+    const badNum = v => /\b(NaN|Infinity|undefined)\b|-Infinity/.test(String(v));
+    out = (out || []).map(r => [r[0], badNum(r[1]) ? 'Enter valid > 0 value' : r[1]]);
     const el = document.getElementById(id + '_out');
     if (el) el.innerHTML = out.map(r => `<div class="v20-sim-row"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join('');
   };

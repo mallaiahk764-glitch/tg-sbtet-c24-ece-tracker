@@ -372,11 +372,30 @@
 
   // === OPEN LIVE SIMULATION (scrolls to tab-solvers / opens existing simulator) ===
   W.v13OpenSim = function(simKey){
+    const V8_MAP = { bjt: 'bjt_bias', ic555: '555_astable', fiber: 'ofc_tir' };
+    const TS_QUERY = { resistor: 'Resistor Color Code', rectifier: 'Bridge Rectifier', opamp: 'Op-Amp Inverting Amplifier', radar: 'Radar Range', scr: 'SCR Half-Wave Rectifier' };
+    const v8Id = V8_MAP[simKey];
+    if (v8Id) {
+      if (typeof W.switchTab === 'function') W.switchTab('solvers');
+      setTimeout(() => {
+        const el = document.querySelector(`[data-v8sim="${v8Id}"]`);
+        if (el && el.scrollIntoView) el.scrollIntoView({ behavior:'smooth', block:'center' });
+      }, 80);
+      return;
+    }
+    const q = TS_QUERY[simKey];
+    if (q && typeof W.topicStudioSearch === 'function') {
+      if (typeof W.switchTab === 'function') W.switchTab('home');
+      setTimeout(() => {
+        const inp = document.getElementById('tsSearchInput') || document.getElementById('tsInlineInput');
+        if (inp) inp.value = q;
+        W.topicStudioSearch(q, 'tsInlineResults');
+        const out = document.getElementById('tsInlineResults');
+        if (out && out.scrollIntoView) out.scrollIntoView({ behavior:'smooth', block:'start' });
+      }, 60);
+      return;
+    }
     if (typeof W.switchTab === 'function') W.switchTab('solvers');
-    setTimeout(() => {
-      const btn = document.querySelector(`[data-v8sim*="${simKey}"]`);
-      if (btn && btn.scrollIntoView) btn.scrollIntoView({ behavior:'smooth', block:'center' });
-    }, 80);
   };
 
   // === DOWNLOAD SVG HELPER ===
