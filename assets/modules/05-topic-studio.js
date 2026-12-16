@@ -405,7 +405,7 @@
     m3d_pcb_stackup: ['pcb stack-up', 'pcb stackup', 'pcb', 'fr-4', '4-layer', 'via construction', 'plated through', 'microstrip', 'stripline', 'gerber'],
     m3d_capacitor: ['capacitor', 'capacitance', 'dielectric', 'parallel plate', 'rc low-pass', 'rc filter', 'low-pass', 'low pass', 'esr', 'farad'],
     m3d_inductor: ['inductor', 'inductance', 'solenoid', 'coil', 'ferrite', 'choke', 'henry', 'flux', 'lenz', 'magnetic flux', 'electromagnet', 'self inductance', 'back emf', 'boost inductor'],
-    m3d_transformer: ['transformer', 'step down', 'step up', 'turns ratio', 'mutual inductance', 'eddy current', 'hysteresis', 'laminated core', 'faraday', 'rectifier', 'core flux', 'isolation transformer', 'autotransformer', 'center tap', 'flyback transformer'],
+    m3d_transformer: ['transformer', 'step down', 'step up', 'turns ratio', 'mutual inductance', 'eddy current', 'hysteresis', 'laminated core', 'faraday', 'core flux', 'isolation transformer', 'autotransformer', 'center tap', 'flyback transformer'],
     m3d_toroid: ['toroid', 'toroidal', 'ring core', 'choke', 'stray flux'],
     m3d_relay: ['relay', 'spdt', 'electromagnetic relay', 'armature', 'flyback diode', 'contactor'],
     m3d_si_lattice: ['silicon', 'crystal lattice', 'intrinsic', 'extrinsic', 'doping', 'pentavalent', 'trivalent', 'semiconductor', 'covalent bond', 'n-type', 'p-type', 'hole drift', 'electron drift', 'donor', 'acceptor', 'boron', 'phosphorus', 'arsenic', 'drift velocity', 'recombination'],
@@ -1608,7 +1608,12 @@
       s += scoreText(sec.formula || '', qObj, { phrase: 45, word: 12, sub: 3, allMatch: 12 });
       s += scoreText(sec.body || '', qObj, { phrase: 38, word: 7, sub: 1, allMatch: 20 });
       if (sec.svgRaw) s += 12;
-      if (!sec.isLearned) s += 120;
+      const ownCuratedTitle = normHay(cleanTopicTitle(sec.title));
+      const queryIsCore = (effObj.phrase.length >= 3 && ownCuratedTitle.startsWith(effObj.phrase)) ||
+        (effObj.tokens.length >= 2 && titleRatio >= 0.99) ||
+        (ownCuratedTitle.split(/[^a-z0-9]+/).filter(Boolean).length <= 3 && titleRatio >= 0.99);
+      if (!sec.isLearned && queryIsCore) s += 120;
+      else if (!sec.isLearned && titleRatio >= 0.99) s += 30;
       if (titleRatio >= 0.99) s += 20;
       if (s >= 28 && (slugHit || ratio > 0)) {
         topics.push({
@@ -1718,6 +1723,8 @@
 
     return {
       query: String(query || '').trim(),
+      searchId: STATE.searchId || ('srch_0_' + (rawSlug || 'topic')),
+      circuitId: STATE.circuitId || ('ckt_0_' + (rawSlug || 'topic')),
       qObj: qObj,
       topics: topics,
       extras: extras.slice(0, 12),
@@ -2088,6 +2095,9 @@
   /* ---------------- Studio state ---------------- */
   const STATE = {
     query: '',
+    searchSeq: 0,
+    searchId: '',
+    circuitId: '',
     results: null,
     activeTopicIdx: 0,
     activeModelId: '',
@@ -2102,6 +2112,49 @@
     branchesLoaded: false,
     fbGiven: {}   // { 'query|sid': { rating, tag } }
   };
+  const _pending3dTimers = Object.create(null);
+  const _activeStageIds = Object.create(null);
+  let _pendingBranchCb = null;
+  let _pendingBranchSeq = 0;
+
+  function makeSearchContext(query) {
+    STATE.searchSeq += 1;
+    const slug = slugifyTopic(query) || 'topic';
+    const seq = STATE.searchSeq;
+    const sid = 'srch_' + seq + '_' + slug.slice(0, 32);
+    const cid = 'ckt_' + seq + '_' + slug.slice(0, 32);
+    return { seq: seq, searchId: sid, circuitId: cid, slug: slug };
+  }
+
+  function clearTargetRuntime(targetId) {
+    const tid = targetId || 'tsInlineResults';
+    if (_pending3dTimers[tid]) {
+      clearTimeout(_pending3dTimers[tid]);
+      delete _pending3dTimers[tid];
+    }
+    const prevStage = _activeStageIds[tid];
+    if (prevStage && W.EDU_3D_ENGINE && typeof W.EDU_3D_ENGINE.dispose === 'function') {
+      try { W.EDU_3D_ENGINE.dispose(prevStage); } catch (_) {}
+    }
+    delete _activeStageIds[tid];
+    if (W.EDU_3D_ENGINE && typeof W.EDU_3D_ENGINE.disposeByPrefix === 'function') {
+      try { W.EDU_3D_ENGINE.disposeByPrefix('ts3dStage_' + String(tid).replace(/[^a-zA-Z0-9_]/g, '') + '_'); } catch (_) {}
+    }
+    const host = document.getElementById(tid);
+    if (host && typeof W.v21Cleanup === 'function') {
+      try { W.v21Cleanup(host); } catch (_) {}
+    }
+  }
+
+  function abortPendingAsync() {
+    cancelAiReveal();
+    if (_autoLearnAbort) {
+      try { _autoLearnAbort.abort(); } catch (_) {}
+      _autoLearnAbort = null;
+    }
+    _pendingBranchCb = null;
+    _pendingBranchSeq = 0;
+  }
 
   /* Strict keyword map to existing crisp vector schematics in V13_CIRCUITS (87), V12_CIRCUITS (23) & V11_SVGS (16) */
   const LIBRARY_SCHEMATICS = [
@@ -2210,9 +2263,11 @@
   function findLibrarySchematic(query, primaryTopic) {
     const q = String(query || '').trim();
     const t = primaryTopic && primaryTopic.sec && primaryTopic.sec.title ? primaryTopic.sec.title : '';
-    const hay = (q + ' ' + t).toLowerCase();
+    const qObj = tokenize(q);
+    const titleAligned = !!t && qObj.tokens.length > 0 && tokenMatchRatio(t, getEffectiveObj(qObj)) >= 0.66;
     const qLow = q.toLowerCase();
-    for (const target of [qLow, hay]) {
+    const targets = titleAligned ? [qLow, (q + ' ' + t).toLowerCase()] : [qLow];
+    for (const target of targets) {
       for (let i = 0; i < LIBRARY_SCHEMATICS.length; i++) {
         const rule = LIBRARY_SCHEMATICS[i];
         if (!rule[0].test(target)) continue;
@@ -2235,12 +2290,16 @@
   }
 
   function buildCircuitHtml(query, primaryTopic) {
+    const qObj = tokenize(query);
+    const effQ = getEffectiveObj(qObj);
+    const primaryTitle = primaryTopic && primaryTopic.sec && primaryTopic.sec.title ? primaryTopic.sec.title : '';
+    const primaryMatchesQuery = !!primaryTitle && effQ.tokens.length > 0 && tokenMatchRatio(primaryTitle, effQ) >= 0.66;
     const ctx = primaryTopic
       ? {
           sid: primaryTopic.sid,
-          title: primaryTopic.sec.title || query,
-          body: (primaryTopic.sec.body || '') + ' ' + query,
-          formula: primaryTopic.sec.formula || ''
+          title: primaryMatchesQuery ? primaryTitle : query,
+          body: query,
+          formula: primaryMatchesQuery ? (primaryTopic.sec.formula || '') : ''
         }
       : { sid: '', title: query, body: query };
     let v21Html = '';
@@ -2248,8 +2307,8 @@
     if (!skipV21 && typeof W.V21_TOPIC === 'function') {
       try {
         v21Html = W.V21_TOPIC(ctx) || '';
-        if (!v21Html && primaryTopic && query) {
-          v21Html = W.V21_TOPIC({ sid: primaryTopic.sid, title: query, body: query }) || '';
+        if (!v21Html && primaryMatchesQuery && query) {
+          v21Html = W.V21_TOPIC({ sid: primaryTopic ? primaryTopic.sid : '', title: query, body: query }) || '';
         }
       } catch (_) {
         v21Html = '';
@@ -2588,6 +2647,8 @@
   function renderStudioBody(targetId) {
     const box = document.getElementById(targetId);
     if (!box) return;
+    // Always dispose any previous 3D canvas / pending mount timer / V21 sim timers in this target
+    clearTargetRuntime(targetId);
     const res = STATE.results;
     const intelHost = document.getElementById('tsIntelHost');
 
@@ -2609,7 +2670,7 @@
     if (!res.totalHits && !STATE.aiText) {
       const slug = slugifyTopic(res.query);
       if (STATE.loadingAllBranches) {
-        box.innerHTML = '<div class="ts-card ts-empty ts-autolearn-card">' +
+        box.innerHTML = '<div class="ts-card ts-empty ts-autolearn-card" data-search-id="' + esc(STATE.searchId) + '">' +
           '<div class="ts-autolearn-spin" aria-hidden="true"></div>' +
           '<h3>Searching local library for “' + esc(res.query) + '”…</h3>' +
           '<p class="ts-muted">Checking all engineering branches before fetching from the internet.</p>' +
@@ -2621,14 +2682,16 @@
         STATE.autoLearnLoading = true;
         STATE.autoLearnError = '';
         STATE.autoLearnStatus = 'Checking shared library & fetching from the internet…';
+        const autoSeq = STATE.searchSeq;
+        const autoQ = res.query;
         setTimeout(function () {
-          if (STATE.query === res.query && typeof W.topicStudioAutoLearn === 'function') {
-            W.topicStudioAutoLearn(res.query, targetId);
+          if (STATE.searchSeq === autoSeq && STATE.query === autoQ && typeof W.topicStudioAutoLearn === 'function') {
+            W.topicStudioAutoLearn(autoQ, targetId);
           }
         }, 0);
       }
       if (STATE.autoLearnLoading) {
-        box.innerHTML = '<div class="ts-card ts-empty ts-autolearn-card">' +
+        box.innerHTML = '<div class="ts-card ts-empty ts-autolearn-card" data-search-id="' + esc(STATE.searchId) + '">' +
           '<div class="ts-autolearn-spin" aria-hidden="true"></div>' +
           '<h3>Auto-fetching “' + esc(res.query) + '” from the internet…</h3>' +
           '<p class="ts-muted">' + esc(STATE.autoLearnStatus || 'Downloading explanation & schematic and saving permanently to your local library…') + '</p>' +
@@ -2638,7 +2701,7 @@
         '</div>';
         return;
       }
-      box.innerHTML = '<div class="ts-card ts-empty">' +
+      box.innerHTML = '<div class="ts-card ts-empty" data-search-id="' + esc(STATE.searchId) + '">' +
         '<h3>Could not load “' + esc(res.query) + '” locally yet</h3>' +
         '<p class="ts-p">' + esc(STATE.autoLearnError || 'Web sources are temporarily unreachable. Retry auto-fetch or ask Live AI below.') + '</p>' +
         '<div class="ts-actions" style="justify-content:center">' +
@@ -2674,7 +2737,9 @@
     const rawTip = primary && primary.sec.tip && !/Cite Ch\.\d+/i.test(primary.sec.tip) ? primary.sec.tip : '';
     const cleanBody = primary && primary.sec.body && !primaryIsStub ? primary.sec.body : '';
     const qas = collectQa(res, primary);
-    const stageId = 'ts3dStage_' + targetId.replace(/[^a-zA-Z0-9_]/g, '');
+    const qSlug = slugifyTopic(res.query).slice(0, 20) || 'topic';
+    const stageId = 'ts3dStage_' + targetId.replace(/[^a-zA-Z0-9_]/g, '') + '_s' + STATE.searchSeq + '_' + qSlug;
+    _activeStageIds[targetId] = stageId;
 
     const switchPills = res.topics.slice(0, 8).map(function (t, i) {
       const active = i === STATE.activeTopicIdx;
@@ -2838,7 +2903,7 @@
         }).join('') + '</div>'
       : '';
     const previewHtml = activeModel && W.EDU_3D_ENGINE && typeof W.EDU_3D_ENGINE.buildPreviewCardHtml === 'function'
-      ? '<div id="' + esc(stageId) + '" class="ts-3d-host">' + W.EDU_3D_ENGINE.buildPreviewCardHtml(stageId, activeModel) + '</div>'
+      ? '<div id="' + esc(stageId) + '" class="ts-3d-host" data-search-id="' + esc(STATE.searchId) + '" data-circuit-id="' + esc(STATE.circuitId) + '" data-search-seq="' + STATE.searchSeq + '" data-model-id="' + esc(activeModel.model_id) + '">' + W.EDU_3D_ENGINE.buildPreviewCardHtml(stageId, activeModel) + '</div>'
       : '';
     const FULL_CIRCUIT_3D = new Set(['m3d_rc_filter', 'm3d_lc_oscillator', 'm3d_rc_oscillator', 'm3d_opamp_amp', 'm3d_sigma_delta_adc', 'm3d_rlc_series', 'm3d_voltage_reg', 'm3d_pcb_stackup', 'm3d_bridge_rect', 'm3d_arduino', 'm3d_8051', 'm3d_8085']);
     const scope3dNote = activeModel
@@ -2948,7 +3013,7 @@
     const areaList = Array.from(new Set((res.branches || []).map(areaName)));
 
     box.innerHTML =
-      '<div class="ts-result-shell">' +
+      '<div class="ts-result-shell" data-search-id="' + esc(STATE.searchId) + '" data-circuit-id="' + esc(STATE.circuitId) + '" data-search-seq="' + STATE.searchSeq + '">' +
         '<div class="ts-res-head">' +
           '<div>' +
             '<div class="ts-eyebrow">Topic Studio · ' +
@@ -2984,12 +3049,24 @@
 
     if (activeModel && W.EDU_3D_ENGINE && typeof W.EDU_3D_ENGINE.mount === 'function') {
       const initialModeIdx = detectModeIdxForQuery(activeModel.model_id, res.query);
-      setTimeout(function () {
-        const el = document.getElementById(stageId);
+      const mySeq = STATE.searchSeq;
+      const mySearchId = STATE.searchId;
+      const myStageId = stageId;
+      const myModelId = activeModel.model_id;
+      _pending3dTimers[targetId] = setTimeout(function () {
+        delete _pending3dTimers[targetId];
+        if (STATE.searchSeq !== mySeq || STATE.searchId !== mySearchId) return;
+        const el = document.getElementById(myStageId);
         if (!el) return;
+        const domSeq = el.getAttribute ? el.getAttribute('data-search-seq') : String(mySeq);
+        const domModel = el.getAttribute ? el.getAttribute('data-model-id') : myModelId;
+        if (domSeq && domSeq !== String(mySeq)) return;
+        if (domModel && domModel !== myModelId) return;
         try {
           if (typeof W.document.createElement('canvas').getContext === 'function') {
-            W.EDU_3D_ENGINE.mount(stageId, activeModel.model_id, initialModeIdx !== null ? { initialModeIdx: initialModeIdx } : undefined);
+            const mountOpts = { searchId: mySearchId };
+            if (initialModeIdx !== null) mountOpts.initialModeIdx = initialModeIdx;
+            W.EDU_3D_ENGINE.mount(myStageId, myModelId, mountOpts);
           }
         } catch (_) {}
       }, 30);
@@ -2997,18 +3074,26 @@
   }
 
   /* ---------------- Actions exposed via window (CSP-safe) ---------------- */
-  function ensureAllBranchesLoaded(callback) {
+  function ensureAllBranchesLoaded(callback, mySeq) {
     if (STATE.branchesLoaded || typeof W.__loadAllV19Branches !== 'function') return;
+    _pendingBranchCb = typeof callback === 'function' ? callback : null;
+    _pendingBranchSeq = typeof mySeq === 'number' ? mySeq : STATE.searchSeq;
     if (STATE.loadingAllBranches) return;
     STATE.loadingAllBranches = true;
     W.__loadAllV19Branches()
       .then(function () {
         STATE.branchesLoaded = true;
         STATE.loadingAllBranches = false;
-        if (typeof callback === 'function') callback();
+        const cb = _pendingBranchCb;
+        const cbSeq = _pendingBranchSeq;
+        _pendingBranchCb = null;
+        _pendingBranchSeq = 0;
+        if (typeof cb === 'function' && cbSeq === STATE.searchSeq) cb();
       })
       .catch(function () {
         STATE.loadingAllBranches = false;
+        _pendingBranchCb = null;
+        _pendingBranchSeq = 0;
       });
   }
 
@@ -3017,11 +3102,17 @@
     const tid = targetId || 'tsInlineResults';
     if (!q) { W.topicStudioClear(tid); return; }
     flushDwell();
+    // Tear down all prior search async work, timers, and 3D instances BEFORE creating the new context
+    abortPendingAsync();
+    clearTargetRuntime(tid);
+    const ctx = makeSearchContext(q);
+    STATE.query = q;
+    STATE.searchId = ctx.searchId;
+    STATE.circuitId = ctx.circuitId;
     ['tsHomeInput', 'tsModalInput'].forEach(function (id) {
       const inp = document.getElementById(id);
       if (inp && inp.value !== q) inp.value = q;
     });
-    STATE.query = q;
     STATE.activeTopicIdx = 0;
     STATE.activeModelId = '';
     STATE.aiText = '';
@@ -3034,12 +3125,12 @@
     recordSearch(STATE.results);
     renderStudioBody(tid);
     ensureAllBranchesLoaded(function () {
-      if (STATE.query === q) {
+      if (STATE.searchSeq === ctx.seq && STATE.query === q) {
         STATE.results = searchAll(q);
         recordSearch(STATE.results);
         renderStudioBody(tid);
       }
-    });
+    }, ctx.seq);
   };
 
   W.topicStudioRunFromInput = function (inputId, targetId) {
@@ -3118,9 +3209,15 @@
 
   W.topicStudioClear = function (targetId) {
     flushDwell();
-    if (_autoLearnAbort) { try { _autoLearnAbort.abort(); } catch (_) {} _autoLearnAbort = null; }
+    abortPendingAsync();
+    clearTargetRuntime(targetId || 'tsInlineResults');
+    STATE.searchSeq += 1;
+    STATE.searchId = '';
+    STATE.circuitId = '';
     STATE.query = '';
     STATE.results = null;
+    STATE.activeTopicIdx = 0;
+    STATE.activeModelId = '';
     STATE.aiText = '';
     STATE.aiSource = '';
     STATE.aiLoading = false;
@@ -3146,6 +3243,7 @@
   W.topicStudioRemoveLearned = function (slug, targetId) {
     const clean = slugifyTopic(slug);
     if (!clean) return;
+    clearTargetRuntime(targetId || 'tsInlineResults');
     removeLearnedEntry(clean);
     delete STATE.autoLearnTried[clean];
     if (STATE.query) {
@@ -3160,6 +3258,8 @@
     const tid = targetId || 'tsInlineResults';
     if (!q || q.length < 2) return false;
     const slug = slugifyTopic(q);
+    const mySeq = STATE.searchSeq;
+    const mySearchId = STATE.searchId || ('srch_' + mySeq + '_' + slug.slice(0, 32));
     if (_autoLearnAbort) { try { _autoLearnAbort.abort(); } catch (_) {} }
     const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
     _autoLearnAbort = ctrl;
@@ -3167,36 +3267,44 @@
     STATE.autoLearnLoading = true;
     STATE.autoLearnError = '';
     STATE.autoLearnStatus = 'Checking shared library for “' + q + '”…';
-    if (STATE.query === q) renderStudioBody(tid);
+    if (STATE.searchSeq === mySeq && STATE.query === q) renderStudioBody(tid);
 
     try {
       // 1) Fast check for already-cached entry shared across students
       let foundData = null;
       try {
-        const gResp = await fetch('/api/learn?q=' + encodeURIComponent(q), {
+        const gResp = await fetch('/api/learn?q=' + encodeURIComponent(q) + '&requestId=' + encodeURIComponent(mySearchId), {
           method: 'GET',
           signal: ctrl ? ctrl.signal : undefined
         });
+        if (STATE.searchSeq !== mySeq) return false;
         if (gResp && gResp.ok) {
           const gj = await gResp.json();
+          if (STATE.searchSeq !== mySeq) return false;
+          if (gj && gj.requestId && gj.requestId !== mySearchId) return false;
           if (gj && gj.found && gj.entry) foundData = gj;
         }
       } catch (e) {
         if (e && e.name === 'AbortError') return false;
       }
 
+      if (STATE.searchSeq !== mySeq) return false;
+
       // 2) Miss -> fetch from internet, sanitize, save permanently on server (if Redis configured) & return
       if (!foundData) {
         STATE.autoLearnStatus = 'Fetching textbook explanation & schematic from the internet…';
-        if (STATE.query === q) renderStudioBody(tid);
+        if (STATE.searchSeq === mySeq && STATE.query === q) renderStudioBody(tid);
         const pResp = await fetch('/api/learn', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ query: q }),
+          body: JSON.stringify({ query: q, requestId: mySearchId }),
           signal: ctrl ? ctrl.signal : undefined
         });
+        if (STATE.searchSeq !== mySeq) return false;
         if (pResp && pResp.ok) {
           const pj = await pResp.json();
+          if (STATE.searchSeq !== mySeq) return false;
+          if (pj && pj.requestId && pj.requestId !== mySearchId) return false;
           if (pj && pj.ok && pj.entry) foundData = pj;
         } else {
           let errMsg = 'Web lookup returned HTTP ' + (pResp ? pResp.status : 'error') + '.';
@@ -3215,8 +3323,14 @@
       }
 
       if (!foundData || !foundData.entry) throw new Error('Incomplete circuit data received.');
-      const saved = saveLearnedEntry(foundData.entry, foundData.persisted);
+      // Verify entry belongs to the requested slug so mismatched server payloads can never poison another topic
+      const entrySlug = slugifyTopic(foundData.entry.slug || '');
+      if (entrySlug && slug && entrySlug !== slug) throw new Error('Mismatched topic response ignored.');
+      const saved = saveLearnedEntry(Object.assign({}, foundData.entry, { slug: slug }), foundData.persisted);
       if (!saved) throw new Error('Received entry failed validation.');
+
+      // Reject outdated responses if a newer search started while waiting
+      if (STATE.searchSeq !== mySeq || STATE.query !== q) return false;
 
       STATE.autoLearnLoading = false;
       STATE.autoLearnStatus = '';
@@ -3226,18 +3340,17 @@
           ? 'Saved locally & shared for all future students!'
           : 'Saved permanently to this browser for offline use!');
       }
-      if (STATE.query === q) {
-        STATE.results = searchAll(q);
-        STATE.activeTopicIdx = 0;
-        renderStudioBody(tid);
-      }
+      STATE.results = searchAll(q);
+      STATE.activeTopicIdx = 0;
+      renderStudioBody(tid);
       return true;
     } catch (err) {
       if (err && err.name === 'AbortError') return false;
+      if (STATE.searchSeq !== mySeq || STATE.query !== q) return false;
       STATE.autoLearnLoading = false;
       STATE.autoLearnStatus = '';
       STATE.autoLearnError = (err && err.message) ? String(err.message) : 'Could not reach the internet right now.';
-      if (STATE.query === q) renderStudioBody(tid);
+      renderStudioBody(tid);
       return false;
     } finally {
       if (_autoLearnAbort === ctrl) _autoLearnAbort = null;
@@ -3340,14 +3453,17 @@
     }
     STATE.aiLoading = true;
     STATE.aiText = '';
+    const mySeq = STATE.searchSeq;
     renderStudioBody(tid);
     let fullText = '';
     try {
       const reply = await W.v13CallFreeOnlineAi(sys, 'Explain "' + q + '" step by step including exact electron/hole flow paths and ALL operating modes/cases (blocking, conduction, breakdown/breakover, cutoff, active, saturation, triode/pinch-off as applicable).', []);
+      if (STATE.searchSeq !== mySeq || STATE.query !== q) return;
       STATE.aiLoading = false;
       fullText = (reply && reply.text) ? String(reply.text) : 'No response returned. Open the Study AI Drawer to configure a provider.';
       STATE.aiSource = (reply && reply.provider) ? reply.provider : 'Live AI';
     } catch (_) {
+      if (STATE.searchSeq !== mySeq || STATE.query !== q) return;
       STATE.aiLoading = false;
       fullText = 'Live AI is unavailable right now (offline or API key not configured). All matched textbook explanations, SVG diagrams, and 3D models above work offline!';
       STATE.aiSource = 'Offline Notice';
@@ -3364,7 +3480,7 @@
     STATE.aiText = words.slice(0, idx).join('');
     renderStudioBody(tid);
     _aiRevealTimer = setInterval(function () {
-      if (STATE.query !== q) { cancelAiReveal(); return; }
+      if (STATE.searchSeq !== mySeq || STATE.query !== q) { cancelAiReveal(); return; }
       idx = Math.min(words.length, idx + step);
       STATE.aiText = words.slice(0, idx).join('');
       renderStudioBody(tid);
@@ -3415,6 +3531,7 @@
 
   W.topicStudioCloseModal = function () {
     flushDwell();
+    clearTargetRuntime('tsModalResults');
     if (modalEl) modalEl.classList.remove('open');
   };
 
@@ -3483,6 +3600,18 @@
   W.__topicStudioLearned = function () { return LEARNED_TOPICS.slice(); };
   W.__topicStudioSaveLearned = saveLearnedEntry;
   W.__topicStudioRemoveLearned = removeLearnedEntry;
+  W.__topicStudioState = function () {
+    return {
+      query: STATE.query,
+      searchSeq: STATE.searchSeq,
+      searchId: STATE.searchId,
+      circuitId: STATE.circuitId,
+      activeTopicIdx: STATE.activeTopicIdx,
+      activeModelId: STATE.activeModelId,
+      activeStages: Object.assign({}, _activeStageIds),
+      pendingTimers: Object.keys(_pending3dTimers)
+    };
+  };
 
   // Hydrate previously auto-learned circuits from localStorage on startup
   loadLearnedTopics();
