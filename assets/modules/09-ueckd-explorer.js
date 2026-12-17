@@ -261,12 +261,24 @@
       );
       if (!rawSvg || typeof rawSvg !== 'string' || rawSvg.indexOf('<svg') < 0) return '';
       if (maxWidthPx) {
-        return rawSvg.replace('<svg ', '<svg style="max-width:' + Number(maxWidthPx) + 'px;width:100%;height:auto;" ');
+        var extraStyle = 'max-width:' + Number(maxWidthPx) + 'px;width:100%;height:auto;';
+        if (/<svg\b[^>]*\sstyle="/.test(rawSvg)) {
+          return rawSvg.replace(/(<svg\b[^>]*\sstyle=")([^"]*)"/, '$1' + extraStyle + '$2"');
+        }
+        return rawSvg.replace('<svg ', '<svg style="' + extraStyle + '" ');
       }
       return rawSvg;
     } catch (_) {
       return '';
     }
+  }
+
+  function hasToken(hay, tok) {
+    if (!hay || !tok) return false;
+    if (tok.length <= 3) {
+      return (' ' + hay + ' ').indexOf(' ' + tok + ' ') >= 0;
+    }
+    return hay.indexOf(tok) >= 0;
   }
 
   function scoreMatch(entry, qRawLow, qNorm, qTokens) {
@@ -276,16 +288,16 @@
     if (entry.titleNorm === qNorm) return 900;
     if (qRawLow && /^ckt-\d/.test(qRawLow) && entry.idLow.indexOf(qRawLow) >= 0) return 520;
     if (entry.idLow.indexOf(qNorm) >= 0) s += 420;
-    if (entry.titleNorm.indexOf(qNorm) >= 0) s += 280;
-    else if (entry.altNorm && entry.altNorm.indexOf(qNorm) >= 0) s += 210;
+    if (hasToken(entry.titleNorm, qNorm)) s += 280;
+    else if (entry.altNorm && hasToken(entry.altNorm, qNorm)) s += 210;
     var matched = 0;
     var titleHits = 0;
     for (var i = 0; i < qTokens.length; i++) {
       var tok = qTokens[i];
       if (!tok) continue;
-      if (entry.titleNorm.indexOf(tok) >= 0) { titleHits++; matched++; s += 45; }
-      else if (entry.altNorm && entry.altNorm.indexOf(tok) >= 0) { matched++; s += 28; }
-      else if (entry.hayNorm.indexOf(tok) >= 0) { matched++; s += 16; }
+      if (hasToken(entry.titleNorm, tok)) { titleHits++; matched++; s += 45; }
+      else if (entry.altNorm && hasToken(entry.altNorm, tok)) { matched++; s += 28; }
+      else if (hasToken(entry.hayNorm, tok)) { matched++; s += 16; }
     }
     if (qTokens.length > 0 && matched < qTokens.length) return 0;
     if (titleHits === qTokens.length && qTokens.length > 0) s += 90;
@@ -975,4 +987,16 @@
     exportFiltered: exportFiltered,
     exportCustomOverrides: exportCustomOverrides
   };
+
+  // Auto-mount on initial load because 05-topic-studio.js runs before 09-ueckd-explorer.js
+  function autoMount() {
+    if (document.getElementById('tsIntelHost')) {
+      mountExplorer('tsIntelHost');
+    }
+  }
+  if (document.readyState === 'loading' && typeof document.addEventListener === 'function') {
+    document.addEventListener('DOMContentLoaded', autoMount);
+  } else {
+    autoMount();
+  }
 })();

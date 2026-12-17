@@ -294,3 +294,36 @@ test('Cross-verification audit fixes hold across CircuitSchematicEngine, V20_SCH
   assert.ok(v13Ctx.window.V13_CIRCUITS.ckt_opamp_inst.svg.includes('M486 186 H510'), 'ckt_opamp_inst must show GND on R3 reference');
 });
 
+test('U-ECKD auto-mounts when #tsIntelHost exists, avoids duplicate SVG style attr, and enforces word boundaries on short queries', async () => {
+  const lsMap = new Map();
+  const hostChildren = [];
+  const mountEl = { id: '', innerHTML: '' };
+  const hostEl = { id: 'tsIntelHost', appendChild(c) { hostChildren.push(c); } };
+  const catJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets', 'data', 'circuits', 'catalog.json'), 'utf8'));
+  const ctx = {
+    console, Promise, URL, Set, Map, JSON, Math, Date, RegExp, Object, Array, Number, String,
+    localStorage: { getItem: k => lsMap.get(k) || null, setItem: (k, v) => lsMap.set(k, String(v)) },
+    document: {
+      readyState: 'complete',
+      getElementById: id => (id === 'tsIntelHost' ? hostEl : (id === 'ueckdExplorerMount' ? (hostChildren[0] || null) : null)),
+      createElement: () => mountEl,
+      addEventListener: () => {}
+    },
+    fetch: async (u) => ({
+      ok: true,
+      json: async () => (u.includes('catalog') ? catJson : { overrides: {} })
+    })
+  };
+  ctx.globalThis = ctx; ctx.window = ctx;
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'assets', 'modules', '08-circuit-schematics.js'), 'utf8'), ctx);
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'assets', 'modules', '09-ueckd-explorer.js'), 'utf8'), ctx);
+  assert.equal(hostChildren.length, 1, 'U-ECKD must auto-mount #ueckdExplorerMount on page load');
+  assert.equal(mountEl.id, 'ueckdExplorerMount');
+  await ctx.window.UECKD.ensureLoaded();
+  assert.ok(mountEl.innerHTML.includes('50 categories') && mountEl.innerHTML.includes('2,125'), 'Loaded toggle bar must show 50 categories and 2,125');
+  const scrMatch = ctx.window.UECKD.getBestMatch('SCR');
+  assert.ok(!scrMatch || !/screen/i.test(scrMatch.title), 'Short query SCR must not substring-match Screen');
+  const svgOut = ctx.window.UECKD.renderSvgForItem(catJson.items.find(i => i.dk === 'schematic'), 520);
+  assert.equal((svgOut.match(/\bstyle="/g) || []).length, 1, 'Rendered SVG must have a single style attribute');
+});
+
