@@ -1143,6 +1143,8 @@
           <path d="M204 72 H242 V90 M150 84 H126 V100 H242 M242 90 l-6 4 12 6-12 6 12 6-6 4 V146 M150 152 H126 V136 H242 M204 164 H242 V146"/>
           <rect x="234" y="104" width="16" height="28" fill="#fef3c7" stroke="#d97706" stroke-width="1.8"/>
           <text x="278" y="122" fill="#b45309" font-size="10" font-weight="800" stroke="none">R_gain</text>
+          <text x="224" y="88" text-anchor="end" fill="#b45309" font-size="9" font-weight="700" stroke="none">R₁</text>
+          <text x="224" y="156" text-anchor="end" fill="#b45309" font-size="9" font-weight="700" stroke="none">R₁</text>
           <!-- Stage 2 diff amp A3 -->
           <path d="M242 72 H330 l5-7 9 14 9-14 9 14 5-7 H415 V106"/>
           <path d="M242 164 H330 l5-7 9 14 9-14 9 14 5-7 H415 V130"/>
@@ -1151,7 +1153,8 @@
           <text x="427" y="134" fill="#16a34a" font-size="11" font-weight="800" stroke="none">+</text>
           <text x="442" y="122" fill="#15803d" font-size="9.5" font-weight="800" stroke="none">A₃</text>
           <path d="M395 106 V60 H425 l5-7 9 14 9-14 9 14 5-7 H498 V118 H562"/>
-          <path d="M395 130 V176 H425 l5-7 9 14 9-14 9 14 5-7 H498 V192"/>
+          <path d="M395 130 V176 H425 l5-7 9 14 9-14 9 14 5-7 H498 V186"/>
+          <path d="M486 186 H510 M490 191 H506 M494 196 H502"/>
           <text x="349" y="58" text-anchor="middle" fill="var(--text,#0f172a)" font-size="9.5" stroke="none">R₂</text>
           <text x="444" y="48" text-anchor="middle" fill="var(--text,#0f172a)" font-size="9.5" stroke="none">R₃</text>
           <text x="572" y="122" fill="#16a34a" font-size="11.5" font-weight="800" stroke="none">V_out</text>
@@ -1805,7 +1808,9 @@
           <text x="155" y="142" text-anchor="end" fill="#dc2626" font-size="10" font-weight="800" stroke="none">C</text>
           <!-- Positive feedback R1 R2 -->
           <path d="M240 126 H215 V172 H258 l4-7 8 14 8-14 8 14 4-7 H355 V108"/>
-          <path d="M215 172 V196"/>
+          <circle cx="215" cy="172" r="2.8" fill="#16a34a" stroke="none"/>
+          <path d="M215 172 V178 l-5 3 10 4 -10 4 10 4 -5 3 V202 M205 202 H225 M209 206 H221 M213 210 H217"/>
+          <text x="232" y="191" fill="#16a34a" font-size="9.5" font-weight="800" stroke="none">R₂</text>
           <text x="275" y="192" text-anchor="middle" fill="#16a34a" font-size="10" font-weight="800" stroke="none">R₁ (Pos FB)</text>
           <!-- Output waveform -->
           <path d="M355 108 H410"/>
@@ -2176,89 +2181,105 @@
       title: 'Thyristor Family — DIAC, TRIAC, SUS, SBS, SCS & LASCR',
       code: 'EC-504', cat: 'Power Electronics',
       formula: 'DIAC/SBS: ±V_BO bidirectional · TRIAC: 4-quadrant · SCS: G_A + G_K · LASCR: hν',
-      svg: `<svg viewBox="0 0 660 286" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Thyristor Family Symbols: DIAC, TRIAC, SUS, SBS, SCS and LASCR">
-        <rect width="660" height="286" rx="10" fill="var(--bg2,#f8fafc)"/>
-        <g font-family="sans-serif" fill="var(--text,#0f172a)" stroke="var(--text,#0f172a)" stroke-width="1.8">
-          <text x="330" y="22" text-anchor="middle" fill="#2563eb" font-size="11.5" font-weight="800" stroke="none">THYRISTOR FAMILY — SYMBOLS, TERMINALS &amp; TRIGGER METHODS</text>
+      svg: `<svg viewBox="0 0 660 296" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Thyristor Family IEEE Symbols: DIAC, TRIAC, SUS, SBS, SCS and LASCR">
+        <rect width="660" height="296" rx="10" fill="var(--bg2,#f8fafc)"/>
+        <g font-family="system-ui,-apple-system,sans-serif" fill="var(--text,#0f172a)" stroke="var(--text,#0f172a)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <text x="330" y="22" text-anchor="middle" fill="#2563eb" font-size="11.5" font-weight="800" stroke="none">THYRISTOR FAMILY — STANDARD IEEE/IEC SYMBOLS &amp; TERMINALS</text>
 
-          <!-- Card 1: DIAC -->
-          <rect x="14" y="34" width="204" height="114" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
-          <text x="116" y="52" text-anchor="middle" font-size="11" font-weight="800" fill="#1d4ed8" stroke="none">DIAC (2-Terminal)</text>
-          <path d="M52 84 H92 M140 84 H180" fill="none" stroke="#0f172a"/>
-          <path d="M92 66 V102 M140 66 V102" fill="none" stroke="#0f172a"/>
-          <path d="M92 73 L140 73 L116 61 Z" fill="#dbeafe" stroke="#1d4ed8"/>
-          <path d="M140 95 L92 95 L116 107 Z" fill="#dbeafe" stroke="#1d4ed8"/>
-          <text x="50" y="79" font-size="8.5" font-weight="700" stroke="none" fill="#334155">MT1</text>
-          <text x="164" y="79" font-size="8.5" font-weight="700" stroke="none" fill="#334155">MT2</text>
-          <text x="116" y="123" text-anchor="middle" font-size="8.5" font-weight="700" fill="#047857" stroke="none">Bidirectional · No Gate</text>
-          <text x="116" y="137" text-anchor="middle" font-size="8" fill="#475569" stroke="none">Breaks over at ±V_BO (~28–36 V)</text>
+          <!-- Card 1: DIAC (horizontal anti-parallel diodes between shared MT1/MT2 bars) -->
+          <rect x="14" y="34" width="204" height="118" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+          <text x="116" y="51" text-anchor="middle" font-size="10.8" font-weight="800" fill="#1d4ed8" stroke="none">DIAC (2-Terminal)</text>
+          <path d="M48 86 H100 M132 86 H184" fill="none" stroke="#0f172a" stroke-width="1.9"/>
+          <path d="M100 65 V107 M132 65 V107" fill="none" stroke="#0f172a" stroke-width="2.3"/>
+          <polygon points="100,67 132,76 100,85" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.8"/>
+          <polygon points="132,87 100,96 132,105" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.8"/>
+          <text x="48" y="79" text-anchor="start" font-size="8.6" font-weight="800" stroke="none" fill="#334155">MT1</text>
+          <text x="184" y="79" text-anchor="end" font-size="8.6" font-weight="800" stroke="none" fill="#334155">MT2</text>
+          <text x="116" y="128" text-anchor="middle" font-size="8.4" font-weight="700" fill="#047857" stroke="none">Bidirectional · No Gate</text>
+          <text x="116" y="141" text-anchor="middle" font-size="7.8" fill="#475569" stroke="none">Anti-parallel · Breaks over at ±V_BO (~30 V)</text>
 
-          <!-- Card 2: TRIAC -->
-          <rect x="228" y="34" width="204" height="114" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
-          <text x="330" y="52" text-anchor="middle" font-size="11" font-weight="800" fill="#1d4ed8" stroke="none">TRIAC (3-Terminal)</text>
-          <path d="M266 84 H306 M354 84 H394" fill="none" stroke="#0f172a"/>
-          <path d="M306 66 V102 M354 66 V102" fill="none" stroke="#0f172a"/>
-          <path d="M306 74 L354 74 L330 61 Z" fill="#dcfce7" stroke="#15803d"/>
-          <path d="M354 94 L306 94 L330 107 Z" fill="#dcfce7" stroke="#15803d"/>
-          <path d="M306 102 L292 114 H270" fill="none" stroke="#d97706" stroke-width="2"/>
-          <text x="264" y="79" font-size="8.5" font-weight="700" stroke="none" fill="#334155">MT1</text>
-          <text x="378" y="79" font-size="8.5" font-weight="700" stroke="none" fill="#334155">MT2</text>
-          <text x="256" y="117" font-size="8.5" font-weight="800" stroke="none" fill="#b45309">G</text>
-          <text x="330" y="123" text-anchor="middle" font-size="8.5" font-weight="700" fill="#047857" stroke="none">Bidirectional · 4-Quadrant</text>
-          <text x="330" y="137" text-anchor="middle" font-size="8" fill="#475569" stroke="none">Anti-parallel SCR pair + 1 Gate</text>
+          <!-- Card 2: TRIAC (anti-parallel SCR pair + Gate referenced to MT1) -->
+          <rect x="228" y="34" width="204" height="118" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+          <text x="330" y="51" text-anchor="middle" font-size="10.8" font-weight="800" fill="#1d4ed8" stroke="none">TRIAC (3-Terminal)</text>
+          <path d="M262 86 H314 M346 86 H398" fill="none" stroke="#0f172a" stroke-width="1.9"/>
+          <path d="M314 65 V107 M346 65 V107" fill="none" stroke="#0f172a" stroke-width="2.3"/>
+          <polygon points="314,67 346,76 314,85" fill="#dcfce7" stroke="#15803d" stroke-width="1.8"/>
+          <polygon points="346,87 314,96 346,105" fill="#dcfce7" stroke="#15803d" stroke-width="1.8"/>
+          <path d="M314 103 L298 114 H274" fill="none" stroke="#d97706" stroke-width="2"/>
+          <text x="262" y="79" text-anchor="start" font-size="8.6" font-weight="800" stroke="none" fill="#334155">MT1</text>
+          <text x="398" y="79" text-anchor="end" font-size="8.6" font-weight="800" stroke="none" fill="#334155">MT2</text>
+          <text x="269" y="117" text-anchor="end" font-size="8.6" font-weight="800" stroke="none" fill="#b45309">G</text>
+          <text x="330" y="128" text-anchor="middle" font-size="8.4" font-weight="700" fill="#047857" stroke="none">Bidirectional · 4-Quadrant</text>
+          <text x="330" y="141" text-anchor="middle" font-size="7.8" fill="#475569" stroke="none">Anti-parallel SCR pair · G ref. to MT1</text>
 
-          <!-- Card 3: SUS -->
-          <rect x="442" y="34" width="204" height="114" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
-          <text x="544" y="52" text-anchor="middle" font-size="11" font-weight="800" fill="#1d4ed8" stroke="none">SUS (3-Terminal)</text>
-          <path d="M482 84 H522 L552 67 V101 L522 84 M552 84 H600" fill="none" stroke="#0f172a"/>
-          <path d="M522 67 V101" fill="none" stroke="#0f172a"/>
-          <path d="M558 68 V100" fill="none" stroke="#7c3aed" stroke-width="2"/>
-          <path d="M540 94 L554 108 H580" fill="none" stroke="#d97706" stroke-width="1.8"/>
-          <text x="480" y="78" font-size="8.5" font-weight="700" stroke="none" fill="#334155">K</text>
-          <text x="598" y="78" font-size="8.5" font-weight="700" stroke="none" fill="#334155">A</text>
-          <text x="583" y="111" font-size="8.5" font-weight="800" stroke="none" fill="#b45309">G</text>
-          <text x="544" y="123" text-anchor="middle" font-size="8.5" font-weight="700" fill="#6d28d9" stroke="none">Unidirectional (~8 V Zener)</text>
-          <text x="544" y="137" text-anchor="middle" font-size="8" fill="#475569" stroke="none">Low-voltage SCR trigger</text>
+          <!-- Card 3: SUS (Anode-gated SCR A→K + internal ~8 V Zener from G to K, cathode facing G) -->
+          <rect x="442" y="34" width="204" height="118" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+          <text x="544" y="50" text-anchor="middle" font-size="10.8" font-weight="800" fill="#1d4ed8" stroke="none">SUS (3-Terminal)</text>
+          <rect x="506" y="56" width="72" height="58" rx="8" fill="#f5f3ff" stroke="#a78bfa" stroke-width="1.1" stroke-dasharray="3 2"/>
+          <path d="M476 96 H528 M558 96 H612" fill="none" stroke="#0f172a" stroke-width="1.9"/>
+          <polygon points="528,83 558,96 528,109" fill="#ede9fe" stroke="#6d28d9" stroke-width="1.8"/>
+          <path d="M558 83 V109" fill="none" stroke="#0f172a" stroke-width="2.3"/>
+          <path d="M528 86 L515 74 H486" fill="none" stroke="#d97706" stroke-width="1.9"/>
+          <path d="M515 74 H536 M552 74 H568 V96" fill="none" stroke="#7c3aed" stroke-width="1.5"/>
+          <circle cx="515" cy="74" r="2.2" fill="#d97706" stroke="none"/>
+          <circle cx="568" cy="96" r="2.2" fill="#0f172a" stroke="none"/>
+          <polygon points="552,69 552,79 538,74" fill="#ddd6fe" stroke="#7c3aed" stroke-width="1.3"/>
+          <path d="M535 67 L538 69 V79 L541 81" fill="none" stroke="#7c3aed" stroke-width="1.5"/>
+          <text x="544" y="64" text-anchor="middle" font-size="6.4" font-weight="800" fill="#6d28d9" stroke="none">~8V Zener</text>
+          <text x="476" y="90" text-anchor="start" font-size="8.6" font-weight="800" stroke="none" fill="#334155">A</text>
+          <text x="612" y="90" text-anchor="end" font-size="8.6" font-weight="800" stroke="none" fill="#334155">K</text>
+          <text x="481" y="77" text-anchor="end" font-size="8.5" font-weight="800" stroke="none" fill="#b45309">G</text>
+          <text x="544" y="128" text-anchor="middle" font-size="8.4" font-weight="700" fill="#6d28d9" stroke="none">Unidirectional (A → K)</text>
+          <text x="544" y="141" text-anchor="middle" font-size="7.8" fill="#475569" stroke="none">Anode-gated SCR + ~8 V Zener (G–K)</text>
 
-          <!-- Card 4: SBS -->
-          <rect x="14" y="158" width="204" height="114" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
-          <text x="116" y="176" text-anchor="middle" font-size="11" font-weight="800" fill="#1d4ed8" stroke="none">SBS (3-Terminal)</text>
-          <path d="M52 208 H92 M140 208 H180" fill="none" stroke="#0f172a"/>
-          <path d="M92 190 V226 M140 190 V226" fill="none" stroke="#0f172a"/>
-          <path d="M92 198 L140 198 L116 186 Z" fill="#ede9fe" stroke="#6d28d9"/>
-          <path d="M140 218 L92 218 L116 230 Z" fill="#ede9fe" stroke="#6d28d9"/>
-          <path d="M116 230 V240 H150" fill="none" stroke="#d97706" stroke-width="1.8"/>
-          <text x="49" y="203" font-size="8.5" font-weight="700" stroke="none" fill="#334155">A1</text>
-          <text x="171" y="203" font-size="8.5" font-weight="700" stroke="none" fill="#334155">A2</text>
-          <text x="154" y="243" font-size="8.5" font-weight="800" stroke="none" fill="#b45309">G</text>
-          <text x="116" y="253" text-anchor="middle" font-size="8.5" font-weight="700" fill="#047857" stroke="none">Bidirectional (~±8 V)</text>
-          <text x="116" y="265" text-anchor="middle" font-size="8" fill="#475569" stroke="none">2 anti-parallel SUS · TRIAC trigger</text>
+          <!-- Card 4: SBS (anti-parallel bilateral Zener-winged pair + Gate) -->
+          <rect x="14" y="164" width="204" height="118" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+          <text x="116" y="181" text-anchor="middle" font-size="10.8" font-weight="800" fill="#1d4ed8" stroke="none">SBS (3-Terminal)</text>
+          <rect x="85" y="188" width="62" height="58" rx="8" fill="#f5f3ff" stroke="#a78bfa" stroke-width="1.1" stroke-dasharray="3 2"/>
+          <path d="M48 216 H100 M132 216 H184" fill="none" stroke="#0f172a" stroke-width="1.9"/>
+          <path d="M96 193 L100 197 V235 L104 239" fill="none" stroke="#6d28d9" stroke-width="2.2"/>
+          <path d="M128 193 L132 197 V235 L136 239" fill="none" stroke="#6d28d9" stroke-width="2.2"/>
+          <polygon points="100,198 132,207 100,216" fill="#ede9fe" stroke="#6d28d9" stroke-width="1.8"/>
+          <polygon points="132,216 100,225 132,234" fill="#ede9fe" stroke="#6d28d9" stroke-width="1.8"/>
+          <path d="M100 232 L85 244 H64" fill="none" stroke="#d97706" stroke-width="2"/>
+          <text x="48" y="209" text-anchor="start" font-size="8.6" font-weight="800" stroke="none" fill="#334155">A1</text>
+          <text x="184" y="209" text-anchor="end" font-size="8.6" font-weight="800" stroke="none" fill="#334155">A2</text>
+          <text x="59" y="247" text-anchor="end" font-size="8.6" font-weight="800" stroke="none" fill="#b45309">G</text>
+          <text x="116" y="259" text-anchor="middle" font-size="8.4" font-weight="700" fill="#047857" stroke="none">Bidirectional (~±8 V Zener)</text>
+          <text x="116" y="272" text-anchor="middle" font-size="7.8" fill="#475569" stroke="none">2 anti-parallel SUS · TRIAC trigger</text>
 
-          <!-- Card 5: SCS -->
-          <rect x="228" y="158" width="204" height="114" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
-          <text x="330" y="176" text-anchor="middle" font-size="11" font-weight="800" fill="#1d4ed8" stroke="none">SCS (4-Terminal)</text>
-          <path d="M266 208 H308 L346 190 V226 L308 208 M346 208 H392" fill="none" stroke="#0f172a"/>
-          <path d="M308 190 V226" fill="none" stroke="#0f172a"/>
-          <path d="M332 196 L348 182 H380" fill="none" stroke="#dc2626" stroke-width="1.8"/>
-          <path d="M316 214 L300 232 H268" fill="none" stroke="#d97706" stroke-width="1.8"/>
-          <text x="266" y="203" font-size="8.5" font-weight="700" stroke="none" fill="#334155">K</text>
-          <text x="390" y="203" font-size="8.5" font-weight="700" stroke="none" fill="#334155">A</text>
-          <text x="383" y="185" font-size="8" font-weight="800" stroke="none" fill="#b91c1c">G_A</text>
-          <text x="250" y="235" font-size="8" font-weight="800" stroke="none" fill="#b45309">G_K</text>
-          <text x="330" y="253" text-anchor="middle" font-size="8.5" font-weight="700" fill="#6d28d9" stroke="none">Unidirectional · Dual Gate</text>
-          <text x="330" y="265" text-anchor="middle" font-size="8" fill="#475569" stroke="none">Turn ON &amp; OFF via G_A / G_K</text>
+          <!-- Card 5: SCS (4-Terminal, A→K, G_A at anode corner, G_K at cathode bar) -->
+          <rect x="228" y="164" width="204" height="118" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+          <text x="330" y="181" text-anchor="middle" font-size="10.8" font-weight="800" fill="#1d4ed8" stroke="none">SCS (4-Terminal)</text>
+          <path d="M262 214 H312 M348 214 H398" fill="none" stroke="#0f172a" stroke-width="1.9"/>
+          <polygon points="312,196 348,214 312,232" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.8"/>
+          <path d="M348 196 V232" fill="none" stroke="#0f172a" stroke-width="2.3"/>
+          <path d="M312 200 L296 188 H274" fill="none" stroke="#dc2626" stroke-width="1.9"/>
+          <path d="M348 228 L364 240 H386" fill="none" stroke="#d97706" stroke-width="1.9"/>
+          <text x="262" y="208" text-anchor="start" font-size="8.6" font-weight="800" stroke="none" fill="#334155">A</text>
+          <text x="398" y="208" text-anchor="end" font-size="8.6" font-weight="800" stroke="none" fill="#334155">K</text>
+          <text x="270" y="191" text-anchor="end" font-size="8" font-weight="800" stroke="none" fill="#b91c1c">G_A</text>
+          <text x="390" y="243" text-anchor="start" font-size="8" font-weight="800" stroke="none" fill="#b45309">G_K</text>
+          <text x="330" y="259" text-anchor="middle" font-size="8.4" font-weight="700" fill="#6d28d9" stroke="none">Unidirectional (A → K) · Dual Gate</text>
+          <text x="330" y="272" text-anchor="middle" font-size="7.8" fill="#475569" stroke="none">Anode gate G_A &amp; Cathode gate G_K</text>
 
-          <!-- Card 6: LASCR -->
-          <rect x="442" y="158" width="204" height="114" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
-          <text x="544" y="176" text-anchor="middle" font-size="11" font-weight="800" fill="#1d4ed8" stroke="none">LASCR (Optical)</text>
-          <path d="M482 208 H522 L560 190 V226 L522 208 M560 208 H600" fill="none" stroke="#0f172a"/>
-          <path d="M522 190 V226" fill="none" stroke="#0f172a"/>
-          <path d="M500 183 L520 196 M508 176 L528 189" fill="none" stroke="#f59e0b" stroke-width="2"/>
-          <text x="480" y="203" font-size="8.5" font-weight="700" stroke="none" fill="#334155">K</text>
-          <text x="598" y="203" font-size="8.5" font-weight="700" stroke="none" fill="#334155">A</text>
-          <text x="500" y="210" font-size="8" font-weight="800" stroke="none" fill="#d97706">hν</text>
-          <text x="544" y="253" text-anchor="middle" font-size="8.5" font-weight="700" fill="#6d28d9" stroke="none">Unidirectional · Light Gate</text>
-          <text x="544" y="265" text-anchor="middle" font-size="8" fill="#475569" stroke="none">Optically isolated HV switching</text>
+          <!-- Card 6: LASCR (A→K, inward photon arrows w/ arrowheads + optional cathode gate G) -->
+          <rect x="442" y="164" width="204" height="118" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+          <text x="544" y="180" text-anchor="middle" font-size="10.8" font-weight="800" fill="#1d4ed8" stroke="none">LASCR (Optical SCR)</text>
+          <path d="M476 218 H526 M562 218 H610" fill="none" stroke="#0f172a" stroke-width="1.9"/>
+          <polygon points="526,200 562,218 526,236" fill="#fef9c3" stroke="#ca8a04" stroke-width="1.8"/>
+          <path d="M562 200 V236" fill="none" stroke="#0f172a" stroke-width="2.3"/>
+          <path d="M562 232 L576 242 H594" fill="none" stroke="#d97706" stroke-width="1.9"/>
+          <path d="M509 190 L528 204" fill="none" stroke="#f59e0b" stroke-width="2"/>
+          <polygon points="531,206 527,198 522,204" fill="#f59e0b" stroke="none"/>
+          <path d="M521 186 L540 200" fill="none" stroke="#f59e0b" stroke-width="2"/>
+          <polygon points="543,202 539,194 534,200" fill="#f59e0b" stroke="none"/>
+          <text x="504" y="198" text-anchor="end" font-size="8.6" font-weight="800" stroke="none" fill="#d97706">hν</text>
+          <text x="476" y="212" text-anchor="start" font-size="8.6" font-weight="800" stroke="none" fill="#334155">A</text>
+          <text x="610" y="212" text-anchor="end" font-size="8.6" font-weight="800" stroke="none" fill="#334155">K</text>
+          <text x="598" y="245" text-anchor="start" font-size="7.8" font-weight="800" stroke="none" fill="#b45309">G*</text>
+          <text x="544" y="259" text-anchor="middle" font-size="8.4" font-weight="700" fill="#6d28d9" stroke="none">Unidirectional (A → K) · Light Gate</text>
+          <text x="544" y="272" text-anchor="middle" font-size="7.8" fill="#475569" stroke="none">Inward photons (hν) · *optional gate G</text>
         </g>
       </svg>`,
       notes: 'DIAC/TRIAC/SBS conduct bidirectionally on AC; SUS/SCS/LASCR conduct unidirectionally (A → K).',
@@ -2591,7 +2612,8 @@
           <rect x="214" y="66" width="16" height="22" fill="#ede9fe" stroke="#7c3aed"/><text x="236" y="80" stroke="none" fill="#5b21b6">R₂</text>
           <rect x="214" y="142" width="16" height="22" fill="#dcfce7" stroke="#16a34a"/><text x="236" y="156" stroke="none" fill="#166534">R₁ (Pulse Out)</text>
           <line x1="196" y1="92" x2="196" y2="136" stroke="#0f172a" stroke-width="3"/>
-          <path d="M196 104 L222 100 M196 124 L222 128 M178 112 L196 118"/>
+          <path d="M196 104 L222 100 M196 124 L222 128 M178 112 L195 118"/>
+          <polygon points="196,118 188,112 187,120" fill="#0f172a" stroke="none"/>
           <text x="182" y="106" stroke="none" fill="#0f172a">E</text><text x="206" y="96" stroke="none" fill="#0f172a">B₂</text><text x="206" y="138" stroke="none" fill="#0f172a">B₁</text>
           <text x="50" y="37" stroke="none" fill="#dc2626">+V_BB</text><text x="50" y="185" stroke="none" fill="#334155">GND</text>
         </g>
@@ -3312,21 +3334,30 @@
         <g stroke="#94a3b8" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
           <!-- MCU + R_in -->
           <rect x="28" y="88" width="76" height="62" rx="6" fill="#1e293b" stroke="#38bdf8"/>
-          <path d="M104 106 H122 l5 -7 l8 14 l8 -14 l8 14 l5 -7 H198 V112 M104 138 H198 V130" stroke="#fbbf24"/>
+          <path d="M104 102 H122 l5 -7 l8 14 l8 -14 l8 14 l5 -7 H209 V104 M104 138 H209 V128" stroke="#fbbf24"/>
           <!-- Optocoupler package + optical barrier -->
           <rect x="184" y="68" width="136" height="106" rx="8" fill="#1e293b" stroke="#34d399" stroke-width="2.2"/>
           <line x1="252" y1="68" x2="252" y2="174" stroke="#f472b6" stroke-dasharray="5 4" stroke-width="1.6"/>
           <!-- IR LED -->
           <polygon points="196,104 222,104 209,128" fill="#0f172a" stroke="#ef4444"/><line x1="196" y1="128" x2="222" y2="128" stroke="#ef4444"/>
-          <path d="M226 112 L246 112 M226 124 L246 124" stroke="#fbbf24" stroke-width="1.8"/>
+          <path d="M226 112 L244 112 M226 124 L244 124" stroke="#fbbf24" stroke-width="1.8"/>
+          <polygon points="247,112 240,108 240,116" fill="#fbbf24" stroke="none"/>
+          <polygon points="247,124 240,120 240,128" fill="#fbbf24" stroke="none"/>
           <!-- Phototransistor -->
           <path d="M276 104 V134 M276 112 L298 96 V86 M276 126 L298 142 V160" stroke="#38bdf8"/>
-          <!-- Relay coil + flyback diode -->
-          <path d="M298 86 H444" stroke="#ef4444"/><path d="M298 160 H350" stroke="#94a3b8"/>
-          <circle cx="378" cy="146" r="20" fill="#1e293b" stroke="#38bdf8"/>
-          <path d="M350 160 H378 M378 126 V100 H444" stroke="#94a3b8"/>
+          <polygon points="296,141 290,131 285,138" fill="#38bdf8" stroke="none"/>
+          <!-- +5V/12V rail, NPN Q1 low-side relay coil driver + flyback diode -->
+          <path d="M298 86 H444" stroke="#ef4444"/>
+          <circle cx="444" cy="86" r="2.8" fill="#ef4444" stroke="none"/>
+          <path d="M298 160 H364" stroke="#94a3b8"/>
+          <!-- Q1 NPN driver -->
+          <circle cx="384" cy="160" r="19" fill="#1e293b" stroke="#38bdf8"/>
+          <path d="M376 149 V171 M364 160 H376 M376 154 L394 142 V134 H422 V166 H444 M376 166 L394 178 V192" stroke="#38bdf8"/>
+          <polygon points="392,177 386,167 381,174" fill="#38bdf8" stroke="none"/>
+          <path d="M384 192 H404 M388 197 H400 M392 202 H396" stroke="#94a3b8"/>
+          <!-- Relay coil -->
           <path d="M444 86 V106 a7 7 0 0 1 0 14 a7 7 0 0 1 0 14 a7 7 0 0 1 0 14 V166" stroke="#fbbf24" stroke-width="2.4"/>
-          <!-- Flyback 1N4007 -->
+          <!-- Flyback 1N4007 (cathode to +V, anode to Q1 collector) -->
           <path d="M484 166 V86 H444 M444 166 H484" stroke="#f472b6"/>
           <polygon points="472,134 496,134 484,114" fill="#0f172a" stroke="#f472b6"/><line x1="472" y1="114" x2="496" y2="114" stroke="#f472b6"/>
           <!-- Isolated 230V AC load contacts -->
@@ -3336,7 +3367,7 @@
           <text x="66" y="116" text-anchor="middle" fill="#38bdf8">MCU</text><text x="66" y="130" text-anchor="middle" font-size="7.5" fill="#cbd5e1">3.3V / 5V</text>
           <text x="150" y="92" text-anchor="middle" fill="#fbbf24">330 Ω</text>
           <text x="252" y="58" text-anchor="middle" fill="#f472b6">5 kV Isolation</text>
-          <text x="378" y="150" text-anchor="middle" font-size="7.6" fill="#38bdf8">Q1</text>
+          <text x="382" y="135" text-anchor="middle" font-size="7.6" fill="#38bdf8">Q1</text>
           <text x="414" y="132" text-anchor="middle" fill="#fbbf24">Coil</text><text x="498" y="128" fill="#f472b6">1N4007</text>
           <text x="576" y="76" text-anchor="middle" fill="#34d399">230V AC Load</text>
           <text x="325" y="206" text-anchor="middle" fill="#cbd5e1">Light replaces copper wire — zero ground loops, protects MCU from mains surges &amp; inductive kickback!</text>

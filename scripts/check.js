@@ -29,6 +29,12 @@ if (!fs.existsSync(v19Dir)) fail('Missing lazy branch directory: assets/data/v19
 for (const f of fs.readdirSync(v19Dir).filter(n => n.endsWith('.json')).sort()) {
   jsonFiles.push(path.join('assets', 'data', 'v19', f));
 }
+const cktDir = path.join(ROOT, 'assets', 'data', 'circuits');
+if (fs.existsSync(cktDir)) {
+  for (const f of fs.readdirSync(cktDir).filter(n => n.endsWith('.json')).sort()) {
+    jsonFiles.push(path.join('assets', 'data', 'circuits', f));
+  }
+}
 for (const rel of jsonFiles) {
   const full = path.join(ROOT, rel);
   if (!fs.existsSync(full)) fail(`Missing required JSON file: ${rel}`);

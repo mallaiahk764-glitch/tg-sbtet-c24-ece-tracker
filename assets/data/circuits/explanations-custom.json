@@ -1,0 +1,4 @@
+{
+  "_readme": "Custom explanation overrides for Topic Studio's offline circuit library. Add entries inside \"overrides\" keyed by exact circuit id (e.g. \"cir_rc_lpf_1000hz\") or topology default (e.g. \"topology:rc_lpf\"). Supported fields: summary, working, steps (array of strings), formula, example, applications (array of strings), note, mistake.",
+  "overrides": {}
+}

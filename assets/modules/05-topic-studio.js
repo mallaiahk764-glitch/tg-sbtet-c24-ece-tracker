@@ -3029,6 +3029,9 @@
           '<div class="ts-rec-grid">' + recCardsHtml + '</div>' +
         '</section>' +
       '</div>';
+    if (W.UECKD && typeof W.UECKD.mountExplorer === 'function') {
+      W.UECKD.mountExplorer(hostId || 'tsIntelHost');
+    }
     void kwHtml; void brHtml; void upgradesHtml; void pat;
   }
 
@@ -3057,6 +3060,31 @@
     }
 
     if (!res.totalHits && !STATE.aiText) {
+      const ueckdMatch = (W.UECKD && typeof W.UECKD.isLoaded === 'function' && W.UECKD.isLoaded())
+        ? W.UECKD.getBestMatch(res.query)
+        : null;
+      if (ueckdMatch) {
+        const uMatches = W.UECKD.search(res.query, 8);
+        const relChips = uMatches.filter(function (x) { return x.id !== ueckdMatch.id; }).slice(0, 6).map(function (x) {
+          return '<button type="button" class="ts-pill" data-on-click="topicStudioSearch(\'' + safeAttrArg(x.title) + '\',\'' + esc(targetId) + '\')">' + esc(x.title) + '</button>';
+        }).join('');
+        const uClass = ueckdMatch.dk === 'conceptual_block' ? 'system_or_application' : 'specific_circuit';
+        box.innerHTML = '<div class="ts-card ts-result-shell" data-search-id="' + esc(STATE.searchId) + '" data-topic-class="' + esc(uClass) + '" data-diagram-kind="' + esc(ueckdMatch.dk) + '" data-bundle-valid="true">' +
+          '<div class="ts-hd-row">' +
+            '<div>' +
+              '<span class="ts-tag-ok">Offline U-ECKD Match</span>' +
+              '<h2>' + esc(ueckdMatch.title) + '</h2>' +
+              '<p class="ts-muted">Served instantly offline from the Universal Electronics Circuit Knowledge Database — zero online dependency.</p>' +
+            '</div>' +
+            '<div class="ts-actions">' +
+              '<button type="button" class="btn btn-sm" data-on-click="topicStudioClear(\'' + esc(targetId) + '\')">✕ Close</button>' +
+            '</div>' +
+          '</div>' +
+          W.UECKD.renderTopicResultCard(ueckdMatch) +
+          (relChips ? '<div class="ts-step"><div class="ts-subhd">Related Offline Circuits</div><div class="ts-pill-row">' + relChips + '</div></div>' : '') +
+        '</div>';
+        return;
+      }
       const slug = slugifyTopic(res.query);
       if (STATE.loadingAllBranches) {
         box.innerHTML = '<div class="ts-card ts-empty ts-autolearn-card" data-search-id="' + esc(STATE.searchId) + '">' +
@@ -3538,6 +3566,13 @@
     STATE.results = searchAll(q);
     recordSearch(STATE.results);
     renderStudioBody(tid);
+    if (W.UECKD && typeof W.UECKD.isLoaded === 'function' && !W.UECKD.isLoaded() && typeof W.UECKD.ensureLoaded === 'function') {
+      W.UECKD.ensureLoaded().then(function (cat) {
+        if (cat && STATE.searchSeq === ctx.seq && STATE.query === q && (!STATE.results || !STATE.results.totalHits)) {
+          renderStudioBody(tid);
+        }
+      }).catch(function () {});
+    }
     ensureAllBranchesLoaded(function () {
       if (STATE.searchSeq === ctx.seq && STATE.query === q) {
         STATE.results = searchAll(q);
