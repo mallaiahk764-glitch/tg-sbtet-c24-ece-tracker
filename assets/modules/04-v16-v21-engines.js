@@ -1423,8 +1423,9 @@ window.v18Coverage = function(rows){
   }
   function ledRight(x, y, lbl) {
     let s = diodeRight(x, y, lbl);
-    s += `<path d="M${x + 12} ${y - 12} l6 -6 M${x + 15} ${y - 12} l6 -6" stroke="${C.accent}" stroke-width="1.6"/>`;
-    s += `<path d="M${x + 12} ${y - 6} l6 6 M${x + 15} ${y - 6} l6 6" stroke="${C.accent}" stroke-width="1.6"/>`;
+    s += `<path d="M${x + 1} ${y - 12} l8 -8 M${x + 9} ${y - 12} l8 -8" stroke="${C.accent}" stroke-width="1.6"/>`;
+    s += `<polygon points="${x + 11},${y - 22} ${x + 6},${y - 20} ${x + 9},${y - 17}" fill="${C.accent}"/>`;
+    s += `<polygon points="${x + 19},${y - 22} ${x + 14},${y - 20} ${x + 17},${y - 17}" fill="${C.accent}"/>`;
     return s;
   }
   function npn(cx, cy, lbl) {
@@ -1535,15 +1536,14 @@ window.v18Coverage = function(rows){
   SCHEM.rc = function () {
     const W = 430, H = 270;
     let s = title('RC Charging — exponential rise', W);
-    s += L(100, 55, 330, 55) + L(100, 55, 100, 95) + batt(100, 150, 110);
-    s += res(230, 55, 0, '');
-    s = title('RC Charging — exponential rise', W) + L(100, 55, 150, 55) + resH(200, 55, 70, 'R') + L(245, 55, 330, 55) + L(330, 55, 330, 120) + batt(100, 150, 110) + L(100, 55, 100, 95) + L(100, 205, 100, 230);
-    s += capH(330 - 0, 0, 0, '');
-    // capacitor vertical
-    s += L(330, 120, 330, 138) + `<line x1="320" y1="138" x2="340" y2="138" stroke="${C.comp}" stroke-width="2.6"/>` + `<line x1="320" y1="146" x2="340" y2="146" stroke="${C.comp}" stroke-width="2.6"/>` + L(330, 146, 330, 230);
+    s += L(100, 55, 165, 55) + resH(200, 55, 70, 'R') + L(235, 55, 330, 55) + L(330, 55, 330, 138);
+    s += batt(100, 142, 110) + L(100, 55, 100, 87) + L(100, 197, 100, 230);
+    // vertical capacitor
+    s += `<line x1="316" y1="138" x2="344" y2="138" stroke="${C.comp}" stroke-width="2.6"/>` + `<line x1="316" y1="148" x2="344" y2="148" stroke="${C.comp}" stroke-width="2.6"/>` + L(330, 148, 330, 230);
+    s += T(354, 147, 'C', { fs: 10, c: C.comp, a: 'start' });
     s += L(100, 230, 330, 230) + dot(100, 230) + dot(330, 230) + dot(100, 55) + dot(330, 55);
-    s += T(250, 130, 'V_C(t) = V(1 − e^(−t/RC))', { fs: 10.5, c: C.accent, fw: 700 });
-    s += T(250, 152, 'τ = RC  →  63.2 % at one time constant', { fs: 9.8, c: '#475569' });
+    s += T(215, 132, 'V_C(t) = V(1 − e^(−t/RC))', { fs: 10.5, c: C.accent, fw: 700 });
+    s += T(215, 154, 'τ = RC  →  63.2 % at one time constant', { fs: 9.8, c: '#475569' });
     s += cap('Capacitor charges fast at first, then slows. Never a straight line.', W, H);
     return { svg: svg(s, W, H), relation: 'V_C(t) = V · (1 − e^(−t/RC)) ;  τ = RC', syms: { V: 'supply (V)', R: 'series resistance (Ω)', C: 'capacitance (F)', τ: 'time constant (s)' }, sim: { kind: 'rc', V: 10, R: 1000, C: 0.001 } };
   };
@@ -1551,17 +1551,13 @@ window.v18Coverage = function(rows){
   /* --- 5. RL --- */
   SCHEM.rl = function () {
     const W = 430, H = 260;
-    let s = title('RL Circuit — current lags, rises exponentially', W);
-    s += L(100, 55, 150, 55) + resH(200, 55, 70, 'R') + L(245, 55, 330, 55) + L(330, 55, 330, 110);
-    s += indH(280, 130, 70, 'L');
-    s = s; // inductor drawn horizontally at y=130 between x 245..315
-    s = title('RL Circuit — current lags, rises exponentially', W)
-      + L(100, 55, 150, 55) + resH(200, 55, 70, 'R') + L(245, 55, 330, 55) + L(330, 55, 330, 150)
+    let s = title('RL Circuit — current lags, rises exponentially', W)
+      + L(100, 55, 165, 55) + resH(200, 55, 70, 'R') + L(235, 55, 330, 55) + L(330, 55, 330, 150)
       + L(330, 150, 315, 150) + indH(280, 150, 70, 'L') + L(245, 150, 220, 150) + L(220, 150, 220, 215)
-      + L(220, 215, 100, 215) + batt(100, 140, 110) + L(100, 55, 100, 85) + L(100, 195, 100, 215)
+      + L(220, 215, 100, 215) + batt(100, 135, 110) + L(100, 55, 100, 80) + L(100, 190, 100, 215)
       + dot(100, 55) + dot(100, 215);
-    s += T(220, 100, 'i(t) = (V/R)(1 − e^(−tR/L))', { fs: 10.5, c: C.accent, fw: 700 });
-    s += T(220, 122, 'τ = L/R', { fs: 9.8, c: '#475569' });
+    s += T(215, 102, 'i(t) = (V/R)(1 − e^(−tR/L))', { fs: 10.5, c: C.accent, fw: 700 });
+    s += T(215, 122, 'τ = L/R', { fs: 9.8, c: '#475569' });
     s += cap('Inductor opposes change in current — current rises slowly, not instantly.', W, H);
     return { svg: svg(s, W, H), relation: 'i(t) = (V/R)(1 − e^(−tR/L)) ;  τ = L/R', syms: { L: 'inductance (H)', R: 'resistance (Ω)', τ: 'time constant (s)' }, sim: { kind: 'rl', V: 12, R: 10, L: 0.2 } };
   };
@@ -1570,12 +1566,13 @@ window.v18Coverage = function(rows){
   SCHEM.rlc = function () {
     const W = 470, H = 265;
     let s = title('Series RLC — resonance at f₀', W);
-    s += L(90, 55, 130, 55) + resH(170, 55, 60, 'R') + L(205, 55, 255, 55) + indH(295, 55, 70, 'L') + L(340, 55, 390, 55) + L(390, 55, 390, 105);
-    // vertical capacitor at x=300, y=128..136
-    s += L(390, 105, 390, 140) + L(390, 140, 300, 140) + L(300, 140, 300, 128) + `<line x1="288" y1="128" x2="312" y2="128" stroke="${C.comp}" stroke-width="2.6"/>` + `<line x1="288" y1="136" x2="312" y2="136" stroke="${C.comp}" stroke-width="2.6"/>` + L(300, 136, 300, 160) + L(300, 160, 220, 160) + L(220, 160, 220, 215) + L(220, 215, 90, 215);
-    s += batt(90, 135, 115) + L(90, 55, 90, 78) + L(90, 193, 90, 215) + dot(90, 55) + dot(90, 215);
-    s += T(300, 195, 'f₀ = 1 / (2π√(LC))', { fs: 11, c: C.accent, fw: 700 });
-    s += T(300, 214, 'X_L = X_C at resonance → Z = R', { fs: 9.6, c: '#475569' });
+    s += L(90, 55, 135, 55) + resH(165, 55, 60, 'R') + L(195, 55, 255, 55) + indH(290, 55, 70, 'L') + L(325, 55, 390, 55) + L(390, 55, 390, 130);
+    // vertical capacitor on right leg
+    s += `<line x1="376" y1="130" x2="404" y2="130" stroke="${C.comp}" stroke-width="2.6"/>` + `<line x1="376" y1="140" x2="404" y2="140" stroke="${C.comp}" stroke-width="2.6"/>` + T(412, 139, 'C', { fs: 10, c: C.comp, a: 'start' });
+    s += L(390, 140, 390, 215) + L(390, 215, 90, 215);
+    s += batt(90, 135, 110) + L(90, 55, 90, 80) + L(90, 190, 90, 215) + dot(90, 55) + dot(90, 215) + dot(390, 55) + dot(390, 215);
+    s += T(240, 132, 'f₀ = 1 / (2π√(LC))', { fs: 11, c: C.accent, fw: 700 });
+    s += T(240, 152, 'X_L = X_C at resonance → Z = R', { fs: 9.6, c: '#475569' });
     s += cap('At resonance the reactances cancel; impedance drops to R and current peaks.', W, H);
     return { svg: svg(s, W, H), relation: 'Z = √(R² + (X_L − X_C)²) ;  f₀ = 1/(2π√(LC))', syms: { X_L: 'inductive reactance 2πfL (Ω)', X_C: 'capacitive reactance 1/(2πfC) (Ω)', f_0: 'resonant frequency (Hz)', Z: 'impedance (Ω)' }, sim: { kind: 'rlc', R: 10, L: 0.1, C: 0.00001 } };
   };
@@ -1584,18 +1581,19 @@ window.v18Coverage = function(rows){
   SCHEM.rectifierHW = function () {
     const W = 460, H = 260;
     let s = title('Half-Wave Rectifier', W);
-    s += xform(120, 120, 'Transformer') + L(90, 96, 70, 96) + L(70, 96, 70, 80) + L(70, 80, 70, 80);
-    s += `<path d="M63 70 a10 10 0 1 1 0 20" fill="none" stroke="${C.wire}" stroke-width="2"/>` + L(70, 70, 70, 60) + L(70, 60, 70, 60);
-    s += L(63, 70, 63, 60) + L(63, 60, 63, 60);
-    s += `<circle cx="52" cy="80" r="15" fill="none" stroke="${C.wire}" stroke-width="2"/><path d="M52 68 a12 12 0 0 1 0 24" fill="none" stroke="${C.wire}" stroke-width="1.4"/>`;
-    s += T(52, 108, 'AC', { fs: 9.5, c: '#475569' });
-    s += L(154, 96, 175, 96) + diodeRight(205, 96, 'D') + L(230, 96, 330, 96);
-    s += res(330, 130, 46, 'R_L') + L(330, 96, 330, 107) + L(330, 153, 330, 200);
-    s += L(330, 96, 300, 96); s += resH(265, 96 - 32, 0, '');
-    s += L(154, 144, 240, 144) + T(200, 162, 'return (0 V)', { fs: 9, c: '#64748b' });
-    s += L(330, 200, 240, 200) + L(240, 200, 240, 144);
-    s += dot(240, 144) + dot(330, 96);
-    s += T(300, 62, 'V_dc = V_m/π ≈ 0.318 V_m', { fs: 10.5, c: C.accent, fw: 700 });
+    // AC source feeding primary
+    s += `<circle cx="48" cy="120" r="16" fill="#eff6ff" stroke="${C.wire}" stroke-width="2"/>`;
+    s += `<path d="M39 120 q4.5 -8 9 0 t9 0" fill="none" stroke="${C.comp}" stroke-width="1.8"/>`;
+    s += T(48, 150, 'AC', { fs: 9.5, c: '#475569' });
+    s += L(48, 104, 48, 96) + L(48, 96, 86, 96) + L(48, 136, 48, 144) + L(48, 144, 86, 144);
+    s += xform(120, 120, 'Transformer');
+    // secondary top -> diode -> RL -> secondary bottom
+    s += L(154, 96, 212, 96) + diodeRight(220, 96, 'D') + L(228, 96, 330, 96);
+    s += res(330, 145, 50, 'R_L') + L(330, 96, 330, 120) + L(330, 170, 330, 200);
+    s += L(154, 144, 240, 144) + L(240, 144, 240, 200) + L(240, 200, 330, 200);
+    s += T(285, 214, 'return (0 V)', { fs: 9, c: '#64748b' });
+    s += dot(330, 96) + dot(240, 200);
+    s += T(280, 62, 'V_dc = V_m/π ≈ 0.318 V_m', { fs: 10.5, c: C.accent, fw: 700 });
     s += cap('Diode conducts only on the positive half — one pulse per cycle.', W, H);
     return { svg: svg(s, W, H), relation: 'V_dc = V_m/π ≈ 0.318·V_m ;  ripple f = supply f', syms: { V_m: 'peak secondary voltage (V)', V_dc: 'average DC output (V)' }, sim: { kind: 'recthw', Vm: 20, f: 50 } };
   };
@@ -1604,21 +1602,27 @@ window.v18Coverage = function(rows){
   SCHEM.rectifierFW = function () {
     const W = 470, H = 280;
     let s = title('Full-Wave Bridge Rectifier', W);
-    const cx = 235, cy = 140;
-    // diamond of 4 diodes
-    s += `<path d="M${cx} ${cy - 52} L${cx + 52} ${cy} L${cx} ${cy + 52} L${cx - 52} ${cy} Z" fill="none" stroke="${C.wire}" stroke-width="2"/>`;
-    s += diodeRight(cx, cy - 52, '') ; // top
-    // redraw diodes on diamond edges with small triangles
+    const cx = 225, cy = 138, R = 52;
+    // diamond wires
+    s += `<path d="M${cx} ${cy - R} L${cx + R} ${cy} L${cx} ${cy + R} L${cx - R} ${cy} Z" fill="none" stroke="${C.wire}" stroke-width="2"/>`;
     function dg(x1, y1, x2, y2) {
       const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
       const ang = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI;
       return `<g transform="translate(${mx},${my}) rotate(${ang})"><path d="M-8 -7 L8 0 L-8 7 Z" fill="#dbeafe" stroke="${C.comp}" stroke-width="1.6"/><line x1="8" y1="-8" x2="8" y2="8" stroke="${C.comp}" stroke-width="2.4"/></g>`;
     }
-    s += dg(cx, cy - 52, cx + 52, cy) + dg(cx + 52, cy, cx, cy + 52) + dg(cx, cy + 52, cx - 52, cy) + dg(cx - 52, cy, cx, cy - 52);
-    s += L(cx - 52, cy, 110, cy) + L(110, cy, 110, 210) + batt(110, 230, 46) + L(110, 253, 110, 268) + L(110, 268, 235, 268);
-    s += L(cx + 52, cy, 360, cy) + L(360, cy, 360, 120) + res(360, 175, 60, 'R_L') + L(360, 205, 360, 250) + L(360, 250, 235, 250) + L(235, 250, 235, 268) + L(235, 268, 235, 268);
-    s += L(235, cy, 235, 250);
-    s += dot(235, cy); s += L(235, cy, 235, cy + 52);
+    // AC at LEFT & RIGHT; +DC at TOP (both cathodes point IN); −DC at BOTTOM (both anodes point OUT)
+    s += dg(cx - R, cy, cx, cy - R) + dg(cx + R, cy, cx, cy - R) + dg(cx, cy + R, cx - R, cy) + dg(cx, cy + R, cx + R, cy);
+    // AC source connected to left and right nodes via clean outer loop
+    s += `<circle cx="96" cy="${cy}" r="16" fill="#eff6ff" stroke="${C.wire}" stroke-width="2"/>`;
+    s += `<path d="M87 ${cy} q4.5 -8 9 0 t9 0" fill="none" stroke="${C.comp}" stroke-width="1.8"/>`;
+    s += T(64, cy + 4, 'AC', { fs: 9.5, c: '#475569' });
+    s += L(112, cy, cx - R, cy);
+    s += L(96, cy + 16, 96, 224) + L(96, 224, cx + R, 224) + L(cx + R, 224, cx + R, cy);
+    // Load R_L connected from TOP (+DC) to BOTTOM (−DC)
+    s += L(cx, cy - R, 365, cy - R) + T(cx + 8, cy - R - 8, '+DC', { fs: 9.5, c: '#16a34a', fw: 800 });
+    s += res(365, cy, 56, 'R_L') + L(365, cy - R, 365, cy - 28) + L(365, cy + 28, 365, cy + R);
+    s += L(cx, cy + R, 365, cy + R) + T(cx + 8, cy + R + 16, '−DC', { fs: 9.5, c: '#dc2626', fw: 800 });
+    s += dot(cx - R, cy) + dot(cx + R, cy) + dot(cx, cy - R) + dot(cx, cy + R);
     s += T(235, 52, 'V_dc = 2V_m/π ≈ 0.637 V_m', { fs: 10.5, c: C.accent, fw: 700 });
     s += cap('Both half-cycles rectified — double the DC, twice the ripple frequency.', W, H);
     return { svg: svg(s, W, H), relation: 'V_dc = 2V_m/π ≈ 0.637·V_m ;  ripple f = 2f_supply', syms: { V_m: 'peak voltage (V)', V_dc: 'average DC (V)' }, sim: { kind: 'rectfw', Vm: 20, f: 50 } };
@@ -1626,26 +1630,24 @@ window.v18Coverage = function(rows){
 
   /* --- 9. BJT CE amplifier --- */
   SCHEM.bjtCE = function () {
-    const W = 470, H = 300;
+    const W = 470, H = 318;
     let s = title('Common-Emitter BJT Amplifier', W);
-    s += L(150, 55, 380, 55) + T(390, 58, '+V_CC', { fs: 10, c: C.accent, a: 'start' });
-    s += res(230, 85, 50, 'R_C') + L(230, 55, 230, 60) + dot(230, 55);
-    s += npn(280, 160, 'Q1');
-    s += L(248, 160, 230, 160) + L(230, 160, 230, 110) + dot(230, 110) + L(230, 110, 230, 110);
-    s += res(150, 120, 60, 'R₁') + L(150, 55, 150, 90) + dot(150, 55);
-    s += res(150, 210, 60, 'R₂') + L(150, 180, 150, 240) + L(150, 240, 150, 270) + gnd(150, 270);
-    s += L(150, 180, 250, 180);
-    s += L(292, 174, 330, 174) + L(330, 174, 330, 120) + res(330, 95, 40, '') ;
-    s = s;
-    s += `<rect x="325" y="60" width="10" height="34" fill="#f8fafc" stroke="${C.comp}" stroke-width="1.5"/>`;
-    s += L(330, 60, 380, 60);
-    s += L(292, 190, 330, 190) + dot(330, 190);
-    s += capH(390, 190, 40, '') ;
-    // output coupling cap
-    s += L(330, 190, 366, 190) + `<line x1="370" y1="180" x2="370" y2="200" stroke="${C.comp}" stroke-width="2.4"/><line x1="378" y1="180" x2="378" y2="200" stroke="${C.comp}" stroke-width="2.4"/>` + L(382, 190, 420, 190);
-    s += arrowR(420, 190, 458, 190, 'V_out');
-    s += L(250, 180, 250, 180);
-    s += T(235, 250, 'A_v = − g_m·(R_C ∥ R_L)', { fs: 10.5, c: C.accent, fw: 700 });
+    // +Vcc rail
+    s += L(150, 55, 360, 55) + T(368, 59, '+V_CC', { fs: 10, c: C.accent, a: 'start' });
+    // Voltage divider R1, R2 biasing base node (150, 160)
+    s += res(150, 108, 54, 'R₁') + L(150, 55, 150, 81) + L(150, 135, 150, 160) + dot(150, 55) + dot(150, 160);
+    s += res(150, 210, 54, 'R₂') + L(150, 160, 150, 183) + L(150, 237, 150, 260) + gnd(150, 260);
+    // Input coupling cap Cin -> base
+    s += arrowR(38, 160, 74, 160, 'V_in') + L(74, 160, 96, 160) + `<line x1="96" y1="148" x2="96" y2="172" stroke="${C.comp}" stroke-width="2.4"/><line x1="104" y1="148" x2="104" y2="172" stroke="${C.comp}" stroke-width="2.4"/>` + L(104, 160, 150, 160);
+    // NPN Q1 at (280,160): B=(250,160), C=(292,130), E=(292,190)
+    s += L(150, 160, 250, 160) + npn(280, 160, 'Q1');
+    // Collector resistor R_C from +Vcc down to collector (292,130)
+    s += res(292, 92, 50, 'R_C') + L(292, 55, 292, 67) + L(292, 117, 292, 130) + dot(292, 55) + dot(292, 124);
+    // Emitter resistor R_E down to GND
+    s += res(292, 226, 48, 'R_E') + L(292, 190, 292, 202) + L(292, 250, 292, 260) + gnd(292, 260);
+    // Output coupling cap from collector node (292,124)
+    s += L(292, 124, 356, 124) + `<line x1="356" y1="112" x2="356" y2="136" stroke="${C.comp}" stroke-width="2.4"/><line x1="364" y1="112" x2="364" y2="136" stroke="${C.comp}" stroke-width="2.4"/>` + L(364, 124, 412, 124) + arrowR(412, 124, 452, 124, 'V_out');
+    s += T(235, 286, 'A_v = − g_m·(R_C ∥ R_L)', { fs: 10.5, c: C.accent, fw: 700 });
     s += cap('Small base current controls a large collector current; output is inverted.', W, H);
     return { svg: svg(s, W, H), relation: 'I_C = β·I_B ;  A_v = −g_m(R_C ∥ R_L)', syms: { β: 'current gain', I_B: 'base current (A)', I_C: 'collector current (A)', A_v: 'voltage gain' }, sim: { kind: 'bjt', beta: 100, Ib: 0.00002, Rc: 2200 } };
   };
@@ -1656,13 +1658,12 @@ window.v18Coverage = function(rows){
     let s = title('Inverting Operational Amplifier', W);
     s += opamp(250, 130, 'Op-Amp');
     s += L(220, 118, 190, 118) + L(190, 118, 190, 90) + dot(190, 90);
-    s += resH(130, 90, 70, 'R_in') + L(95, 90, 70, 90) + dot(70, 90);
-    s += arrowR(70, 90, 40, 90, 'V_in');
-    s += L(190, 90, 190, 60) + resH(250, 60, 70, 'R_f') + L(285, 60, 300, 60) + L(300, 60, 300, 130) + L(300, 130, 280, 130);
+    s += resH(130, 90, 70, 'R_in') + L(95, 90, 76, 90);
+    s += arrowR(34, 90, 76, 90, 'V_in');
+    s += L(190, 90, 190, 60) + resH(250, 60, 70, 'R_f') + L(215, 60, 190, 60) + L(285, 60, 305, 60) + L(305, 60, 305, 130) + L(305, 130, 280, 130);
     s += L(220, 142, 180, 142) + gnd(180, 142);
-    s += L(280, 130, 400, 130) + dot(300, 130);
+    s += L(280, 130, 400, 130) + dot(305, 130);
     s += arrowR(400, 130, 440, 130, 'V_out');
-    s += dot(190, 90) + dot(300, 60);
     s += T(250, 205, 'V_out = −(R_f / R_in) · V_in', { fs: 11, c: C.accent, fw: 700 });
     s += T(250, 224, 'Virtual earth at the inverting input', { fs: 9.6, c: '#475569' });
     s += cap('Feedback resistor sets the gain; the sign inverts.', W, H);
@@ -1674,11 +1675,11 @@ window.v18Coverage = function(rows){
     const W = 460, H = 250;
     let s = title('Non-Inverting Amplifier', W);
     s += opamp(250, 125, 'Op-Amp');
-    s += L(220, 113, 190, 113) + L(190, 113, 190, 80) + resH(140, 80, 70, 'R₁') + L(105, 80, 70, 80) + gnd(70, 80);
-    s += L(190, 113, 190, 60) + resH(250, 60, 70, 'R_f') + L(285, 60, 305, 60) + L(305, 60, 305, 125) + L(305, 125, 280, 125);
-    s += L(220, 137, 150, 137) + dot(150, 137) + arrowR(110, 137, 70, 137, 'V_in');
-    s += L(280, 125, 400, 125) + arrowR(400, 125, 440, 125, 'V_out');
-    s += dot(190, 113) + dot(305, 60);
+    s += L(220, 113, 190, 113) + L(190, 113, 190, 80) + L(190, 80, 175, 80) + resH(140, 80, 70, 'R₁') + L(105, 80, 70, 80) + gnd(70, 80);
+    s += L(190, 113, 190, 60) + L(190, 60, 215, 60) + resH(250, 60, 70, 'R_f') + L(285, 60, 305, 60) + L(305, 60, 305, 125) + L(305, 125, 280, 125);
+    s += L(220, 137, 112, 137) + arrowR(66, 137, 112, 137, 'V_in');
+    s += L(280, 125, 400, 125) + dot(305, 125) + arrowR(400, 125, 440, 125, 'V_out');
+    s += dot(190, 113);
     s += T(250, 200, 'V_out = (1 + R_f/R₁) · V_in', { fs: 11, c: C.accent, fw: 700 });
     s += T(250, 219, 'Gain is always ≥ 1 and in phase', { fs: 9.6, c: '#475569' });
     s += cap('Input goes to the + terminal, so the output does not invert.', W, H);
@@ -1689,33 +1690,29 @@ window.v18Coverage = function(rows){
   SCHEM.timer555 = function () {
     const W = 470, H = 290;
     let s = title('555 Timer — Astable Multivibrator', W);
-    s += `<rect x="180" y="90" width="100" height="120" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2"/>`;
-    s += T(230, 155, '555', { fs: 20, fw: 800, c: '#7c3aed' });
-    ['TRIG', 'THR', 'DIS', 'VCC', 'OUT', 'GND'].forEach(() => { });
-    s += T(174, 108, 'V_CC', { fs: 8.5, a: 'end', c: '#7c3aed' }) + T(286, 108, 'DIS', { fs: 8.5, a: 'start', c: '#7c3aed' });
-    s += T(174, 140, 'TRIG', { fs: 8.5, a: 'end', c: '#7c3aed' }) + T(286, 140, 'THR', { fs: 8.5, a: 'start', c: '#7c3aed' });
-    s += T(174, 172, 'RESET', { fs: 8.5, a: 'end', c: '#7c3aed' }) + T(286, 172, 'OUT', { fs: 8.5, a: 'start', c: '#7c3aed' });
-    s += T(174, 204, 'GND', { fs: 8.5, a: 'end', c: '#7c3aed' });
-    s += L(180, 100, 120, 100) + L(120, 100, 120, 55) + T(120, 48, '+V_CC', { fs: 9.5, c: C.accent });
-    s += L(180, 196, 120, 196) + gnd(120, 196);
-    s += L(280, 105, 350, 105) + res(350, 70, 40, 'R₁') + T(390, 70, '', {});
-    s += L(280, 135, 350, 135) + res(350, 165, 40, 'R₂');
-    s += L(350, 150, 350, 145);
-    s += L(350, 105, 350, 55) + L(350, 55, 350, 55);
-    // simplify: series R1,R2 from VCC to THR
-    s = title('555 Timer — Astable Multivibrator', W);
+    // Exact DIP-8 pinout: 1=GND, 2=TRIG, 3=OUT, 4=RST, 6=THR, 7=DIS, 8=VCC
     s += `<rect x="180" y="90" width="100" height="120" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2"/>` + T(230, 156, '555', { fs: 20, fw: 800, c: '#7c3aed' });
-    s += T(174, 106, '4 V_CC', { fs: 8.5, a: 'end', c: '#7c3aed' }) + T(174, 140, '2 TRIG', { fs: 8.5, a: 'end', c: '#7c3aed' }) + T(174, 174, '6 THR', { fs: 8.5, a: 'end', c: '#7c3aed' }) + T(174, 208, '1 GND', { fs: 8.5, a: 'end', c: '#7c3aed' });
-    s += T(286, 106, '8 DIS', { fs: 8.5, a: 'start', c: '#7c3aed' }) + T(286, 140, '7 OUT', { fs: 8.5, a: 'start', c: '#7c3aed' }) + T(286, 174, '3', { fs: 8.5, a: 'start', c: '#7c3aed' });
-    s += L(180, 100, 130, 100) + L(130, 100, 130, 55) + T(130, 48, '+V_CC', { fs: 9.5, c: C.accent });
+    s += T(174, 108, '4 RST', { fs: 8.5, a: 'end', c: '#7c3aed' }) + T(174, 140, '2 TRIG', { fs: 8.5, a: 'end', c: '#7c3aed' }) + T(174, 174, '6 THR', { fs: 8.5, a: 'end', c: '#7c3aed' }) + T(174, 204, '1 GND', { fs: 8.5, a: 'end', c: '#7c3aed' });
+    s += T(286, 108, '8 VCC', { fs: 8.5, a: 'start', c: '#7c3aed' }) + T(286, 140, '7 DIS', { fs: 8.5, a: 'start', c: '#7c3aed' }) + T(286, 174, '3 OUT', { fs: 8.5, a: 'start', c: '#7c3aed' });
+    // +Vcc supply rail tying pin 4, pin 8, and R1 top
+    s += L(120, 52, 345, 52) + T(230, 44, '+V_CC', { fs: 9.5, c: C.accent, fw: 700 });
+    s += L(120, 52, 120, 104) + L(120, 104, 180, 104); // pin 4 RST -> +Vcc
+    s += L(280, 104, 315, 104) + L(315, 104, 315, 52) + dot(315, 52); // pin 8 VCC -> +Vcc
+    // GND pin 1
     s += L(180, 200, 130, 200) + gnd(130, 200);
-    s += L(180, 134, 100, 134) + L(100, 134, 100, 250) + L(100, 250, 300, 250);
-    s += L(180, 168, 100, 168);
-    s += L(280, 100, 340, 100) + L(340, 100, 340, 70) + res(340, 55, 30, 'R₁');
-    s += L(340, 40, 340, 30) + T(340, 24, '+V_CC', { fs: 9, c: C.accent });
-    s += L(280, 134, 380, 134) + L(380, 134, 380, 160) + res(380, 180, 40, 'R₂') + L(380, 200, 300, 200) + L(300, 200, 300, 250);
-    s += L(280, 168, 440, 168) + arrowR(440, 168, 462, 168, 'OUT');
-    s += T(230, 272, 'f = 1.44 / ((R₁ + 2R₂)·C)', { fs: 10.5, c: C.accent, fw: 700 });
+    // Timing chain on right/left: R1 (+Vcc -> 7 DIS), R2 (7 DIS -> 6/2), C (6/2 -> GND)
+    s += res(345, 86, 40, 'R₁') + L(345, 52, 345, 66) + L(345, 106, 345, 136) + dot(345, 52) + dot(345, 136);
+    s += L(280, 136, 345, 136); // pin 7 DIS
+    s += res(345, 168, 36, 'R₂') + L(345, 136, 345, 150) + L(345, 186, 345, 224);
+    // Junction 6/2 + capacitor C to GND
+    s += L(100, 136, 180, 136) + L(100, 170, 180, 170) + L(100, 136, 100, 224) + dot(100, 170) + dot(100, 224);
+    s += L(100, 224, 345, 224);
+    // Capacitor C at x=100 down to GND
+    s += `<line x1="86" y1="234" x2="114" y2="234" stroke="${C.comp}" stroke-width="2.4"/><line x1="86" y1="242" x2="114" y2="242" stroke="${C.comp}" stroke-width="2.4"/>`;
+    s += L(100, 224, 100, 234) + L(100, 242, 100, 250) + gnd(100, 250) + T(78, 242, 'C', { fs: 9.5, c: C.comp, a: 'end' });
+    // Output pin 3
+    s += L(280, 170, 415, 170) + arrowR(415, 170, 452, 170, 'OUT');
+    s += T(245, 268, 'f = 1.44 / ((R₁ + 2R₂)·C)', { fs: 10.5, c: C.accent, fw: 700 });
     s += cap('C charges through R₁+R₂ and discharges through R₂, giving a continuous square wave.', W, H);
     return { svg: svg(s, W, H), relation: 'f = 1.44 / ((R₁ + 2R₂)·C) ;  duty = (R₁+R₂)/(R₁+2R₂)', syms: { R1: 'charge resistor (Ω)', R2: 'discharge resistor (Ω)', C: 'timing capacitor (F)', f: 'frequency (Hz)' }, sim: { kind: 'timer555', R1: 1000, R2: 10000, C: 0.000001 } };
   };
@@ -1725,15 +1722,15 @@ window.v18Coverage = function(rows){
     const W = 430, H = 260;
     let s = title('Single-Phase Transformer', W);
     s += xform(215, 130, '');
-    s += L(181, 118, 120, 118) + L(120, 118, 120, 80) + L(120, 142, 70, 142) + `<circle cx="60" cy="140" r="14" fill="none" stroke="${C.wire}" stroke-width="2"/>` + L(46, 140, 46, 118) + L(46, 118, 46, 118);
-    s += L(46, 118, 46, 96) + L(46, 96, 46, 96);
-    s += L(46, 122, 46, 122);
-    s += `<path d="M46 156 q8 -6 16 0" fill="none" stroke="${C.wire}" stroke-width="1.6"/>`;
-    s += L(46, 118, 46, 118);
-    s += T(50, 108, 'V₁', { fs: 10, c: C.accent, fw: 700 });
-    s += L(249, 118, 300, 118) + res(340, 130, 60, 'R_L') + L(300, 118, 340, 118) + L(340, 100, 340, 118) + L(340, 160, 340, 190) + L(340, 190, 300, 190) + L(300, 190, 249, 142);
-    s += T(300, 100, 'V₂', { fs: 10, c: C.accent, fw: 700 });
-    s += L(249, 142, 300, 142) + L(300, 142, 300, 118);
+    // AC source on primary
+    s += `<circle cx="72" cy="130" r="16" fill="#eff6ff" stroke="${C.wire}" stroke-width="2"/>`;
+    s += `<path d="M63 130 q4.5 -8 9 0 t9 0" fill="none" stroke="${C.comp}" stroke-width="1.8"/>`;
+    s += L(72, 114, 72, 110) + L(72, 110, 181, 110);
+    s += L(72, 146, 72, 150) + L(72, 150, 181, 150);
+    s += T(46, 134, 'V₁', { fs: 10, c: C.accent, fw: 700 });
+    // Load R_L cleanly across secondary (no short across windings!)
+    s += L(249, 110, 340, 110) + res(340, 130, 36, 'R_L') + L(340, 110, 340, 112) + L(340, 148, 340, 150) + L(340, 150, 249, 150);
+    s += T(295, 100, 'V₂', { fs: 10, c: C.accent, fw: 700 });
     s += T(215, 60, 'V₂/V₁ = N₂/N₁ = I₁/I₂', { fs: 11, c: C.accent, fw: 700 });
     s += cap('An alternating flux links both windings; turns ratio sets the voltage ratio.', W, H);
     return { svg: svg(s, W, H), relation: 'V₂/V₁ = N₂/N₁ = I₁/I₂ ;  kVA is constant', syms: { N1: 'primary turns', N2: 'secondary turns', V1: 'primary voltage (V)', V2: 'secondary voltage (V)' }, sim: { kind: 'xformer', V1: 230, N1: 500, N2: 50 } };
@@ -1743,22 +1740,22 @@ window.v18Coverage = function(rows){
   SCHEM.threePhase = function () {
     const W = 470, H = 275;
     let s = title('Three-Phase Star (Y) Supply', W);
-    const cx = 200, cy = 140;
+    const cx = 165, cy = 140;
     const ang = [-90, 30, 150];
-    const R = 80;
+    const phases = [['R', '#dc2626'], ['Y', '#ca8a04'], ['B', '#2563eb']];
+    const R = 76;
     for (let i = 0; i < 3; i++) {
       const a = ang[i] * Math.PI / 180;
       const x = cx + R * Math.cos(a), y = cy + R * Math.sin(a);
-      s += L(cx, cy, x, y);
-      s += `<circle cx="${x}" cy="${y}" r="16" fill="#eff6ff" stroke="${C.comp}" stroke-width="1.8"/>`;
-      s += T(x, y - 1, 'R', { fs: 9, c: C.comp });
-      s += T(x, y + 26, 'R' + (i + 1), { fs: 9.5, c: C.comp });
+      s += L(cx, cy, x, y, phases[i][1], 2.2);
+      s += `<circle cx="${x}" cy="${y}" r="16" fill="#eff6ff" stroke="${phases[i][1]}" stroke-width="2"/>`;
+      s += T(x, y + 4, phases[i][0], { fs: 10.5, fw: 800, c: phases[i][1] });
     }
-    s += dot(cx, cy) + T(cx - 18, cy + 30, 'N', { fs: 10, c: C.accent, fw: 800 });
+    s += dot(cx, cy) + T(cx - 18, cy + 28, 'N', { fs: 10, c: C.accent, fw: 800 });
     s += gnd(cx, cy + 8);
-    s += T(390, 90, 'V_L = √3 · V_ph', { fs: 10.5, c: C.accent, fw: 700, a: 'start' });
-    s += T(390, 112, 'I_L = I_ph (star)', { fs: 10, c: '#475569', a: 'start' });
-    s += T(390, 150, 'P = √3 V_L I_L cos φ', { fs: 10.5, c: C.accent, fw: 700, a: 'start' });
+    s += T(295, 96, 'V_L = √3 · V_ph', { fs: 10.5, c: C.accent, fw: 700, a: 'start' });
+    s += T(295, 118, 'I_L = I_ph (star)', { fs: 10, c: '#475569', a: 'start' });
+    s += T(295, 150, 'P = √3 V_L I_L cos φ', { fs: 10.5, c: C.accent, fw: 700, a: 'start' });
     s += cap('Three windings 120° apart; star gives √3 × line voltage and a neutral.', W, H);
     return { svg: svg(s, W, H), relation: 'Star: V_L = √3·V_ph, I_L = I_ph.  Delta: V_L = V_ph, I_L = √3·I_ph', syms: { V_L: 'line voltage (V)', V_ph: 'phase voltage (V)', cos_phi: 'power factor' }, sim: { kind: 'three', VL: 415, I: 20, pf: 0.85 } };
   };
@@ -1767,17 +1764,15 @@ window.v18Coverage = function(rows){
   SCHEM.dcMotor = function () {
     const W = 450, H = 265;
     let s = title('DC Shunt Motor', W);
-    s += `<circle cx="225" cy="140" r="46" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2"/>` + T(225, 148, 'M', { fs: 26, fw: 800, c: '#7c3aed' });
-    s += L(150, 140, 100, 140) + L(100, 140, 100, 90) + L(100, 90, 225, 90);
-    s += L(225, 90, 225, 94);
-    s += L(225, 60, 225, 90) + T(225, 52, '+V', { fs: 10, c: C.accent });
-    s += res(160, 68, 0, '');
-    s += L(100, 90, 100, 90);
-    s += L(150, 140, 100, 140) + L(100, 140, 100, 190) + gnd(100, 190);
-    s += L(300, 140, 350, 140) + L(350, 140, 350, 90) + res(350, 68, 40, 'R_sh') + L(350, 48, 350, 30) + T(350, 24, '+V', { fs: 10, c: C.accent });
-    s += L(225, 90, 350, 90);
-    s += T(225, 215, 'N = k(V − I_a R_a)/φ', { fs: 10.5, c: C.accent, fw: 700 });
-    s += T(225, 236, 'T = k_φ·φ·I_a', { fs: 10, c: '#475569' });
+    // Supply rail +V (top) and return GND (bottom)
+    s += L(120, 62, 340, 62) + L(120, 200, 340, 200) + T(106, 66, '+V', { fs: 10, c: C.accent, fw: 700, a: 'end' }) + gnd(120, 200);
+    // Armature branch in parallel
+    s += L(190, 62, 190, 94) + L(190, 168, 190, 200) + dot(190, 62) + dot(190, 200);
+    s += `<circle cx="190" cy="131" r="37" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2"/>` + T(190, 138, 'M', { fs: 22, fw: 800, c: '#7c3aed' });
+    // Shunt field winding R_sh in parallel across +V and GND
+    s += L(320, 62, 320, 98) + res(320, 131, 66, 'R_sh') + L(320, 164, 320, 200) + dot(320, 62) + dot(320, 200);
+    s += T(346, 150, 'Shunt Field', { fs: 8.8, c: '#64748b', a: 'start' });
+    s += T(225, 224, 'N = k(V − I_a R_a)/φ  ·  T = k_φ·φ·I_a', { fs: 10.2, c: C.accent, fw: 700 });
     s += cap('Field and armature in parallel; speed falls slightly as load current rises.', W, H);
     return { svg: svg(s, W, H), relation: 'N ∝ (V − I_aR_a)/φ ;  T = k·φ·I_a ;  back emf E_b = V − I_aR_a', syms: { V: 'terminal voltage (V)', I_a: 'armature current (A)', R_a: 'armature resistance (Ω)', φ: 'flux per pole (Wb)' }, sim: { kind: 'dcmotor', V: 220, Ia: 20, Ra: 0.5 } };
   };
@@ -1833,51 +1828,54 @@ window.v18Coverage = function(rows){
 
   /* --- 18. Logic gates --- */
   SCHEM.gates = function () {
-    const W = 470, H = 300;
+    const W = 490, H = 300;
     let s = title('Logic Gates — symbol and truth table', W);
-    const gates = [['AND', 'M0 0 L20 0 A20 20 0 0 1 20 40 L0 40 Z'], ['OR', 'M0 0 Q14 20 0 40 Q22 40 34 20 Q22 0 0 0 Z']];
     // AND
-    s += `<g transform="translate(35,55)">` + P('M0 0 L22 0 A22 22 0 0 1 22 44 L0 44 Z', '#eff6ff') + L(0, 0, -14, 0) + L(0, 30, -14, 30) + L(44, 22, 60, 22) + `</g>`;
-    s += T(75, 122, 'AND', { fs: 10, c: C.comp });
-    s += T(75, 138, 'Y = A·B', { fs: 9.5, c: '#475569' });
+    s += `<g transform="translate(26,55)">` + P('M0 0 L18 0 A20 20 0 0 1 18 40 L0 40 Z', '#eff6ff') + L(0, 10, -12, 10) + L(0, 30, -12, 30) + L(38, 20, 52, 20) + `</g>`;
+    s += T(56, 118, 'AND', { fs: 9.5, c: C.comp }) + T(56, 134, 'Y = A·B', { fs: 9, c: '#475569' });
     // OR
-    s += `<g transform="translate(145,55)">` + P('M0 0 Q16 22 0 44 Q26 44 40 22 Q26 0 0 0 Z', '#eff6ff') + L(0, 8, -14, 8) + L(0, 36, -14, 36) + L(44, 22, 60, 22) + `</g>`;
-    s += T(185, 122, 'OR', { fs: 10, c: C.comp }) + T(185, 138, 'Y = A+B', { fs: 9.5, c: '#475569' });
+    s += `<g transform="translate(120,55)">` + P('M0 0 Q14 20 0 40 Q24 40 36 20 Q24 0 0 0 Z', '#eff6ff') + L(5, 10, -12, 10) + L(5, 30, -12, 30) + L(36, 20, 50, 20) + `</g>`;
+    s += T(146, 118, 'OR', { fs: 9.5, c: C.comp }) + T(146, 134, 'Y = A+B', { fs: 9, c: '#475569' });
     // NOT
-    s += `<g transform="translate(255,55)">` + P('M0 0 L0 44 L30 22 Z', '#eff6ff') + `<circle cx="35" cy="22" r="4" fill="#fff" stroke="${C.comp}" stroke-width="1.8"/>` + L(0, 22, -14, 22) + L(39, 22, 58, 22) + `</g>`;
-    s += T(292, 122, 'NOT', { fs: 10, c: C.comp }) + T(292, 138, 'Y = Ā', { fs: 9.5, c: '#475569' });
+    s += `<g transform="translate(212,55)">` + P('M0 0 L0 40 L26 20 Z', '#eff6ff') + `<circle cx="30" cy="20" r="4" fill="#fff" stroke="${C.comp}" stroke-width="1.8"/>` + L(0, 20, -12, 20) + L(34, 20, 48, 20) + `</g>`;
+    s += T(234, 118, 'NOT', { fs: 9.5, c: C.comp }) + T(234, 134, 'Y = Ā', { fs: 9, c: '#475569' });
     // NAND
-    s += `<g transform="translate(365,55)">` + P('M0 0 L22 0 A22 22 0 0 1 22 44 L0 44 Z', '#eff6ff') + `<circle cx="48" cy="22" r="4" fill="#fff" stroke="${C.comp}" stroke-width="1.8"/>` + L(0, 8, -14, 8) + L(0, 36, -14, 36) + L(52, 22, 70, 22) + `</g>`;
-    s += T(400, 122, 'NAND', { fs: 10, c: C.comp }) + T(400, 138, 'Y = (A·B)′', { fs: 9, c: '#475569' });
+    s += `<g transform="translate(302,55)">` + P('M0 0 L18 0 A20 20 0 0 1 18 40 L0 40 Z', '#eff6ff') + `<circle cx="42" cy="20" r="4" fill="#fff" stroke="${C.comp}" stroke-width="1.8"/>` + L(0, 10, -12, 10) + L(0, 30, -12, 30) + L(46, 20, 58, 20) + `</g>`;
+    s += T(330, 118, 'NAND', { fs: 9.5, c: C.comp }) + T(330, 134, 'Y = (A·B)′', { fs: 8.6, c: '#475569' });
+    // NOR
+    s += `<g transform="translate(402,55)">` + P('M0 0 Q14 20 0 40 Q24 40 36 20 Q24 0 0 0 Z', '#eff6ff') + `<circle cx="40" cy="20" r="4" fill="#fff" stroke="${C.comp}" stroke-width="1.8"/>` + L(5, 10, -12, 10) + L(5, 30, -12, 30) + L(44, 20, 56, 20) + `</g>`;
+    s += T(428, 118, 'NOR', { fs: 9.5, c: C.comp }) + T(428, 134, 'Y = (A+B)′', { fs: 8.6, c: '#475569' });
 
     // truth table
     const tt = [['A', 'B', 'AND', 'OR', 'NAND', 'NOR'], ['0', '0', '0', '0', '1', '1'], ['0', '1', '0', '1', '1', '0'], ['1', '0', '0', '1', '1', '0'], ['1', '1', '1', '1', '0', '0']];
-    const tx = 60, ty = 175, cw = 58, ch = 20;
+    const tx = 70, ty = 172, cw = 58, ch = 20;
     tt.forEach((row, r) => row.forEach((cell, c) => {
       s += `<rect x="${tx + c * cw}" y="${ty + r * ch}" width="${cw}" height="${ch}" fill="${r === 0 ? '#eff6ff' : '#fff'}" stroke="#cbd5e1"/>`;
       s += T(tx + c * cw + cw / 2, ty + r * ch + 14, cell, { fs: 9.5, fw: r === 0 ? 800 : 600, c: r === 0 ? C.comp : '#1e293b' });
     }));
     s += cap('NAND and NOR are universal — either one alone can build every other gate.', W, H);
-    return { svg: svg(s, W, H), relation: 'Y = A·B (AND) · Y = A+B (OR) · Y = (A·B)′ (NAND) · Y = A⊕B (XOR)', syms: { A: 'input bit', B: 'input bit', Y: 'output bit' }, sim: { kind: 'gates', A: 1, B: 0 } };
+    return { svg: svg(s, W, H), relation: 'Y = A·B (AND) · Y = A+B (OR) · Y = (A·B)′ (NAND) · Y = (A+B)′ (NOR)', syms: { A: 'input bit', B: 'input bit', Y: 'output bit' }, sim: { kind: 'gates', A: 1, B: 0 } };
   };
 
   /* --- 19. Half adder --- */
   SCHEM.halfAdder = function () {
-    const W = 440, H = 260;
+    const W = 440, H = 286;
     let s = title('Half Adder — sum and carry', W);
-    s += box(40, 90, 70, 34, 'XOR', '#eff6ff', C.comp);
-    s += box(40, 150, 70, 34, 'AND', '#fef9c3', C.accent);
-    s += L(10, 100, 40, 100) + L(10, 118, 40, 118) + L(10, 158, 40, 158) + L(10, 176, 40, 176);
-    s += L(40, 107, 20, 107) + L(20, 107, 20, 167) + L(20, 167, 40, 167);
-    s += T(16, 96, 'A', { fs: 10 }) + T(16, 182, 'B', { fs: 10 });
-    s += L(110, 107, 170, 107) + arrowR(170, 107, 200, 107, '');
-    s += L(110, 167, 150, 167) + L(150, 167, 150, 140) + arrowR(150, 140, 200, 140, '');
-    s += T(230, 104, 'S = A ⊕ B', { fs: 11, c: C.accent, fw: 700 }) + T(230, 124, '(sum bit)', { fs: 9, c: '#64748b' });
-    s += T(230, 148, 'C = A · B', { fs: 11, c: C.accent, fw: 700 }) + T(230, 168, '(carry bit)', { fs: 9, c: '#64748b' });
+    s += box(70, 90, 70, 34, 'XOR', '#eff6ff', C.comp);
+    s += box(70, 150, 70, 34, 'AND', '#fef9c3', C.accent);
+    // Input A taps to both XOR top (100) and AND top (158)
+    s += L(22, 100, 70, 100) + L(42, 100, 42, 158) + L(42, 158, 70, 158) + dot(42, 100);
+    // Input B taps to both XOR bottom (116) and AND bottom (174)
+    s += L(22, 174, 70, 174) + L(54, 174, 54, 116) + L(54, 116, 70, 116) + dot(54, 174);
+    s += T(14, 104, 'A', { fs: 10, fw: 700 }) + T(14, 178, 'B', { fs: 10, fw: 700 });
+    s += L(140, 107, 176, 107) + arrowR(176, 107, 206, 107, '');
+    s += L(140, 167, 164, 167) + L(164, 167, 164, 148) + arrowR(164, 148, 206, 148, '');
+    s += T(216, 104, 'S = A ⊕ B', { fs: 11, c: C.accent, fw: 700, a: 'start' }) + T(216, 120, '(sum bit)', { fs: 9, c: '#64748b', a: 'start' });
+    s += T(216, 148, 'C = A · B', { fs: 11, c: C.accent, fw: 700, a: 'start' }) + T(216, 164, '(carry bit)', { fs: 9, c: '#64748b', a: 'start' });
     const tt = [['A', 'B', 'Sum', 'Carry'], ['0', '0', '0', '0'], ['0', '1', '1', '0'], ['1', '0', '1', '0'], ['1', '1', '0', '1']];
     tt.forEach((row, r) => row.forEach((cell, c) => {
-      s += `<rect x="${300 + c * 34}" y="${185 + r * 17}" width="34" height="17" fill="${r === 0 ? '#eff6ff' : '#fff'}" stroke="#cbd5e1"/>`;
-      s += T(300 + c * 34 + 17, 185 + r * 17 + 12, cell, { fs: 9, fw: r === 0 ? 800 : 600, c: r === 0 ? C.comp : '#1e293b' });
+      s += `<rect x="${292 + c * 34}" y="${178 + r * 17}" width="34" height="17" fill="${r === 0 ? '#eff6ff' : '#fff'}" stroke="#cbd5e1"/>`;
+      s += T(292 + c * 34 + 17, 178 + r * 17 + 12, cell, { fs: 9, fw: r === 0 ? 800 : 600, c: r === 0 ? C.comp : '#1e293b' });
     }));
     s += cap('A half adder adds two bits but cannot accept a carry-in.', W, H);
     return { svg: svg(s, W, H), relation: 'S = A ⊕ B ;  C = A·B', syms: { A: 'bit', B: 'bit', S: 'sum', C: 'carry' }, sim: { kind: 'halfadder', A: 1, B: 1 } };

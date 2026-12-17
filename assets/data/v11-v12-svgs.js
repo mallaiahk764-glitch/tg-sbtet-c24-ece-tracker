@@ -304,7 +304,7 @@ window.V11_SVGS = {
       <text x="300" y="86" font-size="9.2" fill="var(--text-2,#475569)">Gain: β = I_C/I_B (High!)</text>
       <text x="300" y="102" font-size="9" fill="#dc2626">180° inverted · Max power!</text>
       <rect x="404" y="24" width="172" height="92" rx="8" fill="#6366f116" stroke="#6366f1" stroke-width="1.6"/>
-      <text x="590" y="48" text-anchor="end" font-size="9.5" fill="#6366f1">Common Collector (CC)</text>
+      <text x="490" y="48" font-size="9.8" fill="#6366f1">Common Collector (CC)</text>
       <text x="490" y="68" font-size="9.5" fill="var(--text,#0f172a)">In: B–C | Out: E–C</text>
       <text x="490" y="86" font-size="9.2" fill="var(--text-2,#475569)">A_v ≈ 1 · High Z_in</text>
       <text x="490" y="102" font-size="9" fill="var(--text-2,#475569)">0° phase · Buffer</text>

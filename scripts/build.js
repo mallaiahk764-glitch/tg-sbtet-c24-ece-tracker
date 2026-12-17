@@ -72,8 +72,12 @@ async function build() {
     minTotal += Buffer.byteLength(jsRes.code, 'utf8');
   }
 
-  // 3. Copy lazy branch JSON
+  // 3. Copy lazy branch JSON & U-ECKD offline circuit database
   copyDirRecursive(path.join(ROOT, 'assets', 'data', 'v19'), path.join(DIST, 'assets', 'data', 'v19'));
+  const circuitsDir = path.join(ROOT, 'assets', 'data', 'circuits');
+  if (fs.existsSync(circuitsDir)) {
+    copyDirRecursive(circuitsDir, path.join(DIST, 'assets', 'data', 'circuits'));
+  }
 
   // 4. Copy static root assets
   for (const file of ['manifest.webmanifest', 'robots.txt', 'sitemap.xml', 'icon-192.png', 'icon-512.png', 'favicon.ico', 'favicon.svg', 'og-image.png', '404.html']) {
@@ -99,6 +103,9 @@ async function build() {
     '/manifest.webmanifest',
     '/icon-192.png',
     '/icon-512.png',
+    ...(fs.existsSync(path.join(ROOT, 'assets', 'data', 'circuits', 'catalog.json'))
+      ? ['/assets/data/circuits/catalog.json', '/assets/data/circuits/explanations-custom.json']
+      : []),
     ...[...assetMap.entries()].filter(([orig]) => orig !== '/assets/insights.js').map(([, hashed]) => hashed)
   ];
   const swOut = swSrc

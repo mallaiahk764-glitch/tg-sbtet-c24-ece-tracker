@@ -475,4 +475,56 @@ test.describe('Topic Studio Hard E2E & Protection Suite', () => {
     expect(errors).toEqual([]);
     expect(await page.evaluate(() => window.__cspViolations)).toEqual([]);
   });
+
+  test('U-ECKD offline circuit database loads 50 categories / 2,000+ circuits with live filters, stats, SVG detail, and editable explanations', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', (err) => errors.push(err.message));
+    await page.addInitScript(() => {
+      window.__cspViolations = [];
+      document.addEventListener('securitypolicyviolation', (e) => {
+        window.__cspViolations.push(`${e.violatedDirective}: ${e.blockedURI}`);
+      });
+    });
+
+    await page.goto('/');
+    const toggle = page.locator('.ueckd-toggle-bar');
+    await expect(toggle).toContainText('50 categories');
+    await expect(toggle).toContainText('2,125');
+    await toggle.click();
+
+    await expect(page.locator('#ueckdExplorerMount .ueckd-shell.is-open')).toBeVisible();
+    await page.getByRole('button', { name: 'Stats' }).click();
+    await expect(page.locator('.ueckd-stats-panel')).toContainText('2,125');
+    await expect(page.locator('.ueckd-stats-panel')).toContainText('Partially Verified');
+
+    // Filter to CAT-048 and pick a schematic circuit
+    await page.locator('#ueckdExplorerMount select[aria-label="Category"]').selectOption('CAT-048');
+    await page.locator('#ueckdExplorerMount select[aria-label="Diagram type"]').selectOption('schematic');
+    await page.locator('.ueckd-card').first().click();
+    await expect(page.locator('.ueckd-detail svg').first()).toBeVisible();
+    const detailText = await page.locator('.ueckd-detail').innerText();
+    expect(detailText).not.toMatch(/\b(TG SBTET|SBTET|C-24|Telangana|Diploma|Circulars|CGPA|EC-406|EC-106)\b/i);
+
+    // Edit Explanation modal round-trip (Tier 1 localStorage override)
+    await page.locator('.ueckd-detail').getByRole('button', { name: /Edit Explanation/i }).click();
+    await expect(page.locator('#ueckdEditBackdrop')).toBeVisible();
+    await page.locator('#ueckdEdSum').fill('Custom lab summary verified by user');
+    await page.locator('#ueckdEdSave').click();
+    await expect(page.locator('.ueckd-detail')).toContainText('Custom lab summary verified by user');
+    await expect(page.locator('.ueckd-detail')).toContainText('source: local');
+
+    // Reset back to default
+    await page.locator('.ueckd-detail').getByRole('button', { name: /Edit Explanation/i }).click();
+    await page.locator('#ueckdEdReset').click();
+    await expect(page.locator('.ueckd-detail')).toContainText('source: template');
+
+    // Direct offline search by name hits U-ECKD with zero /api/learn dependency
+    await page.locator('#tsHomeInput').fill('Pound-Drever-Hall');
+    await page.locator('#tsHomeInput').press('Enter');
+    await expect(page.locator('#tsInlineResults')).toContainText('Offline U-ECKD Match');
+    await expect(page.locator('#tsInlineResults svg').first()).toBeVisible();
+
+    expect(errors).toEqual([]);
+    expect(await page.evaluate(() => window.__cspViolations)).toEqual([]);
+  });
 });

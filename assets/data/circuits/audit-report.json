@@ -1,0 +1,297 @@
+{
+  "schema": "U-ECKD-Audit-1.0",
+  "version": "2026.12.1",
+  "generatedAt": "2026-12-15",
+  "totalPrimaryCategories": 50,
+  "totalSubcategories": 250,
+  "rawRecordsInspected": 2125,
+  "totalUniqueCircuits": 2125,
+  "exactDuplicatesRemoved": 0,
+  "exactDuplicatesList": [],
+  "nearMatchReviewCount": 0,
+  "txtSourceReconciliation": {
+    "sourceNote": "User-attached 2,000 Circuit Names.txt contained 25 categories × 20 base architectures × 4 qualifier prefixes (e.g. Low Power / RF Front End / MOSFET Discrete / High Frequency). All 500 base architectures were consolidated without artificial qualifier duplication, typos corrected, and 25 additional primary categories added to meet the full 50-category U-ECKD blueprint.",
+    "baseArchitecturesTaggedDirectly": 498
+  },
+  "difficultyBreakdown": {
+    "L1 Beginner": 149,
+    "L2 Intermediate": 489,
+    "L3 Advanced": 643,
+    "L4 Professional": 562,
+    "L5 Research / Specialized": 282
+  },
+  "diagramBreakdown": {
+    "schematic": 1650,
+    "conceptual_block": 203,
+    "unavailable": 272
+  },
+  "verificationBreakdown": {
+    "Verified": 0,
+    "Partially Verified": 1650,
+    "Requires Review": 475
+  },
+  "safetyRiskBreakdown": {
+    "hv": 415,
+    "rf": 249,
+    "laser": 58,
+    "mains": 105,
+    "hc": 115,
+    "batt": 163,
+    "med": 53
+  },
+  "circuitsPerCategory": [
+    {
+      "id": "CAT-001",
+      "name": "Basic Electrical & Passive Networks",
+      "count": 55
+    },
+    {
+      "id": "CAT-002",
+      "name": "Diode Circuits",
+      "count": 53
+    },
+    {
+      "id": "CAT-003",
+      "name": "Transistor Amplifiers & Switching Circuits",
+      "count": 51
+    },
+    {
+      "id": "CAT-004",
+      "name": "Operational Amplifier Circuits",
+      "count": 50
+    },
+    {
+      "id": "CAT-005",
+      "name": "Active & Passive Filters",
+      "count": 50
+    },
+    {
+      "id": "CAT-006",
+      "name": "Oscillators & Frequency Generators",
+      "count": 48
+    },
+    {
+      "id": "CAT-007",
+      "name": "Timers, Pulse Generators & Waveform Circuits",
+      "count": 47
+    },
+    {
+      "id": "CAT-008",
+      "name": "Linear Power Supplies & Voltage Regulators",
+      "count": 43
+    },
+    {
+      "id": "CAT-009",
+      "name": "Switching Power Supplies & DC-DC Converters",
+      "count": 50
+    },
+    {
+      "id": "CAT-010",
+      "name": "Battery Management & Charging Circuits",
+      "count": 48
+    },
+    {
+      "id": "CAT-011",
+      "name": "Digital Logic Circuits",
+      "count": 53
+    },
+    {
+      "id": "CAT-012",
+      "name": "Sequential Digital Circuits",
+      "count": 50
+    },
+    {
+      "id": "CAT-013",
+      "name": "ADC, DAC & Mixed-Signal Circuits",
+      "count": 46
+    },
+    {
+      "id": "CAT-014",
+      "name": "Audio Electronics",
+      "count": 44
+    },
+    {
+      "id": "CAT-015",
+      "name": "RF Amplifiers, Mixers & RF Front Ends",
+      "count": 48
+    },
+    {
+      "id": "CAT-016",
+      "name": "Radio & Communication Circuits",
+      "count": 47
+    },
+    {
+      "id": "CAT-017",
+      "name": "Sensors & Transducer Circuits",
+      "count": 46
+    },
+    {
+      "id": "CAT-018",
+      "name": "Motor Drivers & Motor Control Circuits",
+      "count": 43
+    },
+    {
+      "id": "CAT-019",
+      "name": "LED, Lighting & Display Circuits",
+      "count": 42
+    },
+    {
+      "id": "CAT-020",
+      "name": "Electrical Protection & Monitoring Circuits",
+      "count": 43
+    },
+    {
+      "id": "CAT-021",
+      "name": "Measurement & Instrumentation Circuits",
+      "count": 50
+    },
+    {
+      "id": "CAT-022",
+      "name": "Microcontroller & Embedded Interface Circuits",
+      "count": 48
+    },
+    {
+      "id": "CAT-023",
+      "name": "Optical & Infrared Circuits",
+      "count": 46
+    },
+    {
+      "id": "CAT-024",
+      "name": "Solar Power & Energy Harvesting Circuits",
+      "count": 43
+    },
+    {
+      "id": "CAT-025",
+      "name": "Automation & Feedback Control Circuits",
+      "count": 43
+    },
+    {
+      "id": "CAT-026",
+      "name": "CMOS, VLSI & Integrated Circuit Design",
+      "count": 44
+    },
+    {
+      "id": "CAT-027",
+      "name": "Memory & Data Storage Circuits",
+      "count": 42
+    },
+    {
+      "id": "CAT-028",
+      "name": "FPGA & Programmable Logic Circuits",
+      "count": 42
+    },
+    {
+      "id": "CAT-029",
+      "name": "Computer Hardware & Processor Circuits",
+      "count": 40
+    },
+    {
+      "id": "CAT-030",
+      "name": "High-Speed Digital Interface Circuits",
+      "count": 40
+    },
+    {
+      "id": "CAT-031",
+      "name": "Computer Networking & Ethernet Circuits",
+      "count": 40
+    },
+    {
+      "id": "CAT-032",
+      "name": "Internet of Things (IoT) Hardware Circuits",
+      "count": 38
+    },
+    {
+      "id": "CAT-033",
+      "name": "Robotics & Mechatronics Circuits",
+      "count": 37
+    },
+    {
+      "id": "CAT-034",
+      "name": "Automotive Electronics",
+      "count": 37
+    },
+    {
+      "id": "CAT-035",
+      "name": "Electric Vehicle & Hybrid Vehicle Circuits",
+      "count": 37
+    },
+    {
+      "id": "CAT-036",
+      "name": "Biomedical & Medical Electronics",
+      "count": 39
+    },
+    {
+      "id": "CAT-037",
+      "name": "Wearable Electronic Circuits",
+      "count": 33
+    },
+    {
+      "id": "CAT-038",
+      "name": "Aerospace & Avionics Electronics",
+      "count": 36
+    },
+    {
+      "id": "CAT-039",
+      "name": "Industrial Electronics & PLC Interfaces",
+      "count": 36
+    },
+    {
+      "id": "CAT-040",
+      "name": "Electronic Security & Authentication Circuits",
+      "count": 34
+    },
+    {
+      "id": "CAT-041",
+      "name": "Antenna, Microwave & Millimeter-Wave Circuits",
+      "count": 39
+    },
+    {
+      "id": "CAT-042",
+      "name": "Radar, Positioning & Navigation Electronics",
+      "count": 36
+    },
+    {
+      "id": "CAT-043",
+      "name": "Fiber-Optic Communication Circuits",
+      "count": 34
+    },
+    {
+      "id": "CAT-044",
+      "name": "Video, Imaging & Camera Electronics",
+      "count": 35
+    },
+    {
+      "id": "CAT-045",
+      "name": "Touch, Haptic & Human Interface Circuits",
+      "count": 35
+    },
+    {
+      "id": "CAT-046",
+      "name": "EMI, EMC & Noise Suppression Circuits",
+      "count": 35
+    },
+    {
+      "id": "CAT-047",
+      "name": "Electrical Isolation & Gate Driver Circuits",
+      "count": 35
+    },
+    {
+      "id": "CAT-048",
+      "name": "High-Voltage & Pulsed Power Circuits",
+      "count": 40
+    },
+    {
+      "id": "CAT-049",
+      "name": "Energy Storage & Smart Grid Circuits",
+      "count": 35
+    },
+    {
+      "id": "CAT-050",
+      "name": "Specialized Scientific & Precision Circuits",
+      "count": 39
+    }
+  ],
+  "circuitsPerSubcategoryCount": 250,
+  "remainingEmptyCategories": [],
+  "remainingEmptySubcategories": []
+}
